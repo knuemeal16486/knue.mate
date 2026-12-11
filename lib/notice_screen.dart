@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'analytics.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -329,6 +330,7 @@ class _NoticeScreenState extends State<NoticeScreen>
   Future<void> _openNotice(Notice notice) async {
     final uri = Uri.tryParse(notice.link);
     if (uri == null) return;
+    AppAnalytics.logNoticeOpen(notice.group);
     try {
       // 인앱 브라우저(SFSafariViewController / Chrome Custom Tabs)로 열어
       // 공지를 읽고 뒤로가기로 앱에 매끄럽게 복귀할 수 있게 한다.

@@ -1,4 +1,5 @@
 import 'dart:ui' show ImageFilter;
+import 'analytics.dart';
 import 'package:flutter/material.dart';
 import 'constants.dart';
 import 'package:flutter/services.dart';
@@ -243,6 +244,7 @@ class _HousingDetailSheetState extends State<HousingDetailSheet> {
               );
               if (mounted) {
                 if (ok) {
+                  AppAnalytics.logHousingReport('phone');
                   await widget.onReported();
                   if (!mounted) return;
                   showOverlayToast(context, '외벽 연락처가 제보되었습니다. 감사합니다!');

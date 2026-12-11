@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'analytics.dart';
 import 'constants.dart';
 import 'housing_iso.dart';
 import 'housing_service.dart';
@@ -77,6 +78,7 @@ class _HousingReportSheetState extends State<HousingReportSheet> {
     setState(() => _submitting = false);
     switch (result) {
       case HousingSubmitResult.ok:
+        AppAnalytics.logHousingReport('price');
         // 창을 닫기 전에 오버레이를 잡아 둔다. 닫은 뒤엔 이 창의 context가
         // 트리에서 떨어지고, 다시 받아오기(onSubmitted)가 닫히는 애니메이션보다
         // 길면 mounted도 false가 돼서 예전엔 성공 알림을 아예 건너뛰었다.

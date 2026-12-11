@@ -6,8 +6,9 @@ import 'constants.dart';
 
 /// 사용 통계(Firebase Analytics).
 ///
-/// 세는 건 **어느 탭을 봤는지**뿐이다 — "식단만 보고 끈다"가 감인지 숫자인지
-/// 알려고 넣었다(2026-11-15). 이름·학번·위치 같은 건 보내지 않는다. 여기에
+/// 처음엔 **어느 탭을 봤는지**만 셌다 — "식단만 보고 끈다"가 감인지 숫자인지
+/// 알려고 넣었다(2026-11-15). 2026-12-11에 핵심 행동 이벤트 6종을 더했다
+/// (CLAUDE.md "사용 통계" 표). 이름·학번·위치·자유 입력 글은 보내지 않는다. 여기에
 /// 이벤트를 더하면 스토어의 데이터 수집 고지와 개인정보처리방침도 같이 본다.
 ///
 /// 통계는 앱 기능이 아니므로 어떤 실패도 화면으로 올라가면 안 된다 — 전부
@@ -43,6 +44,78 @@ class AppAnalytics {
       debugPrint('Analytics 기록 실패: $e');
     }
   }
+
+  /// 이 실행에서 이미 센 것(세션당 1회 이벤트). 앱이 꺼지면 비워진다.
+  static final Set<String> _seenThisSession = {};
+
+  /// 식단 탭에 식단이 그려졌다. 식당·날짜마다 실행당 한 번만 센다.
+  static void logMealView(MealSource source, MealType type, DateTime date) {
+    if (!firstTimeThisSession(_seenThisSession, mealViewKey(source, date))) {
+      return;
+    }
+    _log('meal_view', {
+      'cafeteria': analyticsCafeteria(source),
+      'meal_slot': type.stdKey,
+    });
+  }
+
+  static void logBusAlarmSet(String route) =>
+      _log('bus_alarm_set', {'route': route});
+
+  /// 공지 글을 열었다. 게시판 그룹만 보낸다(글 제목·링크는 보내지 않는다).
+  static void logNoticeOpen(String group) =>
+      _log('notice_open', {'board_group': analyticsBoardGroup(group)});
+
+  /// 자취방 제보 성공. [kind]는 `price`(시세) 또는 `phone`(연락처).
+  static void logHousingReport(String kind) =>
+      _log('housing_report_submit', {'kind': kind});
+
+  /// 스폰서 카드가 화면에 50% 이상 1초 넘게 보였다. 스폰서마다 실행당 한 번.
+  static void logSponsorImpression(String sponsorId, String placement) {
+    if (!firstTimeThisSession(_seenThisSession, 'sponsor|$sponsorId')) return;
+    _log('sponsor_impression', {
+      'sponsor_id': sponsorId,
+      'placement': placement,
+    });
+  }
+
+  static void logSponsorClick(String sponsorId, String placement) =>
+      _log('sponsor_click', {'sponsor_id': sponsorId, 'placement': placement});
+
+  static void _log(String name, Map<String, Object> parameters) {
+    if (!_ready) return;
+    try {
+      FirebaseAnalytics.instance
+          .logEvent(name: name, parameters: parameters)
+          .catchError((Object e) => debugPrint('Analytics 기록 실패: $e'));
+    } catch (e) {
+      debugPrint('Analytics 기록 실패: $e');
+    }
+  }
+}
+
+/// [seen]에 [key]가 처음 들어가면 true(그리고 넣는다). 세션당 1회 판정.
+/// 순수 함수 — 테스트 대상.
+bool firstTimeThisSession(Set<String> seen, String key) => seen.add(key);
+
+/// `meal_view`를 세는 단위 — 식당과 날짜(시각은 무시).
+String mealViewKey(MealSource source, DateTime date) =>
+    'meal|${source.name}|${date.year}-${date.month}-${date.day}';
+
+/// 통계에 찍히는 식당 값. 고정이다(바꾸면 집계가 끊긴다).
+String analyticsCafeteria(MealSource source) {
+  switch (source) {
+    case MealSource.a:
+      return 'dorm';
+    case MealSource.b:
+      return 'staff';
+  }
+}
+
+/// 통계에 찍히는 게시판 그룹(MAIN·DEPT …를 소문자로). 비면 `unknown`.
+String analyticsBoardGroup(String group) {
+  final g = group.trim().toLowerCase();
+  return g.isEmpty ? 'unknown' : g;
 }
 
 /// 통계에 찍히는 화면 이름. 탭의 한글 이름(`label`)은 바꿀 수 있어도 이 값은

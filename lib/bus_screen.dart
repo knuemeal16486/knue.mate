@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'analytics.dart';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
@@ -2178,6 +2179,7 @@ class _BusAppScreenState extends State<BusAppScreen>
       exact: exact,
     );
 
+    AppAnalytics.logBusAlarmSet(_selectedBus);
     if (!mounted) return;
     setState(() {
       _scheduledAlarms[alarmKey] = [id, alarmTime.millisecondsSinceEpoch];

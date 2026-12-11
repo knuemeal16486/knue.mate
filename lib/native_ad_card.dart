@@ -5,7 +5,9 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
+import 'package:visibility_detector/visibility_detector.dart';
 import 'ad_service.dart';
+import 'analytics.dart';
 import 'ui_utils.dart';
 
 /// 앱 디자인(Apple Inset Grouped & Squircle)에 완벽하게 일치하는
@@ -253,10 +255,13 @@ class KnueNativeAdCard extends StatelessWidget {
         }
         if (snapshot.hasData && snapshot.data!.docs.isNotEmpty) {
           final now = DateTime.now();
-          final validDocs = snapshot.data!.docs.map((doc) {
-            final data = doc.data() as Map<String, dynamic>;
-            return data;
-          }).where((data) => _isAdValid(data, now)).toList();
+          final validDocs = snapshot.data!.docs
+              .map((doc) => {
+                    ...doc.data() as Map<String, dynamic>,
+                    _kSponsorIdField: doc.id,
+                  })
+              .where((data) => _isAdValid(data, now))
+              .toList();
 
           if (validDocs.isNotEmpty) {
             // priority 높은 순, 없으면 기본 정렬
@@ -274,14 +279,20 @@ class KnueNativeAdCard extends StatelessWidget {
             final sponsorImageUrl = sponsor['imageUrl']?.toString();
             final sponsorUrl = sponsor['targetUrl']?.toString();
 
-            return _buildCardContent(
-              context: context,
-              cardTitle: sponsorTitle,
-              cardSubtitle: sponsorSubtitle,
-              cardCta: sponsorCta,
-              cardIcon: sponsorIcon,
-              cardImageUrl: sponsorImageUrl,
-              cardTargetUrl: sponsorUrl,
+            final sponsorId = sponsor[_kSponsorIdField] as String;
+            return _SponsorImpression(
+              sponsorId: sponsorId,
+              placement: placement,
+              child: _buildCardContent(
+                context: context,
+                cardTitle: sponsorTitle,
+                cardSubtitle: sponsorSubtitle,
+                cardCta: sponsorCta,
+                cardIcon: sponsorIcon,
+                cardImageUrl: sponsorImageUrl,
+                cardTargetUrl: sponsorUrl,
+                sponsorId: sponsorId,
+              ),
             );
           }
         }
@@ -313,7 +324,13 @@ class KnueNativeAdCard extends StatelessWidget {
     required IconData cardIcon,
     required String? cardImageUrl,
     required String? cardTargetUrl,
+    String? sponsorId,
   }) {
+    void onCardTap() {
+      if (sponsorId != null) AppAnalytics.logSponsorClick(sponsorId, placement);
+      _handleTap(context, cardTargetUrl);
+    }
+
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final primaryColor = Theme.of(context).primaryColor;
 
@@ -365,7 +382,7 @@ class KnueNativeAdCard extends StatelessWidget {
         child: Material(
           color: Colors.transparent,
           child: InkWell(
-            onTap: () => _handleTap(context, cardTargetUrl),
+            onTap: onCardTap,
             borderRadius: BorderRadius.circular(18),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -459,7 +476,7 @@ class KnueNativeAdCard extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          onTap: () => _handleTap(context, cardTargetUrl),
+          onTap: onCardTap,
           borderRadius: BorderRadius.circular(20),
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -590,6 +607,55 @@ class KnueNativeAdCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 스폰서 문서 번호를 데이터 맵에 함께 싣는 키(Firestore 필드와 겹치지 않게).
+const String _kSponsorIdField = '__sponsorId';
+
+/// 스폰서 카드가 화면에 50% 이상 1초 넘게 보이면 `sponsor_impression`을 센다
+/// (스폰서마다 실행당 1회는 [AppAnalytics]가 지킨다). 제휴처에 보여 줄 노출 수다.
+class _SponsorImpression extends StatefulWidget {
+  const _SponsorImpression({
+    required this.sponsorId,
+    required this.placement,
+    required this.child,
+  });
+
+  final String sponsorId;
+  final String placement;
+  final Widget child;
+
+  @override
+  State<_SponsorImpression> createState() => _SponsorImpressionState();
+}
+
+class _SponsorImpressionState extends State<_SponsorImpression> {
+  Timer? _timer;
+
+  void _onVisibility(VisibilityInfo info) {
+    if (!mounted) return;
+    if (info.visibleFraction >= 0.5) {
+      _timer ??= Timer(const Duration(seconds: 1), () {
+        AppAnalytics.logSponsorImpression(widget.sponsorId, widget.placement);
+      });
+    } else {
+      _timer?.cancel();
+      _timer = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => VisibilityDetector(
+        key: ValueKey('sponsor-${widget.sponsorId}-${widget.placement}'),
+        onVisibilityChanged: _onVisibility,
+        child: widget.child,
+      );
 }
 
 /// 받은 지 이만큼 지난 네이티브 광고는 다시 쓰지 않는다

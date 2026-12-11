@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'analytics.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'constants.dart';
@@ -1611,8 +1612,28 @@ class _MealDetailCardState extends State<_MealDetailCard> {
   int? _boldItemIndex;
 
   @override
+  void initState() {
+    super.initState();
+    _logViewAfterFrame();
+  }
+
+  /// 식단이 실제로 그려진 뒤에 센다(식당·날짜마다 실행당 1회는 [AppAnalytics]가 지킨다).
+  void _logViewAfterFrame() {
+    if (widget.items.isEmpty) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      AppAnalytics.logMealView(widget.source, widget.type, widget.date);
+    });
+  }
+
+  @override
   void didUpdateWidget(_MealDetailCard oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.items.isEmpty ||
+        oldWidget.date != widget.date ||
+        oldWidget.source != widget.source) {
+      _logViewAfterFrame();
+    }
     if (oldWidget.type != widget.type ||
         oldWidget.date != widget.date ||
         oldWidget.source != widget.source) {

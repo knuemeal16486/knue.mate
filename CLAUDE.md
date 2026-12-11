@@ -541,7 +541,23 @@ Firebase Analytics(`lib/analytics.dart`)로 **하단 탭 조회만** 센다 — 
 끈다"를 숫자로 보려고 넣었다. 화면 이름은 `tab_home`·`tab_meal`·… 고정이고
 (바꾸면 추세가 끊긴다), 탭을 옮길 때·앱을 켤 때·백그라운드에서 돌아올 때 적는다.
 개발 빌드는 세지 않는다. 이벤트를 더하면 스토어 데이터 수집 고지와
-개인정보처리방침도 같이 고친다. iOS에는 `GoogleService-Info.plist`가 없어서
+개인정보처리방침도 같이 고친다.
+
+**핵심 행동 이벤트**(2026-12-11, 1.7.0). 이름은 고정이다(바꾸면 추세가 끊긴다). Firestore에는 쓰지 않는다.
+
+| 이벤트 | 언제 | 파라미터 |
+| --- | --- | --- |
+| `meal_view` | 식단 탭에 식단이 그려졌을 때(식당·날짜마다 실행당 1회) | `cafeteria`(`dorm`/`staff`), `meal_slot`(`breakfast`/`lunch`/`dinner`) |
+| `bus_alarm_set` | 버스 알람 설정 완료 | `route` |
+| `notice_open` | 공지 글 열기(공지 화면·홈 카드) | `board_group`(`main`·`dept` … — 제목 금지) |
+| `housing_report_submit` | 시세·연락처 제보 성공 | `kind`(`price`/`phone`) |
+| `sponsor_impression` | 스폰서 카드가 50% 이상 1초 넘게 보임(스폰서마다 실행당 1회) | `sponsor_id`(문서 번호), `placement` |
+| `sponsor_click` | 스폰서 카드 탭 | `sponsor_id`, `placement` |
+
+세션당 1회 판정·값 만들기는 `lib/analytics.dart`의 순수 함수(`firstTimeThisSession`·`mealViewKey`…)이고
+`test/analytics_test.dart`가 값을 고정한다. 노출 감지는 `visibility_detector`.
+⚠️ **사용자 할 일**: 이 이벤트들을 반영해 스토어 데이터 수집 고지(Play 데이터 보안·App Store 개인정보
+라벨)와 개인정보처리방침을 고친다(아직 안 고쳤다). iOS에는 `GoogleService-Info.plist`가 없어서
 (Dart 옵션으로만 초기화) 앱이 켜진 직후의 자동 이벤트 일부가 빠질 수 있다.
 
 ## 식단 탭 광고 자리 (2026-11-12, 사용자 결정)

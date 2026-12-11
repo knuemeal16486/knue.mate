@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'analytics.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
@@ -1656,7 +1657,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               ),
                               icon: Icons.notifications_rounded,
                               isDark: isDark,
-                              onTap: () => _openNoticeUrl(notice.link),
+                              onTap: () => _openNoticeUrl(notice),
                             );
                           },
                         ))),
@@ -1753,7 +1754,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                         icon: Icons.campaign_rounded,
                         isDark: isDark,
-                        onTap: () => _openNoticeUrl(notice.link),
+                        onTap: () => _openNoticeUrl(notice),
                       );
                     },
                   )),
@@ -1847,8 +1848,10 @@ class _HomeScreenState extends State<HomeScreen> {
   // 헬퍼 메소드
   // ---------------------------------------------------------------------
 
-  Future<void> _openNoticeUrl(String? url) async {
-    if (url == null || url.isEmpty) {
+  Future<void> _openNoticeUrl(Notice notice) async {
+    final url = notice.link;
+    if (url.isNotEmpty) AppAnalytics.logNoticeOpen(notice.group);
+    if (url.isEmpty) {
       Navigator.push(
         context,
         MaterialPageRoute(builder: (_) => const NoticeScreen()),

@@ -26,4 +26,42 @@ void main() {
     await AppAnalytics.initialize();
     AppAnalytics.logTab(AppTab.meal);
   });
+
+  group('세션당 1회', () {
+    test('처음만 true', () {
+      final seen = <String>{};
+      expect(firstTimeThisSession(seen, 'a'), isTrue);
+      expect(firstTimeThisSession(seen, 'a'), isFalse);
+      expect(firstTimeThisSession(seen, 'b'), isTrue);
+    });
+
+    test('meal_view는 식당·날짜 단위다(끼니·시각은 무시)', () {
+      final morning = DateTime(2026, 12, 11, 8);
+      final evening = DateTime(2026, 12, 11, 18);
+      expect(mealViewKey(MealSource.a, morning),
+          mealViewKey(MealSource.a, evening));
+      expect(mealViewKey(MealSource.a, morning),
+          isNot(mealViewKey(MealSource.b, morning)));
+      expect(mealViewKey(MealSource.a, morning),
+          isNot(mealViewKey(MealSource.a, DateTime(2026, 12, 12, 8))));
+    });
+  });
+
+  test('파라미터 값은 고정이다 — 바꾸면 집계가 끊긴다', () {
+    expect(analyticsCafeteria(MealSource.a), 'dorm');
+    expect(analyticsCafeteria(MealSource.b), 'staff');
+    expect(MealType.values.map((t) => t.stdKey),
+        ['breakfast', 'lunch', 'dinner']);
+    expect(analyticsBoardGroup('DEPT'), 'dept');
+    expect(analyticsBoardGroup(' '), 'unknown');
+  });
+
+  test('이벤트도 Firebase가 안 떠 있으면 조용히 넘어간다', () {
+    AppAnalytics.logMealView(MealSource.a, MealType.lunch, DateTime(2026));
+    AppAnalytics.logBusAlarmSet('513');
+    AppAnalytics.logNoticeOpen('MAIN');
+    AppAnalytics.logHousingReport('price');
+    AppAnalytics.logSponsorImpression('s1', 'home');
+    AppAnalytics.logSponsorClick('s1', 'home');
+  });
 }
