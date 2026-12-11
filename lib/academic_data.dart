@@ -481,3 +481,62 @@ Future<AcademicBundle> loadAcademicAssets(AssetBundle bundle) async {
     regulations: await read('regulations.json') as Regulations,
   );
 }
+
+RegArticle? findArticle(Regulations regs, String docId, String articleId) {
+  for (final d in regs.docs) {
+    if (d.id != docId) continue;
+    for (final a in d.articles) {
+      if (a.id == articleId) return a;
+    }
+  }
+  return null;
+}
+
+class ArticleHit {
+  final RegDoc doc;
+  final RegArticle article;
+  final String snippet;
+  const ArticleHit({
+    required this.doc,
+    required this.article,
+    required this.snippet,
+  });
+}
+
+String _norm(String s) => s.replaceAll(RegExp(r'\s+'), '').toLowerCase();
+
+/// 띄어쓰기·대소문자를 무시하고 조문 번호(`제55조`)·제목·본문에서 찾는다.
+/// 번호 일치 → 제목 일치 → 본문 일치 순, 최대 50건.
+List<ArticleHit> searchArticles(Regulations regs, String query) {
+  final q = _norm(query);
+  if (q.isEmpty) return const [];
+  final ranked = <(int, ArticleHit)>[];
+  for (final d in regs.docs) {
+    for (final a in d.articles) {
+      final no = _norm(a.no);
+      final int rank;
+      if (no == q || no == '제$q') {
+        rank = 0;
+      } else if (_norm(a.title).contains(q)) {
+        rank = 1;
+      } else if (a.paras.any((p) => _norm(p).contains(q))) {
+        rank = 2;
+      } else {
+        continue;
+      }
+      final para = a.paras.firstWhere(
+        (p) => _norm(p).contains(q),
+        orElse: () => a.paras.isEmpty ? '' : a.paras.first,
+      );
+      final snippet = para.length > 120 ? '${para.substring(0, 120)}…' : para;
+      ranked.add((rank, ArticleHit(doc: d, article: a, snippet: snippet)));
+    }
+  }
+  // List.sort는 안정 정렬이 아니라서 문서 순서를 번호로 지킨다.
+  final indexed = ranked.indexed.toList()
+    ..sort((x, y) {
+      final c = x.$2.$1.compareTo(y.$2.$1);
+      return c != 0 ? c : x.$1.compareTo(y.$1);
+    });
+  return indexed.take(50).map((e) => e.$2.$2).toList();
+}
