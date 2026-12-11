@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knue_mate/features/bus/bus_last_update_bar.dart';
 import 'package:knue_mate/features/home/home_hero_tile.dart';
-import 'package:knue_mate/features/root/exit_promo_sponsor_box.dart';
 import 'package:knue_mate/ui_utils.dart';
 
 void main() {
@@ -89,7 +88,7 @@ void main() {
     });
   });
 
-  group('Accessibility & ExitPromoSponsorBox', () {
+  group('Accessibility', () {
     testWidgets('AnimatedScaleButton과 KnueSectionHeader에 Semantics가 노출된다', (
       tester,
     ) async {
@@ -109,12 +108,6 @@ void main() {
                     semanticLabel: '테스트 버튼',
                     onTap: () {},
                     child: const Text('누르기'),
-                  ),
-                  ExitPromoSponsorBox(
-                    phone: '010-0000-0000',
-                    priceText: '주당 1만원',
-                    accent: Colors.blue,
-                    onTap: () {},
                   ),
                 ],
               ),

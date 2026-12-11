@@ -23,7 +23,6 @@ import 'root_screen.dart';
 import 'ui_utils.dart';
 import 'keyword_alert_service.dart';
 import 'club_event_alert_service.dart';
-import 'exit_promo_settings.dart';
 import 'notice_feed.dart';
 import 'home_widgets.dart';
 import 'meal_widget.dart' show pushMealWidgetWeek;
@@ -166,9 +165,6 @@ void main() async {
         loadAppVersion().catchError((e) {
           debugPrint("loadAppVersion warning: $e");
         }),
-        ExitPromoSettings.loadCached().catchError((e) {
-          debugPrint("ExitPromoSettings warning: $e");
-        }),
         NoticeFeedSettings.loadCached().catchError((e) {
           debugPrint("NoticeFeedSettings warning: $e");
         }),
@@ -206,8 +202,7 @@ Future<void> _initializeServicesInBackground() async {
     debugPrint("Firebase 초기화 예외: $e");
   }
 
-  // 공용 설정(종료 팝업·공지 수집 파일) 최신값 및 사용 통계는 Firebase 준비 뒤 갱신.
-  unawaited(ExitPromoSettings.refresh());
+  // 공용 설정(공지 수집 파일) 최신값 및 사용 통계는 Firebase 준비 뒤 갱신.
   unawaited(NoticeFeedSettings.refresh());
   unawaited(AppAnalytics.initialize());
 

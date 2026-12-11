@@ -15,7 +15,6 @@ import 'campus_run_screen.dart';
 import 'home_screen.dart';
 import 'onboarding_screen.dart';
 import 'ui_utils.dart';
-export 'features/root/exit_promo_sponsor_box.dart';
 
 class RootNavigationScreen extends StatefulWidget {
   static final GlobalKey<RootNavigationScreenState> navKey =
