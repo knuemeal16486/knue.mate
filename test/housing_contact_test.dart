@@ -82,6 +82,7 @@ void main() {
     expect(find.textContaining('외벽 임대 문의 번호 제보하기'), findsNothing);
     // 시세 제보(시세·조건 카드)는 그대로 받는다.
     expect(find.text('제보하기'), findsOneWidget);
+    expect(find.text('연락처 수정·삭제 요청'), findsOneWidget);
   });
 
   testWidgets('번호가 하나여도 확인된 번호면 2번째 번호 제보를 받지 않는다', (tester) async {
@@ -105,5 +106,23 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('번호 등록'), findsOneWidget);
     expect(find.text('외벽 임대 연락처 제보하기'), findsOneWidget);
+    expect(find.text('연락처 수정·삭제 요청'), findsNothing);
+  });
+
+  testWidgets('학생 제보 번호만 있는 건물엔 수정·삭제 요청 링크가 없다', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(_sheet(reports: [_reported('010-1111-2222')]));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('010-1111-2222'), findsOneWidget);
+    expect(find.text('연락처 수정·삭제 요청'), findsNothing);
+  });
+
+  test('요청 메일: 받는 사람·제목(공백이 +로 안 바뀜)', () {
+    final uri = contactRequestMailUri(' 자연빌 ');
+    expect(uri.scheme, 'mailto');
+    expect(uri.path, 'knuemeal16486@gmail.com');
+    expect(Uri.decodeComponent(uri.query.substring('subject='.length)), '[연락처 요청] 자연빌');
+    expect(uri.toString(), isNot(contains('+')));
+    expect(Uri.decodeComponent(contactRequestMailUri(null).query), contains('이름 미확인 건물'));
   });
 }

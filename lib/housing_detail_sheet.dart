@@ -1962,6 +1962,31 @@ ${pricing != null ? '- 예상 시세 조건: 보증금 ${pricing.deposit}만원 
                 ),
               ),
             ],
+            // 관리자가 넣은 번호는 당사자가 수정·삭제를 요청할 길이 보여야 한다.
+            if (_contactConfirmed) ...[
+              const SizedBox(height: 6),
+              Align(
+                alignment: Alignment.centerRight,
+                child: InkWell(
+                  onTap: () => launchUrl(contactRequestMailUri(_shownName))
+                      .catchError((Object e) {
+                    debugPrint('연락처 요청 메일 열기 실패: $e');
+                    return false;
+                  }),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 4),
+                    child: Text(
+                      '연락처 수정·삭제 요청',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        color: isDark ? Colors.white60 : Colors.black54,
+                        decoration: TextDecoration.underline,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ] else ...[
             SizedBox(
               width: double.infinity,

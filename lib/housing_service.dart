@@ -116,6 +116,18 @@ List<String> effectiveLandlordPhones({
   return confirmed.isNotEmpty ? confirmed : parseContactPhones(reported);
 }
 
+/// 확인된 연락처의 수정·삭제를 요청하는 메일 주소(제목을 미리 채운다).
+/// 당사자가 앱에서 바로 요청할 수 있게 둔다. Firestore에는 쓰지 않는다.
+/// 순수 함수 — 테스트 대상.
+Uri contactRequestMailUri(String? buildingName) {
+  final name = (buildingName ?? '').trim();
+  final subject = '[연락처 요청] ${name.isEmpty ? '이름 미확인 건물' : name}';
+  // queryParameters는 공백을 '+'로 바꿔 메일 앱 제목에 '+'가 남는다.
+  return Uri.parse(
+    'mailto:knuemeal16486@gmail.com?subject=${Uri.encodeComponent(subject)}',
+  );
+}
+
 /// 자취방 시세 제보 한 건.
 ///
 /// 학교 주변 원룸은 공개된 시세표가 없어서 학생들이 서로 물어보는 수밖에 없다.

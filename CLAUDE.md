@@ -214,7 +214,8 @@ dart run tool/bake_overrides.dart --write   # campus_traced.json에 쓴다
 `landlordPhone`·`landlordPhone2`(`010-0000-0000` 형식)에 넣었다. 관리자 번호가
 있는 건물은 **그 번호만** 보여 주고(`effectiveLandlordPhones` — 예전 학생 제보와
 섞지 않는다) 연락처 제보를 받지 않는다(수정/제보·2번째 번호 제보 숨김). 시세 제보는
-그대로 받는다. Firestore에 직접 쓴 뒤에는 `app_settings/housing_data`의 `version`을
+그대로 받는다. 대신 "연락처 수정·삭제 요청" 링크가 보인다(2026-12-11, `contactRequestMailUri` — 제목을 채운
+메일, Firestore에 안 쓴다). 당사자가 삭제를 요청하면 그 건물 문서의 번호를 지운다. Firestore에 직접 쓴 뒤에는 `app_settings/housing_data`의 `version`을
 올려야 학생 기기가 다시 받는다(앱 관리자 화면으로 고치면 저절로 올라간다).
 
 `setOverride`는 문서를 **통째로 덮어쓴다**. 건물을 고치는 화면(지도 편집 시트,
