@@ -172,6 +172,10 @@ enum AppTab {
   const AppTab(this.label, this.icon, this.color);
 }
 
+/// 화면을 옆으로 쓸어 이 탭에서 옆 탭으로 넘어갈 수 있는지.
+/// 지도 탭은 한 손가락 끌기가 지도 이동이라 뺀다(넘어가려면 하단 탭을 누른다).
+bool tabAllowsPageSwipe(AppTab tab) => tab != AppTab.map;
+
 /// 홈 히어로의 인사말 후보. 시간대별/요일별로 풍부하게 준비하여 접속할 때마다
 /// 매일매일 살아 숨쉬는 느낌을 준다.
 const Map<String, List<String>> kGreetings = {

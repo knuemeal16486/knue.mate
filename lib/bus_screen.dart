@@ -489,6 +489,8 @@ class _BusAppScreenState extends State<BusAppScreen>
           ),
           body: TabBarView(
             controller: _tabController,
+            // 가로로 쓸면 앱의 옆 탭으로 넘어간다(root_screen). 시간표/실시간은 위 탭으로 고른다.
+            physics: const NeverScrollableScrollPhysics(),
             children: [
               _buildTimetableTab(isDark, color),
               _buildRealtimeTab(isDark),

@@ -62,6 +62,14 @@ class RootNavigationScreenState extends State<RootNavigationScreen>
   /// 끝날 때까지는 이 인덱스도 같이 티커를 켜둔다.
   int? _previousIndexAnimating;
 
+  /// 손가락으로 탭 사이를 끄는 중인지. 그동안엔 양옆 탭의 애니메이션도 켜 둔다
+  /// (끌려 들어오는 탭이 멈춘 채 보이지 않게).
+  bool _dragging = false;
+
+  /// 지금 자리 잡은 탭에서 옆으로 쓸어 넘길 수 있는지([tabAllowsPageSwipe]).
+  /// 끄는 도중에 바꾸면 손가락이 걸리므로 스크롤이 멈췄을 때만 다시 정한다.
+  bool _swipeEnabled = true;
+
   /// 마지막으로 뒤로가기를 누른 시각. 2초 안에 다시 누르면 진짜로 종료한다.
   DateTime? _lastBackPress;
 
@@ -69,6 +77,7 @@ class RootNavigationScreenState extends State<RootNavigationScreen>
   void initState() {
     super.initState();
     _pageController = PageController(initialPage: _currentIndex);
+    _updateSwipeEnabled();
 
     // 탭 순서가 바뀌었을 때 UI를 갱신하기 위한 리스너
     PreferencesService.tabOrder.addListener(_onTabOrderChanged);
@@ -142,7 +151,36 @@ class RootNavigationScreenState extends State<RootNavigationScreen>
   }
 
   void _onTabOrderChanged() {
-    if (mounted) setState(() {});
+    if (mounted) setState(_updateSwipeEnabled);
+  }
+
+  void _updateSwipeEnabled() {
+    final tabs = PreferencesService.tabOrder.value;
+    _swipeEnabled =
+        _currentIndex >= 0 &&
+        _currentIndex < tabs.length &&
+        tabAllowsPageSwipe(tabs[_currentIndex]);
+  }
+
+  /// 화면을 쓸어 탭이 바뀌었을 때(누른 탭은 [_onTabTapped]가 이미 처리했다).
+  void _onPageChanged(int index) {
+    if (index == _currentIndex) return;
+    HapticFeedback.selectionClick();
+    setState(() => _currentIndex = index);
+    _logCurrentTab();
+  }
+
+  bool _onScrollNotification(ScrollNotification n) {
+    if (n.depth != 0) return false; // 탭 안의 목록 스크롤은 상관없다.
+    if (n is ScrollStartNotification && n.dragDetails != null) {
+      setState(() => _dragging = true);
+    } else if (n is ScrollEndNotification) {
+      setState(() {
+        _dragging = false;
+        _updateSwipeEnabled();
+      });
+    }
+    return false;
   }
 
   void _onTabTapped(int index) {
@@ -157,6 +195,7 @@ class RootNavigationScreenState extends State<RootNavigationScreen>
       setState(() {
         _previousIndexAnimating = null;
         _currentIndex = index;
+        _updateSwipeEnabled();
       });
       _logCurrentTab();
       _pageController.jumpToPage(index);
@@ -165,6 +204,7 @@ class RootNavigationScreenState extends State<RootNavigationScreen>
     setState(() {
       _previousIndexAnimating = leaving;
       _currentIndex = index;
+      _updateSwipeEnabled();
     });
     _logCurrentTab();
     _pageController
@@ -236,23 +276,33 @@ class RootNavigationScreenState extends State<RootNavigationScreen>
         _handleBack();
       },
       child: Scaffold(
-        body: PageView(
-          controller: _pageController,
-          onPageChanged: (index) => setState(() => _currentIndex = index),
-          physics: const NeverScrollableScrollPhysics(),
-          // PageView는 화면에서 벗어난 탭을 dispose한다(타이머·구독도 같이 끝남) —
-          // 다만 wantKeepAlive인 탭(식단·지도)은 살아남는다(2026-11-25 테스트로 확인).
-          // 살아남은 탭의 AnimationController가 계속 돌지 않게 TickerMode로 티커를
-          // 멈춘다. Timer.periodic은 TickerMode로 안 멈추니, keepAlive 탭에 주기
-          // 타이머를 넣을 땐 따로 멈춰야 한다.
-          // 전환 애니메이션(400ms) 도중엔 방금 떠난 탭도 같이 켜둔다 —
-          // 안 그러면 탭을 누른 순간 이전 탭 애니메이션이 화면에 남아있는
-          // 채로 뚝 멈춰버린다.
-          children: List.generate(
-            tabs.length,
-            (i) => TickerMode(
-              enabled: i == _currentIndex || i == _previousIndexAnimating,
-              child: _getScreenForTab(tabs[i]),
+        body: NotificationListener<ScrollNotification>(
+          onNotification: _onScrollNotification,
+          child: PageView(
+            controller: _pageController,
+            onPageChanged: _onPageChanged,
+            // 화면을 옆으로 쓸어도 탭이 넘어간다. 탭 안의 가로 목록·식단 카드(날짜
+            // 넘기기)처럼 안쪽이 가로 끌기를 쓰는 자리에선 안쪽이 먼저 받는다.
+            physics: _swipeEnabled
+                ? const PageScrollPhysics()
+                : const NeverScrollableScrollPhysics(),
+            // PageView는 화면에서 벗어난 탭을 dispose한다(타이머·구독도 같이 끝남) —
+            // 다만 wantKeepAlive인 탭(식단·지도)은 살아남는다(2026-11-25 테스트로 확인).
+            // 살아남은 탭의 AnimationController가 계속 돌지 않게 TickerMode로 티커를
+            // 멈춘다. Timer.periodic은 TickerMode로 안 멈추니, keepAlive 탭에 주기
+            // 타이머를 넣을 땐 따로 멈춰야 한다.
+            // 전환 애니메이션(400ms) 도중엔 방금 떠난 탭도 같이 켜둔다 —
+            // 안 그러면 탭을 누른 순간 이전 탭 애니메이션이 화면에 남아있는
+            // 채로 뚝 멈춰버린다.
+            children: List.generate(
+              tabs.length,
+              (i) => TickerMode(
+                enabled:
+                    i == _currentIndex ||
+                    i == _previousIndexAnimating ||
+                    (_dragging && (i - _currentIndex).abs() == 1),
+                child: _getScreenForTab(tabs[i]),
+              ),
             ),
           ),
         ),
