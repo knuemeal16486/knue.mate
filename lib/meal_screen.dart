@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:io';
 import 'analytics.dart';
+import 'review_prompt.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'constants.dart';
@@ -1623,6 +1625,7 @@ class _MealDetailCardState extends State<_MealDetailCard> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       AppAnalytics.logMealView(widget.source, widget.type, widget.date);
+      unawaited(ReviewPrompt.onMealViewed(DateTime.now()));
     });
   }
 

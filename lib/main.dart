@@ -10,6 +10,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'ad_service.dart';
 import 'admin_auth_service.dart';
 import 'analytics.dart';
+import 'anniversary.dart';
+import 'review_prompt.dart';
 import 'att_service.dart';
 import 'interstitial_ad_service.dart';
 import 'constants.dart';
@@ -168,6 +170,8 @@ void main() async {
         NoticeFeedSettings.loadCached().catchError((e) {
           debugPrint("NoticeFeedSettings warning: $e");
         }),
+        AnniversarySettings.loadCached(),
+        ReviewPrompt.recordLaunch(),
       ]).timeout(
         const Duration(milliseconds: 900),
         onTimeout: () {
@@ -204,6 +208,7 @@ Future<void> _initializeServicesInBackground() async {
 
   // 공용 설정(공지 수집 파일) 최신값 및 사용 통계는 Firebase 준비 뒤 갱신.
   unawaited(NoticeFeedSettings.refresh());
+  unawaited(AnniversarySettings.refresh());
   unawaited(AppAnalytics.initialize());
 
   if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {

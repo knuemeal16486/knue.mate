@@ -67,6 +67,7 @@ dependencies:
   animated_flip_counter: ^0.3.4
   animations: ^2.2.0
   visibility_detector: ^0.4.0+2
+  in_app_review: ^2.0.12
 
 dev_dependencies:
   flutter_test:

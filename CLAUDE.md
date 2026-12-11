@@ -567,6 +567,19 @@ Firebase Analytics(`lib/analytics.dart`)로 **하단 탭 조회만** 센다 — 
 라벨)와 개인정보처리방침을 고친다(아직 안 고쳤다). iOS에는 `GoogleService-Info.plist`가 없어서
 (Dart 옵션으로만 초기화) 앱이 켜진 직후의 자동 이벤트 일부가 빠질 수 있다.
 
+## 1주년 카드·리뷰 요청 (2026-12-11, 1.7.0)
+
+- **홈 1주년 카드**(`lib/anniversary.dart`): Firestore `app_settings/anniversary`를 앱 실행당 한 번 읽고 기기에 적어 둔다
+  (`enabled`·`startAt`·`endAt`·`surveyUrl`·`stats`). 문서가 없거나 꺼져 있거나 기간 밖이면 아무것도 안 보인다.
+  `surveyUrl`은 https만. `stats`는 아는 키(`dailyUsers`·`noticesCollected`·`housingReports`·`topMenu`)만 순서대로 보여 준다
+  — 키를 더하면 `kAnniversaryStatLabels`에. 닫으면 그 기간(`startAt`)엔 다시 안 뜨고, 다음 기간엔 뜬다.
+  공유는 카드 그림(screenshot + share_plus). 개인 사용 기록은 쓰지 않는다.
+  그림 확인: `flutter test test/anniversary_preview.dart` → build/anniversary_preview.png.
+  종료 팝업 설정(`exit_promo`) 읽기를 같은 날 지워서 실행당 읽기 수는 그대로다.
+- **리뷰 요청**(`lib/review_prompt.dart`, `in_app_review`): 시스템 리뷰 창만, 평생 한 번. 1.7.0 이상·첫 실행 아님·
+  식단을 본 날이 서로 다른 날로 3일 이상(`shouldAskForReview`). 식단 탭이 그려질 때 판정한다. 보상·유도 문구는
+  넣지 않는다(양 스토어 정책). 기록은 기기에만 두고 설정 초기화에도 남는다.
+
 ## 식단 탭 광고 자리 (2026-11-12, 사용자 결정)
 
 식단 탭은 가장 자주 보는 화면이라 **광고를 식단 카드 아래**에 둔다(0309885에서

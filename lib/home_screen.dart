@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'analytics.dart';
+import 'anniversary.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
@@ -606,6 +607,9 @@ class _HomeScreenState extends State<HomeScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            // 1주년 카드 — app_settings/anniversary 기간에만 보인다.
+                            const AnniversaryHomeCard(),
+
                             // 2. 주요 서비스 빠른 실행 (테마색 단일 톤)
                             const KnueSectionHeader(title: "빠른 실행"),
                             _buildQuickActionsGrid(color, isDark),
