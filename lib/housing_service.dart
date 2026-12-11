@@ -1031,10 +1031,49 @@ bool canUseCachedHousingEdits({
   return remoteVersion == null || remoteVersion == syncedVersion;
 }
 
+/// 관리자 수정을 판 번호와 상관없이 서버에서 다시 받는 간격(안전장치).
+///
+/// 관리자 쓰기는 전부 판 번호를 올리고, 학생 기기는 판 번호가 바뀌면 그 자리에서
+/// 다시 받는다 — 그래서 평소 업데이트 속도와는 상관없다. 판 번호 올리기가
+/// 실패했거나(쓰기 한도) 콘솔에서 직접 고친 경우만 이 간격 안에 퍼진다.
+/// 예전엔 24시간이라 지도를 여는 기기마다 하루 약 270건을 읽었다(2026-12-11 변경).
+const Duration kHousingEditsSafetyRefetch = Duration(days: 7);
+
+/// 자취방 제보를 전부 다시 받는 최소 간격. 그 사이엔 마지막으로 받은 뒤의 제보만 받는다.
+const Duration kHousingReportsFullRefetch = Duration(days: 7);
+
+/// 하루 한 번 하는 제보 동기화를 전부 받을지(true), 새 것만 받을지(false).
+/// 순수 함수 — 테스트 대상.
+///
+/// 제보는 학생이 **새로 쓰기만** 하고(규칙), 고치거나 지우는 건 관리자뿐이며
+/// 관리자가 고치면 `reportsVersion`이 오른다. `reportedAt`은 서버 시각이라
+/// "마지막으로 받은 시각 이후"만 받아도 빠지는 글이 없다. 그래서 새 것만 받되,
+/// 처음이거나 · 관리자가 고쳤거나 · 마지막 전체 수신이 [kHousingReportsFullRefetch]
+/// 넘게 지났으면 전부 받는다.
+bool needsFullReportsSync({
+  required bool force,
+  required int? remoteVersion,
+  required int? syncedVersion,
+  required DateTime? lastFullAt,
+  required int? lastReportedAtMs,
+  required DateTime now,
+}) {
+  if (force || lastFullAt == null || lastReportedAtMs == null) return true;
+  if (lastFullAt.isAfter(now) ||
+      now.difference(lastFullAt) >= kHousingReportsFullRefetch) {
+    return true;
+  }
+  return remoteVersion != null && remoteVersion != syncedVersion;
+}
+
 /// 자취방 제보 저장·조회.
 class HousingService {
   static const String _collection = 'housing_reports';
   static const String _reportsSyncedAtKey = 'housing_reports_synced_at';
+  static const String _reportsFullAtKey = 'housing_reports_full_at';
+  static const String _reportsLastAtKey = 'housing_reports_last_at';
+  static const String _reportsCountKey = 'housing_reports_count';
+  static const String _reportsVersionKey = 'housing_reports_version';
   static FirebaseFirestore get _db => FirebaseFirestore.instance;
 
   /// 건물별 제보 요약. 한 번에 전부 받아 건물 id로 묶는다 —
@@ -1072,13 +1111,7 @@ class HousingService {
             .timeout(const Duration(seconds: 5));
       }
       if (snap == null || snap.docs.isEmpty) {
-        snap = await reports
-            .get(const GetOptions(source: Source.server))
-            .timeout(const Duration(seconds: 5));
-        await prefs.setInt(
-          _reportsSyncedAtKey,
-          DateTime.now().millisecondsSinceEpoch,
-        );
+        snap = await _syncReports(prefs, force: force || snap != null);
       }
       FirestoreHealth.reportSuccess();
 
@@ -1093,6 +1126,84 @@ class HousingService {
       FirestoreHealth.reportFailure();
       debugPrint('HousingService.fetchReportsByBuilding error: $e');
       return null;
+    }
+  }
+
+  /// 하루 한 번 하는 서버 동기화. 새 제보만 받고 기기 캐시와 합친다
+  /// ([needsFullReportsSync]가 정하면 전부 받는다).
+  static Future<QuerySnapshot<Map<String, dynamic>>> _syncReports(
+    SharedPreferences prefs, {
+    required bool force,
+  }) async {
+    final reports = _db.collection(_collection);
+    int? remote;
+    if (!force) {
+      try {
+        final v = await _db
+            .collection('app_settings')
+            .doc('housing_data')
+            .get(const GetOptions(source: Source.server))
+            .timeout(const Duration(seconds: 5));
+        remote = (v.data()?['reportsVersion'] as num?)?.toInt() ?? 0;
+      } catch (e) {
+        debugPrint('HousingService: 제보 판 번호 읽기 실패: $e');
+      }
+    }
+    final fullAtMs = prefs.getInt(_reportsFullAtKey);
+    final lastAtMs = prefs.getInt(_reportsLastAtKey);
+    final now = DateTime.now();
+    var full = needsFullReportsSync(
+      force: force,
+      remoteVersion: remote,
+      syncedVersion: prefs.getInt(_reportsVersionKey),
+      lastFullAt: fullAtMs == null ? null : DateTime.fromMillisecondsSinceEpoch(fullAtMs),
+      lastReportedAtMs: lastAtMs,
+      now: now,
+    );
+    QuerySnapshot<Map<String, dynamic>>? snap;
+    if (!full) {
+      // 같은 시각(밀리초 버림)의 글은 한 번 더 받지만 캐시에서 문서 번호로 합쳐진다.
+      await reports
+          .where('reportedAt',
+              isGreaterThanOrEqualTo: Timestamp.fromMillisecondsSinceEpoch(lastAtMs!))
+          .get(const GetOptions(source: Source.server))
+          .timeout(const Duration(seconds: 5));
+      snap = await reports
+          .get(const GetOptions(source: Source.cache))
+          .timeout(const Duration(seconds: 5));
+      // 기기 캐시가 일부 지워졌으면(용량 정리) 전부 다시 받는다.
+      if (snap.docs.length < (prefs.getInt(_reportsCountKey) ?? 0)) full = true;
+    }
+    if (full) {
+      snap = await reports
+          .get(const GetOptions(source: Source.server))
+          .timeout(const Duration(seconds: 5));
+      await prefs.setInt(_reportsFullAtKey, now.millisecondsSinceEpoch);
+      // 판 번호를 못 읽었으면 -1로 적어 다음에 맞춰 본다.
+      await prefs.setInt(_reportsVersionKey, remote ?? -1);
+    }
+    var latest = lastAtMs ?? 0;
+    for (final d in snap!.docs) {
+      final ts = d.data()['reportedAt'];
+      if (ts is Timestamp && ts.millisecondsSinceEpoch > latest) {
+        latest = ts.millisecondsSinceEpoch;
+      }
+    }
+    await prefs.setInt(_reportsLastAtKey, latest);
+    await prefs.setInt(_reportsCountKey, snap.docs.length);
+    await prefs.setInt(_reportsSyncedAtKey, now.millisecondsSinceEpoch);
+    return snap;
+  }
+
+  /// 관리자가 제보를 고치거나 지웠다 — 학생 기기가 다음 동기화 때 전부 다시 받게 한다.
+  static Future<void> _bumpReportsVersion() async {
+    try {
+      await _db.collection('app_settings').doc('housing_data').set({
+        'reportsVersion': FieldValue.increment(1),
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true)).timeout(adminWriteTimeout);
+    } catch (e) {
+      debugPrint('HousingService: 제보 판 번호 올리기 실패: $e');
     }
   }
 
@@ -1202,10 +1313,12 @@ class HousingService {
       'oneRoomId': oneRoomId,
       'features': features,
     });
+    await _bumpReportsVersion();
   }
 
   static Future<void> deleteReport(String id) async {
     await _db.collection(_collection).doc(id).delete();
+    await _bumpReportsVersion();
   }
 
   static const String _overrideCollection = 'housing_building_overrides';
@@ -1334,6 +1447,7 @@ class HousingService {
           ? null
           : DateTime.fromMillisecondsSinceEpoch(syncedMs),
       now: DateTime.now(),
+      maxAge: kHousingEditsSafetyRefetch,
     );
     if (useCache) {
       final cached = await _readAdminEdits(Source.cache);
