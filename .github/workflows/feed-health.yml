@@ -1,0 +1,31 @@
+# 공지 수집 감시 — GitHub Pages의 수집 목록(index.json) 하나만 받아, 학교 대표
+# 게시판의 마지막 수집이 3시간을 넘었으면 실패한다. 실패하면 GitHub가 저장소
+# 소유자에게 메일을 보낸다(GitHub 알림 설정에서 Actions 실패 메일을 켜 둘 것).
+# 학교 서버에는 요청하지 않는다. 대응은 docs/RUNBOOK.md §1.
+name: 공지 수집 감시
+
+on:
+  schedule:
+    - cron: '23 * * * *'
+  # 입력값은 두지 않는다.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: feed-health
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tool/feed_health.test.mjs
+      - name: 수집 파일 확인
+        run: node tool/feed_health.mjs
