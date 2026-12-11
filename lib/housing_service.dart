@@ -1059,11 +1059,33 @@ bool needsFullReportsSync({
   required DateTime now,
 }) {
   if (force || lastFullAt == null || lastReportedAtMs == null) return true;
+  // 기준점이 미래면 그 뒤의 새 제보를 못 받는다 — 전부 받아 다시 잡는다.
+  if (lastReportedAtMs > now.add(kReportClockSkew).millisecondsSinceEpoch) return true;
   if (lastFullAt.isAfter(now) ||
       now.difference(lastFullAt) >= kHousingReportsFullRefetch) {
     return true;
   }
   return remoteVersion != null && remoteVersion != syncedVersion;
+}
+
+/// 제보 시각으로 받아 들이는 시계 오차. 이보다 미래인 시각은 기준점에 쓰지 않는다.
+const Duration kReportClockSkew = Duration(minutes: 5);
+
+/// 다음 "새 제보만 받기"의 기준점. 전체 수신이면 받은 문서만으로 다시 잡고,
+/// 지금보다 [kReportClockSkew] 넘게 미래인 시각(서버 시각이 아닌 문서)은 건너뛴다.
+int reportsWatermark({
+  required int? previous,
+  required bool full,
+  required Iterable<int> stamps,
+  required DateTime now,
+}) {
+  final limit = now.add(kReportClockSkew).millisecondsSinceEpoch;
+  var latest = full ? 0 : (previous ?? 0);
+  if (latest > limit) latest = 0;
+  for (final t in stamps) {
+    if (t > latest && t <= limit) latest = t;
+  }
+  return latest;
 }
 
 /// 자취방 제보 저장·조회.
@@ -1182,13 +1204,15 @@ class HousingService {
       // 판 번호를 못 읽었으면 -1로 적어 다음에 맞춰 본다.
       await prefs.setInt(_reportsVersionKey, remote ?? -1);
     }
-    var latest = lastAtMs ?? 0;
-    for (final d in snap!.docs) {
-      final ts = d.data()['reportedAt'];
-      if (ts is Timestamp && ts.millisecondsSinceEpoch > latest) {
-        latest = ts.millisecondsSinceEpoch;
-      }
-    }
+    final latest = reportsWatermark(
+      previous: lastAtMs,
+      full: full,
+      stamps: [
+        for (final d in snap!.docs)
+          if (d.data()['reportedAt'] case final Timestamp ts) ts.millisecondsSinceEpoch,
+      ],
+      now: now,
+    );
     await prefs.setInt(_reportsLastAtKey, latest);
     await prefs.setInt(_reportsCountKey, snap.docs.length);
     await prefs.setInt(_reportsSyncedAtKey, now.millisecondsSinceEpoch);

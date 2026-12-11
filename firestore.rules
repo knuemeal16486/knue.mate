@@ -364,8 +364,10 @@ service cloud.firestore {
     //  버튼이 항상 실패했다.)
     match /housing_reports/{doc} {
       allow read: if true;
+      // reportedAt은 서버 시각만 받는다 — 기기가 새 제보만 받을 때 이 값을 기준점으로 쓴다.
       allow create: if studentWrite()
-                    && isValidHousingReport(request.resource.data);
+                    && isValidHousingReport(request.resource.data)
+                    && request.resource.data.reportedAt == request.time;
       allow update: if isAdmin()
                     && isValidHousingReport(request.resource.data)
                     && areImmutableFieldsUnchanged(['buildingId', 'reportedAt']);

@@ -90,5 +90,32 @@ void main() {
     test('기기 시계가 뒤로 가 미래로 적혀 있으면 전부', () {
       expect(full(sinceFull: const Duration(days: -1)), isTrue);
     });
+    test('기준점이 미래(기기가 정한 시각의 제보)면 전부', () {
+      final future = now.add(const Duration(days: 365)).millisecondsSinceEpoch;
+      expect(full(lastAt: future), isTrue);
+    });
+  });
+
+  group('reportsWatermark', () {
+    final nowMs = now.millisecondsSinceEpoch;
+    final poison = now.add(const Duration(days: 365)).millisecondsSinceEpoch;
+    int mark({int? previous, bool full = false, List<int> stamps = const []}) =>
+        reportsWatermark(previous: previous, full: full, stamps: stamps, now: now);
+
+    test('가장 늦은 시각', () => expect(mark(previous: 5, stamps: [3, 9, 7]), 9));
+    test('새 것만 받을 땐 이전 기준점을 지킨다', () => expect(mark(previous: 20, stamps: [3]), 20));
+    test('미래 시각 문서는 건너뛴다', () {
+      expect(mark(previous: 5, stamps: [poison, nowMs - 1000]), nowMs - 1000);
+    });
+    test('시계 오차(5분) 안은 받는다', () {
+      final soon = now.add(const Duration(minutes: 4)).millisecondsSinceEpoch;
+      expect(mark(stamps: [soon]), soon);
+    });
+    test('전체 수신은 이전 기준점을 버리고 다시 잡는다', () {
+      expect(mark(previous: nowMs, full: true, stamps: [10, 20]), 20);
+    });
+    test('미래로 적힌 이전 기준점은 버린다', () {
+      expect(mark(previous: poison, stamps: [10]), 10);
+    });
   });
 }

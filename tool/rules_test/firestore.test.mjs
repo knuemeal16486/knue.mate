@@ -73,6 +73,7 @@ test('자취방 제보', async () => {
   await ok(set('a', 'housing_reports/r2', r({ deposit: 0, monthlyRent: 0, contactPhone: '010-0000-0000' }), 'reportedAt'));
   await no(set('a', 'housing_reports/r3', r({ monthlyRent: 99999 }), 'reportedAt'));
   await no(set('a', 'housing_reports/r4', r({ extra: 1 }), 'reportedAt'));
+  await no(set('a', 'housing_reports/r5', r({ reportedAt: new Date('2099-01-01T00:00:00Z') }))); // 기기가 정한 시각
   await no(del('a', 'housing_reports/r1'));
   await ok(del('boss', 'housing_reports/r1'));
 });

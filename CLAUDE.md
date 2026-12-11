@@ -280,6 +280,9 @@ firebase emulators:exec --only firestore --project demo-knue "node --test tool/r
   받아 기기 캐시와 합친다(`needsFullReportsSync`, 2026-12-11). 관리자 화면은 매번 전부. 관리자가 고치거나 지우면
   `app_settings/housing_data`의 `reportsVersion`이 올라 학생 기기가 다음 동기화 때 전부 다시 받는다 —
   **콘솔에서 제보를 직접 고치거나 지웠으면 `reportsVersion`을 손으로 올린다.** 전체 수신은 7일에 한 번은 한다.
+  기준점은 `reportedAt`이라, 기기가 미래 시각을 넣은 제보 하나로 모든 기기의 새 제보 받기가 막힐 수 있었다 —
+  앱은 5분 넘게 미래인 시각을 기준점에 안 쓰고(`reportsWatermark`), 규칙은 create에 `reportedAt == request.time`을 요구한다
+  (**규칙은 배포해야 적용된다**).
 - 버스 조회 실패(`RouteRemaining.failed`)와 "운행 차량 없음"을 구별한다. 전부 실패하면 공용
   문서에 쓰지 않고, 일부 실패한 노선은 이전 값을 3분까지 잇는다.
 
