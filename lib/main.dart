@@ -11,6 +11,7 @@ import 'ad_service.dart';
 import 'admin_auth_service.dart';
 import 'analytics.dart';
 import 'anniversary.dart';
+import 'app_check_status.dart';
 import 'review_prompt.dart';
 import 'att_service.dart';
 import 'interstitial_ad_service.dart';
@@ -268,13 +269,14 @@ Future<void> _initializeServicesInBackground() async {
 /// App Check(진짜 앱에서 온 요청인지 확인). 릴리스 빌드에서만 켠다 — 스토어
 /// 서명이 아닌 개발 빌드는 토큰을 받지 못해 요청이 늦어진다.
 Future<void> _activateAppCheck() async {
-  if (!const bool.fromEnvironment('APP_CHECK', defaultValue: kReleaseMode) || kIsWeb) return;
+  if (!kAppCheckEnabled) return;
   try {
     await FirebaseAppCheck.instance.activate(
       providerAndroid: const AndroidPlayIntegrityProvider(),
       providerApple: const AppleDeviceCheckProvider(),
     );
   } catch (e) {
+    appCheckActivateError = '$e';
     debugPrint("App Check 켜기 실패: $e");
   }
 }

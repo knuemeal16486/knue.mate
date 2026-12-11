@@ -1,4 +1,5 @@
 // 설정 탭(SettingsPage)과 그 화면에서만 쓰는 것들 — lib/meal_screen.dart에서 옮겼다(2026-11-25).
+import 'app_check_status.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -108,6 +109,36 @@ class _SettingsPageState extends State<SettingsPage> {
                 if (mounted) {
                   showToast(context, "건물 정보 동기화를 완료했습니다.");
                 }
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.verified_user_outlined),
+              title: const Text("App Check 토큰 확인"),
+              subtitle: const Text("강제 켜기 전에 이 기기가 토큰을 받는지 본다"),
+              onTap: () async {
+                Navigator.pop(sheetContext);
+                final state = await checkAppCheckToken();
+                if (!mounted) return;
+                final error = appCheckActivateError;
+                showDialog<void>(
+                  context: context,
+                  builder: (c) => AlertDialog(
+                    title: Text("App Check 토큰: ${appCheckStateLabel(state)}"),
+                    content: Text(
+                      state == AppCheckState.failed && error != null
+                          ? error
+                          : (state == AppCheckState.off
+                              ? "릴리스 빌드에서만 켠다."
+                              : "이 기기는 토큰을 받는다."),
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(c),
+                        child: const Text("확인"),
+                      ),
+                    ],
+                  ),
+                );
               },
             ),
             const SizedBox(height: 8),
