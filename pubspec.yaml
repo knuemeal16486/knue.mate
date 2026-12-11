@@ -130,7 +130,8 @@ flutter:
     - assets/housing/campus_roads.json
     # 실제 땅 높이(SRTM) — 3D 둘러보기의 언덕. tool/fetch_dem.dart로 만든다.
     - assets/housing/campus_dem.json
-    # 학사 길잡이 — tool/build_academic.py(규정), topics.json은 손으로 쓴다.
+    # 학사 길잡이 — tool/build_academic.py(규정·졸업요건), topics.json은 손으로 쓴다.
+    - assets/academic/requirements.json
     - assets/academic/regulations.json
     - assets/academic/topics.json
   #   - images/a_dot_burr.jpeg

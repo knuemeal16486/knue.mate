@@ -1,0 +1,9573 @@
+{
+ "schema": 1,
+ "asOf": "2026-12-12",
+ "years": {
+  "2022": {
+   "graduationCredits": 140,
+   "source": "2022학년도 교육과정 안내 [별표1]",
+   "rules": [
+    {
+     "text": "졸업하려면 140학점 이상을 이수한다.",
+     "cite": {
+      "doc": "curriculum2022",
+      "page": 30,
+      "label": "2022학년도 교육과정 운영지침 제11조"
+     }
+    },
+    {
+     "text": "2025. 2. 17. 개정 지침 부칙 ②는 2024학년도 이전 입학자에게 졸업학점(135학점)과 복수전공 이수 기준을 \"적용할 수 있다\"고만 한다. 140학점과 135학점 중 어느 쪽인지 학과 사무실·학사관리과에 확인하세요.",
+     "uncertain": true,
+     "uncertainWhy": "\"적용할 수 있다\"가 학생이 고르는 것인지 학교가 정하는 것인지 문구로 알 수 없다.",
+     "cite": {
+      "doc": "curriculum2025",
+      "label": "2025학년도 교육과정 운영지침 부칙(2025. 2. 17.) ②"
+     }
+    },
+    {
+     "text": "교양·교직·전공 기준학점을 넘긴 학점은 자유선택 학점으로 인정한다.",
+     "cite": {
+      "doc": "curriculum2022",
+      "page": 32,
+      "label": "2022학년도 교육과정 운영지침"
+     }
+    },
+    {
+     "text": "전공 기본 영역 기준을 넘긴 학점은 선택 영역 학점으로 인정할 수 있다.",
+     "cite": {
+      "doc": "curriculum2022",
+      "page": 31,
+      "label": "2022학년도 교육과정 운영지침"
+     }
+    },
+    {
+     "text": "초등교육과 학생이 유아·중등 학과를 복수전공하면 주전공 심화과정을 이수하지 않아도 된다.",
+     "cite": {
+      "doc": "curriculum2022",
+      "page": 32,
+      "label": "2022학년도 교육과정 운영지침"
+     }
+    },
+    {
+     "text": "복수전공을 포기하면 이미 들은 복수전공 과목을 자유선택으로 인정받을 수 있다.",
+     "cite": {
+      "doc": "curriculum2022",
+      "page": 32,
+      "label": "2022학년도 교육과정 운영지침"
+     }
+    },
+    {
+     "text": "교육학을 주전공·복수전공으로 하면 전공으로 들은 교직이론 과목을 6과목(12학점)까지 교직이론으로도 인정받을 수 있다.",
+     "cite": {
+      "doc": "curriculum2022",
+      "page": 32,
+      "label": "2022학년도 교육과정 운영지침"
+     }
+    },
+    {
+     "text": "응급처치 및 심폐소생술 실습을 2회(4시간) 이상 이수한다(계절학기를 빼고 같은 학기에 두 번은 안 된다).",
+     "cite": {
+      "doc": "curriculum2022",
+      "page": 31,
+      "label": "2022학년도 교육과정 운영지침"
+     }
+    }
+   ],
+   "templates": {
+    "kindergarten": {
+     "title": "유아교육과",
+     "page": 35,
+     "rows": [
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "공존"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": "※ 모두 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "책임"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "성찰"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람역량"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": "※ 최소 2개 영역 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람탐구"
+       ],
+       "credits": 16,
+       "printed": "16",
+       "note": "※ 4개 영역 모두 1과목 이상 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직이론"
+       ],
+       "credits": 12,
+       "printed": "12",
+       "note": "복수전공자 제2교육실습 (2학점) 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직소양"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "현장교육실습"
+       ],
+       "credits": 4,
+       "printed": "4",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "교육봉사"
+       ],
+       "credits": 2,
+       "printed": "2",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "응급처치 및 심폐소생술 실습"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      },
+      {
+       "path": [
+        "전공",
+        "기본"
+       ],
+       "credits": 21,
+       "printed": "21",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "심화"
+       ],
+       "credits": 42,
+       "printed": "42",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "선택"
+       ],
+       "credits": 3,
+       "printed": "3",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "자유선택"
+       ],
+       "credits": 25,
+       "printed": "25",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "사도교육"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      }
+     ],
+     "doubleColumns": [
+      {
+       "id": "specialKinder",
+       "label": "유아 특수",
+       "credits": {
+        "교직": 2,
+        "전공": 19
+       },
+       "printed": {
+        "교직>교육실습>현장교육실습": "2",
+        "교직": "2",
+        "전공>기본": "(21)",
+        "전공>심화": "(36)",
+        "전공": "19*"
+       },
+       "uncertain": true
+      },
+      {
+       "id": "general",
+       "label": "초·중·특 (유특제외)",
+       "credits": {
+        "교직": 2,
+        "전공": 57
+       },
+       "printed": {
+        "교직>교육실습>현장교육실습": "2",
+        "교직": "2",
+        "전공>기본": "21",
+        "전공>심화": "36",
+        "전공": "57"
+       },
+       "uncertain": false
+      }
+     ],
+     "footnotes": [
+      "* 주전공이 특수교육과(유아특수교육)인 학생이 유아교육과를 복수전공으로 이수하는 경우 주전공에서 이수한 유아교육 전공 영역별 학점을 제외하고 추가 학점을 영역에 맞게 이수하여야 함."
+     ]
+    },
+    "elementary": {
+     "title": "초등교육과",
+     "page": 36,
+     "rows": [
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "공존"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": "※ 모두 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "책임"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "성찰"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람역량"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": "※ 최소 2개 영역 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람탐구"
+       ],
+       "credits": 14,
+       "printed": "14",
+       "note": "※ 4개 영역 모두 1과목 이상 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직이론"
+       ],
+       "credits": 12,
+       "printed": "12",
+       "note": "복수전공자 제2교육실습 (2학점) 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직소양"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "현장교육실습",
+        "교육실습"
+       ],
+       "credits": 4,
+       "printed": "4",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "현장교육실습",
+        "참관실습"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "교육봉사"
+       ],
+       "credits": 2,
+       "printed": "2",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "응급처치 및 심폐소생술 실습"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      },
+      {
+       "path": [
+        "전공",
+        "기본"
+       ],
+       "credits": 24,
+       "printed": "24",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "초등교육학"
+       ],
+       "credits": 9,
+       "printed": "9",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "교과교육및실기"
+       ],
+       "credits": 37,
+       "printed": "37",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "심화과정"
+       ],
+       "credits": 21,
+       "printed": "21",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "자유선택"
+       ],
+       "credits": 2,
+       "printed": "2",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "사도교육"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      }
+     ],
+     "doubleColumns": [
+      {
+       "id": "specialElem",
+       "label": "초등 특수",
+       "credits": {
+        "교직": 2,
+        "전공": 30
+       },
+       "printed": {
+        "교직>교육실습>현장교육실습>교육실습": "2",
+        "교직>교육실습>현장교육실습>참관실습": "P/F",
+        "교직": "2",
+        "전공>기본": "(24)",
+        "전공>초등교육학": "(7)",
+        "전공>교과교육및실기": "(37)",
+        "전공": "30**"
+       },
+       "uncertain": true
+      },
+      {
+       "id": "general",
+       "label": "유·중·특 (초특제외)",
+       "credits": {
+        "교직": 2,
+        "전공": 68
+       },
+       "printed": {
+        "교직>교육실습>현장교육실습>교육실습": "2",
+        "교직>교육실습>현장교육실습>참관실습": "P/F",
+        "교직": "2",
+        "전공>기본": "24",
+        "전공>초등교육학": "7",
+        "전공>교과교육및실기": "37",
+        "전공": "68"
+       },
+       "uncertain": false
+      }
+     ],
+     "footnotes": [
+      "* 초등교육과에서 개설한 교양 「청람역량」의 창의·융합 및 「청람탐구」의 자연과 과학 세부영역에서 소프트웨어 교과목 2과목을 필히 수강하여야 함.",
+      "** 주전공이 특수교육과(초등특수교육)인 학생이 초등교육과를 복수전공으로 이수하는 경우 주전공으로 이수한 초등교육 전공 영역별 학점을 제외하고 추가 학점을 영역에 맞게 이수하여야 함."
+     ]
+    },
+    "secondary": {
+     "title": "중등학과",
+     "page": 37,
+     "rows": [
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "공존"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": "※ 모두 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "책임"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "성찰"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람역량"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": "※ 최소 2개 영역 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람탐구"
+       ],
+       "credits": 16,
+       "printed": "16",
+       "note": "※ 4개 영역 모두 1과목 이상 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직이론"
+       ],
+       "credits": 12,
+       "printed": "12",
+       "note": "중등→중등으로 복수전공 이수시에만 제2교육실습 면제",
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직소양"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "현장교육실습"
+       ],
+       "credits": 4,
+       "printed": "4",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "교육봉사"
+       ],
+       "credits": 2,
+       "printed": "2",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "응급처치 및 심폐소생술 실습"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      },
+      {
+       "path": [
+        "전공",
+        "교과교육",
+        "기본"
+       ],
+       "credits": 3,
+       "printed": "3",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "교과교육",
+        "선택"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "교과내용",
+        "기본"
+       ],
+       "credits": 18,
+       "printed": "18",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "교과내용",
+        "선택"
+       ],
+       "credits": 30,
+       "printed": "30",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "자유선택"
+       ],
+       "credits": 34,
+       "printed": "34",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "사도교육"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      }
+     ],
+     "doubleColumns": [
+      {
+       "id": "specialSecondary",
+       "label": "중등특수 (표시과목 동일)",
+       "credits": {
+        "교직": 2,
+        "전공": 28
+       },
+       "printed": {
+        "교직>교육실습>현장교육실습": "2",
+        "교직": "2",
+        "전공>교과교육>기본": "(9) / (57)",
+        "전공": "28**"
+       },
+       "uncertain": true
+      },
+      {
+       "id": "general",
+       "label": "유·초·중·특 (표시과목 상이)",
+       "credits": {
+        "전공": 57
+       },
+       "printed": {
+        "교직>교육실습>현장교육실습": "(2)",
+        "교직": "(2)",
+        "전공>교과교육>기본": "9 / 57",
+        "전공": "57"
+       },
+       "uncertain": true
+      }
+     ],
+     "footnotes": [
+      "** 주전공이 특수교육과(중등특수교육)인 학생이 중등학과(표시과목 동일)를 복수전공으로 이수하는 경우 주전공으로 이수한 중등 전공 영역별 학점을 제외하고 추가 학점을 영역에 맞게 이수하여야 함."
+     ]
+    },
+    "specialKinder": {
+     "title": "특수교육과(유아특수)",
+     "page": 38,
+     "rows": [
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "공존"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": "※ 모두 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "책임"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "성찰"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람역량"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": "※ 최소 2개 영역 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람탐구"
+       ],
+       "credits": 16,
+       "printed": "16",
+       "note": "※ 4개 영역 모두 1과목 이상 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직이론"
+       ],
+       "credits": 12,
+       "printed": "12",
+       "note": "복수전공자 제2교육실습 (2학점) 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직소양"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "현장교육실습"
+       ],
+       "credits": 4,
+       "printed": "4",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "교육봉사"
+       ],
+       "credits": 2,
+       "printed": "2",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "응급처치 및 심폐소생술 실습"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      },
+      {
+       "path": [
+        "전공",
+        "특수교육",
+        "전공기본"
+       ],
+       "credits": 21,
+       "printed": "21",
+       "note": "특수교육 42학점 중 전공기본 21학점 이상",
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "특수교육",
+        "그 밖"
+       ],
+       "credits": 21,
+       "printed": "21",
+       "note": "특수교육 42학점에서 전공기본 21학점을 뺀 나머지",
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "유아교육"
+       ],
+       "credits": 38,
+       "printed": "38",
+       "note": "* 유아교육과 전공과목 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "자유선택"
+       ],
+       "credits": 11,
+       "printed": "11",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "사도교육"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      }
+     ],
+     "doubleColumns": [
+      {
+       "id": "kindergarten",
+       "label": "유아",
+       "credits": {
+        "교직": 2,
+        "전공": 42
+       },
+       "printed": {
+        "교직>교육실습>현장교육실습": "2",
+        "교직": "2",
+        "전공>특수교육>전공기본": "21 / 42",
+        "전공": "42"
+       },
+       "uncertain": false
+      },
+      {
+       "id": "general",
+       "label": "초·중등",
+       "credits": {
+        "교직": 2,
+        "전공": 80
+       },
+       "printed": {
+        "교직>교육실습>현장교육실습": "2",
+        "교직": "2",
+        "전공>특수교육>전공기본": "21 / 42",
+        "전공>유아교육>전공기본": "38",
+        "전공": "80"
+       },
+       "uncertain": false
+      }
+     ],
+     "footnotes": [
+      "※ 초등·중등특수교육 이수자가 유아교육전공 38학점을 추가로 이수하는 경우 복수자격 취득이 가능함.",
+      "※ 주전공이 유아교육인 학생이 유아특수교육을 복수전공으로 이수하는 경우 주전공에서 이수한 유아교육 전공학점 전부를 인정함."
+     ]
+    },
+    "specialElem": {
+     "title": "특수교육과(초등특수)",
+     "page": 39,
+     "rows": [
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "공존"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": "※ 모두 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "책임"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "성찰"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람역량"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": "※ 최소 2개 영역 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람탐구"
+       ],
+       "credits": 16,
+       "printed": "16",
+       "note": "※ 4개 영역 모두 1과목 이상 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직이론"
+       ],
+       "credits": 12,
+       "printed": "12",
+       "note": "복수전공자 제2교육실습 (2학점) 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직소양"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "현장교육실습"
+       ],
+       "credits": 4,
+       "printed": "4",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "교육봉사"
+       ],
+       "credits": 2,
+       "printed": "2",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "응급처치 및 심폐소생술 실습"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      },
+      {
+       "path": [
+        "전공",
+        "특수교육",
+        "전공기본"
+       ],
+       "credits": 21,
+       "printed": "21",
+       "note": "특수교육 42학점 중 전공기본 21학점 이상",
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "특수교육",
+        "그 밖"
+       ],
+       "credits": 21,
+       "printed": "21",
+       "note": "특수교육 42학점에서 전공기본 21학점을 뺀 나머지",
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "초등교육",
+        "기본"
+       ],
+       "credits": 24,
+       "printed": "24",
+       "note": "초등교육 38학점 중 기본 24학점 이상",
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "초등교육",
+        "그 밖"
+       ],
+       "credits": 14,
+       "printed": "14",
+       "note": "초등교육 38학점에서 기본 24학점을 뺀 나머지",
+       "input": true
+      },
+      {
+       "path": [
+        "자유선택"
+       ],
+       "credits": 11,
+       "printed": "11",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "사도교육"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      }
+     ],
+     "doubleColumns": [
+      {
+       "id": "elementary",
+       "label": "초등",
+       "credits": {
+        "교직": 2,
+        "전공": 42
+       },
+       "printed": {
+        "교직>교육실습>현장교육실습": "2",
+        "교직": "2",
+        "전공>특수교육>전공기본": "21 / 42",
+        "전공": "42"
+       },
+       "uncertain": false
+      },
+      {
+       "id": "general",
+       "label": "유·중등",
+       "credits": {
+        "교직": 2,
+        "전공": 80
+       },
+       "printed": {
+        "교직>교육실습>현장교육실습": "2",
+        "교직": "2",
+        "전공>특수교육>전공기본": "21 / 42",
+        "전공>초등교육>기본": "24 / 38",
+        "전공": "80"
+       },
+       "uncertain": false
+      }
+     ],
+     "footnotes": [
+      "※ 유아·중등특수교육 이수자가 초등교육전공 38학점을 추가로 이수하는 경우 복수자격 취득이 가능함.",
+      "※ 주전공이 초등교육인 학생이 초등특수교육을 복수전공으로 이수하는 경우 주전공에서 이수한 초등교육 전공학점 전부를 인정함."
+     ]
+    },
+    "specialSecondary": {
+     "title": "특수교육과(중등특수)",
+     "page": 40,
+     "rows": [
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "공존"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": "※ 모두 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "책임"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "성찰"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람역량"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": "※ 최소 2개 영역 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람탐구"
+       ],
+       "credits": 16,
+       "printed": "16",
+       "note": "※ 4개 영역 모두 1과목 이상 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직이론"
+       ],
+       "credits": 12,
+       "printed": "12",
+       "note": "복수전공자 제2교육실습 (2학점) 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직소양"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "현장교육실습"
+       ],
+       "credits": 4,
+       "printed": "4",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "교육봉사"
+       ],
+       "credits": 2,
+       "printed": "2",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "응급처치 및 심폐소생술 실습"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      },
+      {
+       "path": [
+        "전공",
+        "특수교육",
+        "전공기본"
+       ],
+       "credits": 21,
+       "printed": "21",
+       "note": "특수교육 42학점 중 전공기본 21학점 이상",
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "특수교육",
+        "그 밖"
+       ],
+       "credits": 21,
+       "printed": "21",
+       "note": "특수교육 42학점에서 전공기본 21학점을 뺀 나머지",
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "중등표시과목교육",
+        "중등특수기본"
+       ],
+       "credits": 9,
+       "printed": "9",
+       "note": "중등표시과목교육 38학점 중 중등특수기본 9학점 이상",
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "중등표시과목교육",
+        "그 밖"
+       ],
+       "credits": 29,
+       "printed": "29",
+       "note": "중등표시과목교육 38학점에서 중등특수기본 9학점을 뺀 나머지",
+       "input": true
+      },
+      {
+       "path": [
+        "자유선택"
+       ],
+       "credits": 11,
+       "printed": "11",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "사도교육"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      }
+     ],
+     "doubleColumns": [
+      {
+       "id": "secondary",
+       "label": "중등 (표시과목 동일)",
+       "credits": {
+        "교직": 2,
+        "전공": 51
+       },
+       "printed": {
+        "교직>교육실습>현장교육실습": "2",
+        "교직": "2",
+        "전공>특수교육>전공기본": "21 / 42",
+        "전공>특수교육>중등특수기본": "9",
+        "전공": "51"
+       },
+       "uncertain": false
+      },
+      {
+       "id": "general",
+       "label": "유·초·중 (표시과목 상이)",
+       "credits": {
+        "교직": 2,
+        "전공": 80
+       },
+       "printed": {
+        "교직>교육실습>현장교육실습": "2",
+        "교직": "2",
+        "전공>특수교육>전공기본": "21 / 42",
+        "전공>특수교육>중등특수기본": "9 / 38",
+        "전공": "80"
+       },
+       "uncertain": false
+      }
+     ],
+     "footnotes": [
+      "※ 유아·초등특수교육 이수자가 중등표시과목의 전공 38학점을 추가로 이수하는 경우 복수자격 취득이 가능함.",
+      "※ 주전공이 중등학과인 학생이 동일한 표시과목의 중등특수교육을 복수전공하는 경우 주전공에서 이수한 표시과목 전공학점의 전부를 인정함."
+     ]
+    }
+   },
+   "departments": [
+    {
+     "id": "edu",
+     "name": "교육학과",
+     "template": "secondary",
+     "college": 1,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2022",
+        "page": 75,
+        "label": "2022학년도 교육과정 안내 교육학과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "early_childhood",
+     "name": "유아교육과",
+     "template": "kindergarten",
+     "college": 1,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2022",
+        "page": 77,
+        "label": "2022학년도 교육과정 안내 유아교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "elementary",
+     "name": "초등교육과",
+     "template": "elementary",
+     "college": 1,
+     "rules": [
+      {
+       "text": "심화과정 21학점은 [별지]의 11개 트랙(초등교육학·국어·영어·도덕·사회·수학·과학·실과·음악·미술·체육 심화)마다 21학점으로 나뉘어 있다. 한 트랙을 고르는 것으로 보이지만 고르는 방법은 과정표에 적혀 있지 않다.",
+       "uncertain": true,
+       "uncertainWhy": "트랙을 어떻게 정하는지 학과 사무실에 확인해야 한다.",
+       "cite": {
+        "doc": "curriculum",
+        "label": "초등교육과 과목표·[별지] 심화 교육과정"
+       }
+      }
+     ]
+    },
+    {
+     "id": "special_kinder",
+     "name": "특수교육과(유아특수)",
+     "template": "specialKinder",
+     "college": 1,
+     "rules": []
+    },
+    {
+     "id": "special_elem",
+     "name": "특수교육과(초등특수)",
+     "template": "specialElem",
+     "college": 1,
+     "rules": []
+    },
+    {
+     "id": "special_secondary",
+     "name": "특수교육과(중등특수)",
+     "template": "specialSecondary",
+     "college": 1,
+     "rules": []
+    },
+    {
+     "id": "korean",
+     "name": "국어교육과",
+     "template": "secondary",
+     "college": 2,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2022",
+        "page": 91,
+        "label": "2022학년도 교육과정 안내 국어교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "english",
+     "name": "영어교육과",
+     "template": "secondary",
+     "college": 2,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2022",
+        "page": 93,
+        "label": "2022학년도 교육과정 안내 영어교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "german",
+     "name": "독어교육과",
+     "template": "secondary",
+     "college": 2,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2022",
+        "page": 95,
+        "label": "2022학년도 교육과정 안내 독어교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "french",
+     "name": "불어교육과",
+     "template": "secondary",
+     "college": 2,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2022",
+        "page": 97,
+        "label": "2022학년도 교육과정 안내 불어교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "chinese",
+     "name": "중국어교육과",
+     "template": "secondary",
+     "college": 2,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2022",
+        "page": 99,
+        "label": "2022학년도 교육과정 안내 중국어교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "social_integrated",
+     "name": "통합사회교육전공",
+     "template": "secondary",
+     "college": 2,
+     "rules": [
+      {
+       "text": "연계전공은 입학 학과가 아니라 복수전공으로만 이수한다.",
+       "cite": {
+        "doc": "curriculum2022",
+        "label": "2022학년도 교육과정 안내 목차 7. 전공과정"
+       }
+      },
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2022",
+        "page": 103,
+        "label": "2022학년도 교육과정 안내 통합사회교육전공 과목표"
+       }
+      }
+     ],
+     "selectable": false
+    },
+    {
+     "id": "ethics",
+     "name": "윤리교육과",
+     "template": "secondary",
+     "college": 2,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2022",
+        "page": 106,
+        "label": "2022학년도 교육과정 안내 윤리교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "social_studies",
+     "name": "일반사회교육과",
+     "template": "secondary",
+     "college": 2,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2022",
+        "page": 109,
+        "label": "2022학년도 교육과정 안내 일반사회교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "geography",
+     "name": "지리교육과",
+     "template": "secondary",
+     "college": 2,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2022",
+        "page": 111,
+        "label": "2022학년도 교육과정 안내 지리교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "history",
+     "name": "역사교육과",
+     "template": "secondary",
+     "college": 2,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2022",
+        "page": 114,
+        "label": "2022학년도 교육과정 안내 역사교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "math",
+     "name": "수학교육과",
+     "template": "secondary",
+     "college": 3,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2022",
+        "page": 116,
+        "label": "2022학년도 교육과정 안내 수학교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "science_integrated",
+     "name": "통합과학교육전공",
+     "template": "secondary",
+     "college": 3,
+     "rules": [
+      {
+       "text": "연계전공은 입학 학과가 아니라 복수전공으로만 이수한다.",
+       "cite": {
+        "doc": "curriculum2022",
+        "label": "2022학년도 교육과정 안내 목차 7. 전공과정"
+       }
+      },
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2022",
+        "page": 120,
+        "label": "2022학년도 교육과정 안내 통합과학교육전공 과목표"
+       }
+      }
+     ],
+     "selectable": false
+    },
+    {
+     "id": "physics",
+     "name": "물리교육과",
+     "template": "secondary",
+     "college": 3,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2022",
+        "page": 122,
+        "label": "2022학년도 교육과정 안내 물리교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "chemistry",
+     "name": "화학교육과",
+     "template": "secondary",
+     "college": 3,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2022",
+        "page": 124,
+        "label": "2022학년도 교육과정 안내 화학교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "biology",
+     "name": "생물교육과",
+     "template": "secondary",
+     "college": 3,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2022",
+        "page": 126,
+        "label": "2022학년도 교육과정 안내 생물교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "earth_science",
+     "name": "지구과학교육과",
+     "template": "secondary",
+     "college": 3,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2022",
+        "page": 129,
+        "label": "2022학년도 교육과정 안내 지구과학교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "home_economics",
+     "name": "가정교육과",
+     "template": "secondary",
+     "college": 3,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2022",
+        "page": 131,
+        "label": "2022학년도 교육과정 안내 가정교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "environment",
+     "name": "환경교육과",
+     "template": "secondary",
+     "college": 3,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2022",
+        "page": 134,
+        "label": "2022학년도 교육과정 안내 환경교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "technology",
+     "name": "기술교육과",
+     "template": "secondary",
+     "college": 3,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2022",
+        "page": 136,
+        "label": "2022학년도 교육과정 안내 기술교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "computer",
+     "name": "컴퓨터교육과",
+     "template": "secondary",
+     "college": 3,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2022",
+        "page": 138,
+        "label": "2022학년도 교육과정 안내 컴퓨터교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "music",
+     "name": "음악교육과",
+     "template": "secondary",
+     "college": 4,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2022",
+        "page": 140,
+        "label": "2022학년도 교육과정 안내 음악교육과 과목표"
+       }
+      },
+      {
+       "text": "교과내용 영역의 이론과 실기를 합하여 30학점을 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2022",
+        "page": 141,
+        "label": "2022학년도 교육과정 안내 음악교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "art",
+     "name": "미술교육과",
+     "template": "secondary",
+     "college": 4,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2022",
+        "page": 144,
+        "label": "2022학년도 교육과정 안내 미술교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "physical_education",
+     "name": "체육교육과",
+     "template": "secondary",
+     "college": 4,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2022",
+        "page": 147,
+        "label": "2022학년도 교육과정 안내 체육교육과 과목표"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": {
+    "firstAid": 2,
+    "aptitude": 2,
+    "genderEquality": 4,
+    "serviceHours": 60,
+    "gpaTotal": 2.1,
+    "gpaTeaching": 2.5,
+    "gpaMajor": 2.1,
+    "majorScore": 75,
+    "teachingScore": 80
+   }
+  },
+  "2023": {
+   "graduationCredits": 140,
+   "source": "2023학년도 교육과정 안내 [별표1]",
+   "rules": [
+    {
+     "text": "졸업하려면 140학점 이상을 이수한다.",
+     "cite": {
+      "doc": "curriculum2023",
+      "page": 30,
+      "label": "2023학년도 교육과정 운영지침 제11조"
+     }
+    },
+    {
+     "text": "2025. 2. 17. 개정 지침 부칙 ②는 2024학년도 이전 입학자에게 졸업학점(135학점)과 복수전공 이수 기준을 \"적용할 수 있다\"고만 한다. 140학점과 135학점 중 어느 쪽인지 학과 사무실·학사관리과에 확인하세요.",
+     "uncertain": true,
+     "uncertainWhy": "\"적용할 수 있다\"가 학생이 고르는 것인지 학교가 정하는 것인지 문구로 알 수 없다.",
+     "cite": {
+      "doc": "curriculum2025",
+      "label": "2025학년도 교육과정 운영지침 부칙(2025. 2. 17.) ②"
+     }
+    },
+    {
+     "text": "교양·교직·전공 기준학점을 넘긴 학점은 자유선택 학점으로 인정한다.",
+     "cite": {
+      "doc": "curriculum2023",
+      "page": 32,
+      "label": "2023학년도 교육과정 운영지침"
+     }
+    },
+    {
+     "text": "전공 기본 영역 기준을 넘긴 학점은 선택 영역 학점으로 인정할 수 있다.",
+     "cite": {
+      "doc": "curriculum2023",
+      "page": 31,
+      "label": "2023학년도 교육과정 운영지침"
+     }
+    },
+    {
+     "text": "초등교육과 학생이 유아·중등 학과를 복수전공하면 주전공 심화과정을 이수하지 않아도 된다.",
+     "cite": {
+      "doc": "curriculum2023",
+      "page": 32,
+      "label": "2023학년도 교육과정 운영지침"
+     }
+    },
+    {
+     "text": "복수전공을 포기하면 이미 들은 복수전공 과목을 자유선택으로 인정받을 수 있다.",
+     "cite": {
+      "doc": "curriculum2023",
+      "page": 32,
+      "label": "2023학년도 교육과정 운영지침"
+     }
+    },
+    {
+     "text": "교육학을 주전공·복수전공으로 하면 전공으로 들은 교직이론 과목을 6과목(12학점)까지 교직이론으로도 인정받을 수 있다.",
+     "cite": {
+      "doc": "curriculum2023",
+      "page": 33,
+      "label": "2023학년도 교육과정 운영지침"
+     }
+    },
+    {
+     "text": "응급처치 및 심폐소생술 실습을 2회(4시간) 이상 이수한다(계절학기를 빼고 같은 학기에 두 번은 안 된다).",
+     "cite": {
+      "doc": "curriculum2023",
+      "page": 31,
+      "label": "2023학년도 교육과정 운영지침"
+     }
+    }
+   ],
+   "templates": {
+    "kindergarten": {
+     "title": "유아교육과",
+     "page": 36,
+     "rows": [
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "공존"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": "※ 모두 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "책임"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "성찰"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람역량"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": "※ 최소 2개 영역 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람탐구"
+       ],
+       "credits": 16,
+       "printed": "16",
+       "note": "※ 4개 영역 모두 1과목 이상 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직이론"
+       ],
+       "credits": 12,
+       "printed": "12",
+       "note": "복수전공자 제2교육실습 (2학점) 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직소양"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "현장교육실습"
+       ],
+       "credits": 4,
+       "printed": "4",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "교육봉사"
+       ],
+       "credits": 2,
+       "printed": "2",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "응급처치 및 심폐소생술 실습"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      },
+      {
+       "path": [
+        "전공",
+        "기본"
+       ],
+       "credits": 21,
+       "printed": "21",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "심화"
+       ],
+       "credits": 42,
+       "printed": "42",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "선택"
+       ],
+       "credits": 3,
+       "printed": "3",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "자유선택"
+       ],
+       "credits": 25,
+       "printed": "25",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "사도교육"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      }
+     ],
+     "doubleColumns": [
+      {
+       "id": "specialKinder",
+       "label": "유아 특수",
+       "credits": {
+        "교직": 2,
+        "전공": 19
+       },
+       "printed": {
+        "교직>교육실습>현장교육실습": "2",
+        "교직": "2",
+        "전공>기본": "(21)",
+        "전공>심화": "(36)",
+        "전공": "19*"
+       },
+       "uncertain": true
+      },
+      {
+       "id": "general",
+       "label": "초·중·특 (유특제외)",
+       "credits": {
+        "교직": 2,
+        "전공": 57
+       },
+       "printed": {
+        "교직>교육실습>현장교육실습": "2",
+        "교직": "2",
+        "전공>기본": "21",
+        "전공>심화": "36",
+        "전공": "57"
+       },
+       "uncertain": false
+      }
+     ],
+     "footnotes": [
+      "* 주전공이 특수교육과(유아특수교육)인 학생이 유아교육과를 복수전공으로 이수하는 경우 주전공에서 이수한 유아교육 전공 영역별 학점을 제외하고 추가 학점을 영역에 맞게 이수하여야 함."
+     ]
+    },
+    "elementary": {
+     "title": "초등교육과",
+     "page": 37,
+     "rows": [
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "공존"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": "※ 모두 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "책임"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "성찰"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람역량"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": "※ 최소 2개 영역 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람탐구"
+       ],
+       "credits": 14,
+       "printed": "14",
+       "note": "※ 4개 영역 모두 1과목 이상 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직이론"
+       ],
+       "credits": 12,
+       "printed": "12",
+       "note": "복수전공자 제2교육실습 (2학점) 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직소양"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "현장교육실습",
+        "교육실습"
+       ],
+       "credits": 4,
+       "printed": "4",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "현장교육실습",
+        "참관실습"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "교육봉사"
+       ],
+       "credits": 2,
+       "printed": "2",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "응급처치 및 심폐소생술 실습"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      },
+      {
+       "path": [
+        "전공",
+        "기본"
+       ],
+       "credits": 24,
+       "printed": "24",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "초등교육학"
+       ],
+       "credits": 9,
+       "printed": "9",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "교과교육및실기"
+       ],
+       "credits": 37,
+       "printed": "37",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "심화과정"
+       ],
+       "credits": 21,
+       "printed": "21",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "자유선택"
+       ],
+       "credits": 2,
+       "printed": "2",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "사도교육"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      }
+     ],
+     "doubleColumns": [
+      {
+       "id": "specialElem",
+       "label": "초등 특수",
+       "credits": {
+        "교직": 2,
+        "전공": 30
+       },
+       "printed": {
+        "교직>교육실습>현장교육실습>교육실습": "2",
+        "교직>교육실습>현장교육실습>참관실습": "P/F",
+        "교직": "2",
+        "전공>기본": "(24)",
+        "전공>초등교육학": "(7)",
+        "전공>교과교육및실기": "(37)",
+        "전공": "30**"
+       },
+       "uncertain": true
+      },
+      {
+       "id": "general",
+       "label": "유·중·특 (초특제외)",
+       "credits": {
+        "교직": 2,
+        "전공": 68
+       },
+       "printed": {
+        "교직>교육실습>현장교육실습>교육실습": "2",
+        "교직>교육실습>현장교육실습>참관실습": "P/F",
+        "교직": "2",
+        "전공>기본": "24",
+        "전공>초등교육학": "7",
+        "전공>교과교육및실기": "37",
+        "전공": "68"
+       },
+       "uncertain": false
+      }
+     ],
+     "footnotes": [
+      "* 초등교육과에서 개설한 교양 「청람역량」의 창의·융합 및 「청람탐구」의 자연과 과학 세부영역에서 소프트웨어 교과목 2과목을 필히 수강하여야 함.",
+      "** 주전공이 특수교육과(초등특수교육)인 학생이 초등교육과를 복수전공으로 이수하는 경우 주전공으로 이수한 초등교육 전공 영역별 학점을 제외하고 추가 학점을 영역에 맞게 이수하여야 함."
+     ]
+    },
+    "secondary": {
+     "title": "중등학과",
+     "page": 38,
+     "rows": [
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "공존"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": "※ 모두 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "책임"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "성찰"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람역량"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": "※ 최소 2개 영역 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람탐구"
+       ],
+       "credits": 16,
+       "printed": "16",
+       "note": "※ 4개 영역 모두 1과목 이상 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직이론"
+       ],
+       "credits": 12,
+       "printed": "12",
+       "note": "중등→중등으로 복수전공 이수시에만 제2교육실습 면제",
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직소양"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "현장교육실습"
+       ],
+       "credits": 4,
+       "printed": "4",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "교육봉사"
+       ],
+       "credits": 2,
+       "printed": "2",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "응급처치 및 심폐소생술 실습"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      },
+      {
+       "path": [
+        "전공",
+        "교과교육",
+        "기본"
+       ],
+       "credits": 3,
+       "printed": "3",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "교과교육",
+        "선택"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "교과내용",
+        "기본"
+       ],
+       "credits": 18,
+       "printed": "18",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "교과내용",
+        "선택"
+       ],
+       "credits": 30,
+       "printed": "30",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "자유선택"
+       ],
+       "credits": 34,
+       "printed": "34",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "사도교육"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      }
+     ],
+     "doubleColumns": [
+      {
+       "id": "specialSecondary",
+       "label": "중등특수 (표시과목 동일)",
+       "credits": {
+        "교직": 2,
+        "전공": 28
+       },
+       "printed": {
+        "교직>교육실습>현장교육실습": "2",
+        "교직": "2",
+        "전공>교과교육>기본": "(9) / (57)",
+        "전공": "28**"
+       },
+       "uncertain": true
+      },
+      {
+       "id": "general",
+       "label": "유·초·중·특 (표시과목 상이)",
+       "credits": {
+        "전공": 57
+       },
+       "printed": {
+        "교직>교육실습>현장교육실습": "(2)",
+        "교직": "(2)",
+        "전공>교과교육>기본": "9 / 57",
+        "전공": "57"
+       },
+       "uncertain": true
+      }
+     ],
+     "footnotes": [
+      "** 주전공이 특수교육과(중등특수교육)인 학생이 중등학과(표시과목 동일)를 복수전공으로 이수하는 경우 주전공으로 이수한 중등 전공 영역별 학점을 제외하고 추가 학점을 영역에 맞게 이수하여야 함."
+     ]
+    },
+    "specialKinder": {
+     "title": "특수교육과(유아특수)",
+     "page": 39,
+     "rows": [
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "공존"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": "※ 모두 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "책임"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "성찰"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람역량"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": "※ 최소 2개 영역 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람탐구"
+       ],
+       "credits": 16,
+       "printed": "16",
+       "note": "※ 4개 영역 모두 1과목 이상 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직이론"
+       ],
+       "credits": 12,
+       "printed": "12",
+       "note": "복수전공자 제2교육실습 (2학점) 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직소양"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "현장교육실습"
+       ],
+       "credits": 4,
+       "printed": "4",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "교육봉사"
+       ],
+       "credits": 2,
+       "printed": "2",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "응급처치 및 심폐소생술 실습"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      },
+      {
+       "path": [
+        "전공",
+        "특수교육",
+        "전공기본"
+       ],
+       "credits": 21,
+       "printed": "21",
+       "note": "특수교육 42학점 중 전공기본 21학점 이상",
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "특수교육",
+        "그 밖"
+       ],
+       "credits": 21,
+       "printed": "21",
+       "note": "특수교육 42학점에서 전공기본 21학점을 뺀 나머지",
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "유아교육"
+       ],
+       "credits": 38,
+       "printed": "38",
+       "note": "* 유아교육과 전공과목 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "자유선택"
+       ],
+       "credits": 11,
+       "printed": "11",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "사도교육"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      }
+     ],
+     "doubleColumns": [
+      {
+       "id": "kindergarten",
+       "label": "유아",
+       "credits": {
+        "교직": 2,
+        "전공": 42
+       },
+       "printed": {
+        "교직>교육실습>현장교육실습": "2",
+        "교직": "2",
+        "전공>특수교육>전공기본": "21 / 42",
+        "전공": "42"
+       },
+       "uncertain": false
+      },
+      {
+       "id": "general",
+       "label": "초·중등",
+       "credits": {
+        "교직": 2,
+        "전공": 80
+       },
+       "printed": {
+        "교직>교육실습>현장교육실습": "2",
+        "교직": "2",
+        "전공>특수교육>전공기본": "21 / 42",
+        "전공>유아교육>전공기본": "38",
+        "전공": "80"
+       },
+       "uncertain": false
+      }
+     ],
+     "footnotes": [
+      "※ 초등·중등특수교육 이수자가 유아교육 38학점을 추가로 이수하는 경우 복수자격 취득이 가능함.",
+      "※ 주전공이 유아교육인 학생이 유아특수교육을 복수전공으로 이수하는 경우 주전공에서 이수한 유아교육 전공학점 전부를 인정함."
+     ]
+    },
+    "specialElem": {
+     "title": "특수교육과(초등특수)",
+     "page": 40,
+     "rows": [
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "공존"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": "※ 모두 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "책임"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "성찰"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람역량"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": "※ 최소 2개 영역 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람탐구"
+       ],
+       "credits": 16,
+       "printed": "16",
+       "note": "※ 4개 영역 모두 1과목 이상 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직이론"
+       ],
+       "credits": 12,
+       "printed": "12",
+       "note": "복수전공자 제2교육실습 (2학점) 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직소양"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "현장교육실습"
+       ],
+       "credits": 4,
+       "printed": "4",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "교육봉사"
+       ],
+       "credits": 2,
+       "printed": "2",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "응급처치 및 심폐소생술 실습"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      },
+      {
+       "path": [
+        "전공",
+        "특수교육",
+        "전공기본"
+       ],
+       "credits": 21,
+       "printed": "21",
+       "note": "특수교육 42학점 중 전공기본 21학점 이상",
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "특수교육",
+        "그 밖"
+       ],
+       "credits": 21,
+       "printed": "21",
+       "note": "특수교육 42학점에서 전공기본 21학점을 뺀 나머지",
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "초등교육",
+        "기본"
+       ],
+       "credits": 24,
+       "printed": "24",
+       "note": "초등교육 38학점 중 기본 24학점 이상",
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "초등교육",
+        "그 밖"
+       ],
+       "credits": 14,
+       "printed": "14",
+       "note": "초등교육 38학점에서 기본 24학점을 뺀 나머지",
+       "input": true
+      },
+      {
+       "path": [
+        "자유선택"
+       ],
+       "credits": 11,
+       "printed": "11",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "사도교육"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      }
+     ],
+     "doubleColumns": [
+      {
+       "id": "elementary",
+       "label": "초등",
+       "credits": {
+        "교직": 2,
+        "전공": 42
+       },
+       "printed": {
+        "교직>교육실습>현장교육실습": "2",
+        "교직": "2",
+        "전공>특수교육>전공기본": "21 / 42",
+        "전공": "42"
+       },
+       "uncertain": false
+      },
+      {
+       "id": "general",
+       "label": "유·중등",
+       "credits": {
+        "교직": 2,
+        "전공": 80
+       },
+       "printed": {
+        "교직>교육실습>현장교육실습": "2",
+        "교직": "2",
+        "전공>특수교육>전공기본": "21 / 42",
+        "전공>초등교육>기본": "24 / 38",
+        "전공": "80"
+       },
+       "uncertain": false
+      }
+     ],
+     "footnotes": [
+      "※ 유아·중등특수교육 이수자가 초등교육전공 38학점을 추가로 이수하는 경우 복수자격 취득이 가능함.",
+      "※ 주전공이 초등교육인 학생이 초등특수교육을 복수전공으로 이수하는 경우 주전공에서 이수한 초등교육 전공학점 전부를 인정함."
+     ]
+    },
+    "specialSecondary": {
+     "title": "특수교육과(중등특수)",
+     "page": 41,
+     "rows": [
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "공존"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": "※ 모두 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "책임"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "성찰"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람역량"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": "※ 최소 2개 영역 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람탐구"
+       ],
+       "credits": 16,
+       "printed": "16",
+       "note": "※ 4개 영역 모두 1과목 이상 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직이론"
+       ],
+       "credits": 12,
+       "printed": "12",
+       "note": "복수전공자 제2교육실습 (2학점) 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직소양"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "현장교육실습"
+       ],
+       "credits": 4,
+       "printed": "4",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "교육봉사"
+       ],
+       "credits": 2,
+       "printed": "2",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "응급처치 및 심폐소생술 실습"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      },
+      {
+       "path": [
+        "전공",
+        "특수교육",
+        "전공기본"
+       ],
+       "credits": 21,
+       "printed": "21",
+       "note": "특수교육 42학점 중 전공기본 21학점 이상",
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "특수교육",
+        "그 밖"
+       ],
+       "credits": 21,
+       "printed": "21",
+       "note": "특수교육 42학점에서 전공기본 21학점을 뺀 나머지",
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "중등표시과목교육",
+        "중등특수기본"
+       ],
+       "credits": 9,
+       "printed": "9",
+       "note": "중등표시과목교육 38학점 중 중등특수기본 9학점 이상",
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "중등표시과목교육",
+        "그 밖"
+       ],
+       "credits": 29,
+       "printed": "29",
+       "note": "중등표시과목교육 38학점에서 중등특수기본 9학점을 뺀 나머지",
+       "input": true
+      },
+      {
+       "path": [
+        "자유선택"
+       ],
+       "credits": 11,
+       "printed": "11",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "사도교육"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      }
+     ],
+     "doubleColumns": [
+      {
+       "id": "secondary",
+       "label": "중등 (표시과목 동일)",
+       "credits": {
+        "교직": 2,
+        "전공": 51
+       },
+       "printed": {
+        "교직>교육실습>현장교육실습": "2",
+        "교직": "2",
+        "전공>특수교육>전공기본": "21 / 42",
+        "전공>특수교육>중등특수기본": "9",
+        "전공": "51"
+       },
+       "uncertain": false
+      },
+      {
+       "id": "general",
+       "label": "유·초·중 (표시과목 상이)",
+       "credits": {
+        "교직": 2,
+        "전공": 80
+       },
+       "printed": {
+        "교직>교육실습>현장교육실습": "2",
+        "교직": "2",
+        "전공>특수교육>전공기본": "21 / 42",
+        "전공>특수교육>중등특수기본": "9 / 38",
+        "전공": "80"
+       },
+       "uncertain": false
+      }
+     ],
+     "footnotes": [
+      "※ 유아·초등특수교육 이수자가 중등표시과목의 전공 38학점을 추가로 이수하는 경우 복수자격 취득이 가능함.",
+      "※ 주전공이 중등학과인 학생이 동일한 표시과목의 중등특수교육을 복수전공하는 경우 주전공에서 이수한 표시과목 전공학점의 전부를 인정함."
+     ]
+    }
+   },
+   "departments": [
+    {
+     "id": "edu",
+     "name": "교육학과",
+     "template": "secondary",
+     "college": 1,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2023",
+        "page": 77,
+        "label": "2023학년도 교육과정 안내 교육학과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "early_childhood",
+     "name": "유아교육과",
+     "template": "kindergarten",
+     "college": 1,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2023",
+        "page": 79,
+        "label": "2023학년도 교육과정 안내 유아교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "elementary",
+     "name": "초등교육과",
+     "template": "elementary",
+     "college": 1,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서, 주전공 이수자는 「초등교육론」·「아동발달의 교육적이해」·「초등교직및교과논술특강」을 포함하여 8학점 이상, 복수전공 이수자는 이 세 과목을 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2023",
+        "page": 56,
+        "label": "2023학년도 교육과정 안내 초등교육과 과목표"
+       }
+      },
+      {
+       "text": "교과교육 및 실기 영역 이수학점(37학점)에는 음악·미술·체육 실기심화 교과목 중 1개 교과목만 인정됨",
+       "cite": {
+        "doc": "curriculum2023",
+        "page": 82,
+        "label": "2023학년도 교육과정 안내 초등교육과 과목표"
+       }
+      },
+      {
+       "text": "초등특수교육 이수자는 초등교육과 전공 중 기본 영역(24학점), 초등교직및교과논술특강(2학점), 교과교육 및 실기 영역(별표★가 표시된 교과목 중 12학점 이상)을 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2023",
+        "page": 82,
+        "label": "2023학년도 교육과정 안내 초등교육과 과목표"
+       }
+      },
+      {
+       "text": "심화과정 21학점은 [별지]의 11개 트랙(초등교육학·국어·영어·도덕·사회·수학·과학·실과·음악·미술·체육 심화)마다 21학점으로 나뉘어 있다. 한 트랙을 고르는 것으로 보이지만 고르는 방법은 과정표에 적혀 있지 않다.",
+       "uncertain": true,
+       "uncertainWhy": "트랙을 어떻게 정하는지 학과 사무실에 확인해야 한다.",
+       "cite": {
+        "doc": "curriculum",
+        "label": "초등교육과 과목표·[별지] 심화 교육과정"
+       }
+      }
+     ]
+    },
+    {
+     "id": "special_kinder",
+     "name": "특수교육과(유아특수)",
+     "template": "specialKinder",
+     "college": 1,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 특수교육 교원자격증 취득을 위해 반드시 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2023",
+        "page": 89,
+        "label": "2023학년도 교육과정 안내 특수교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "special_elem",
+     "name": "특수교육과(초등특수)",
+     "template": "specialElem",
+     "college": 1,
+     "rules": [
+      {
+       "text": "초등특수교육 이수자는 초등교육과 전공 중 기본 영역(24학점), 초등교직및교과논술특강(2학점), 교과교육 및 실기 영역(별표★가 표시된 교과목 중 12학점 이상)을 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2023",
+        "page": 82,
+        "label": "2023학년도 교육과정 안내 특수교육과 과목표"
+       }
+      },
+      {
+       "text": "별표(★)가 표시된 교과목은 특수교육 교원자격증 취득을 위해 반드시 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2023",
+        "page": 89,
+        "label": "2023학년도 교육과정 안내 특수교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "special_secondary",
+     "name": "특수교육과(중등특수)",
+     "template": "specialSecondary",
+     "college": 1,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 특수교육 교원자격증 취득을 위해 반드시 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2023",
+        "page": 89,
+        "label": "2023학년도 교육과정 안내 특수교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "korean",
+     "name": "국어교육과",
+     "template": "secondary",
+     "college": 2,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2023",
+        "page": 94,
+        "label": "2023학년도 교육과정 안내 국어교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "english",
+     "name": "영어교육과",
+     "template": "secondary",
+     "college": 2,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2023",
+        "page": 97,
+        "label": "2023학년도 교육과정 안내 영어교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "german",
+     "name": "독어교육과",
+     "template": "secondary",
+     "college": 2,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2023",
+        "page": 99,
+        "label": "2023학년도 교육과정 안내 독어교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "french",
+     "name": "불어교육과",
+     "template": "secondary",
+     "college": 2,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2023",
+        "page": 101,
+        "label": "2023학년도 교육과정 안내 불어교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "chinese",
+     "name": "중국어교육과",
+     "template": "secondary",
+     "college": 2,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2023",
+        "page": 103,
+        "label": "2023학년도 교육과정 안내 중국어교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "social_integrated",
+     "name": "통합사회교육전공",
+     "template": "secondary",
+     "college": 2,
+     "rules": [
+      {
+       "text": "연계전공은 입학 학과가 아니라 복수전공으로만 이수한다.",
+       "cite": {
+        "doc": "curriculum2023",
+        "label": "2023학년도 교육과정 안내 목차 7. 전공과정"
+       }
+      },
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2023",
+        "page": 107,
+        "label": "2023학년도 교육과정 안내 통합사회교육전공 과목표"
+       }
+      }
+     ],
+     "selectable": false
+    },
+    {
+     "id": "ethics",
+     "name": "윤리교육과",
+     "template": "secondary",
+     "college": 2,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2023",
+        "page": 110,
+        "label": "2023학년도 교육과정 안내 윤리교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "social_studies",
+     "name": "일반사회교육과",
+     "template": "secondary",
+     "college": 2,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2023",
+        "page": 113,
+        "label": "2023학년도 교육과정 안내 일반사회교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "geography",
+     "name": "지리교육과",
+     "template": "secondary",
+     "college": 2,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2023",
+        "page": 115,
+        "label": "2023학년도 교육과정 안내 지리교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "history",
+     "name": "역사교육과",
+     "template": "secondary",
+     "college": 2,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2023",
+        "page": 118,
+        "label": "2023학년도 교육과정 안내 역사교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "math",
+     "name": "수학교육과",
+     "template": "secondary",
+     "college": 3,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2023",
+        "page": 120,
+        "label": "2023학년도 교육과정 안내 수학교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "science_integrated",
+     "name": "통합과학교육전공",
+     "template": "secondary",
+     "college": 3,
+     "rules": [
+      {
+       "text": "연계전공은 입학 학과가 아니라 복수전공으로만 이수한다.",
+       "cite": {
+        "doc": "curriculum2023",
+        "label": "2023학년도 교육과정 안내 목차 7. 전공과정"
+       }
+      },
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2023",
+        "page": 124,
+        "label": "2023학년도 교육과정 안내 통합과학교육전공 과목표"
+       }
+      },
+      {
+       "text": "통합과학교육전공 과목표의 이수학점 계는 47학점인데, [별표1] 중등 전공 기준은 57학점이다.",
+       "uncertain": true,
+       "uncertainWhy": "두 숫자 중 어느 쪽이 맞는지 원문으로 알 수 없다.",
+       "cite": {
+        "doc": "curriculum",
+        "label": "통합과학교육전공 과목표, [별표1] 중등학과"
+       }
+      }
+     ],
+     "selectable": false
+    },
+    {
+     "id": "physics",
+     "name": "물리교육과",
+     "template": "secondary",
+     "college": 3,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2023",
+        "page": 126,
+        "label": "2023학년도 교육과정 안내 물리교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "chemistry",
+     "name": "화학교육과",
+     "template": "secondary",
+     "college": 3,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2023",
+        "page": 129,
+        "label": "2023학년도 교육과정 안내 화학교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "biology",
+     "name": "생물교육과",
+     "template": "secondary",
+     "college": 3,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2023",
+        "page": 131,
+        "label": "2023학년도 교육과정 안내 생물교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "earth_science",
+     "name": "지구과학교육과",
+     "template": "secondary",
+     "college": 3,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2023",
+        "page": 134,
+        "label": "2023학년도 교육과정 안내 지구과학교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "home_economics",
+     "name": "가정교육과",
+     "template": "secondary",
+     "college": 3,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2023",
+        "page": 136,
+        "label": "2023학년도 교육과정 안내 가정교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "environment",
+     "name": "환경교육과",
+     "template": "secondary",
+     "college": 3,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2023",
+        "page": 139,
+        "label": "2023학년도 교육과정 안내 환경교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "technology",
+     "name": "기술교육과",
+     "template": "secondary",
+     "college": 3,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2023",
+        "page": 141,
+        "label": "2023학년도 교육과정 안내 기술교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "computer",
+     "name": "컴퓨터교육과",
+     "template": "secondary",
+     "college": 3,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2023",
+        "page": 143,
+        "label": "2023학년도 교육과정 안내 컴퓨터교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "music",
+     "name": "음악교육과",
+     "template": "secondary",
+     "college": 4,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2023",
+        "page": 146,
+        "label": "2023학년도 교육과정 안내 음악교육과 과목표"
+       }
+      },
+      {
+       "text": "교과내용 영역의 이론과 실기를 합하여 30학점을 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2023",
+        "page": 146,
+        "label": "2023학년도 교육과정 안내 음악교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "art",
+     "name": "미술교육과",
+     "template": "secondary",
+     "college": 4,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2023",
+        "page": 149,
+        "label": "2023학년도 교육과정 안내 미술교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "physical_education",
+     "name": "체육교육과",
+     "template": "secondary",
+     "college": 4,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2023",
+        "page": 152,
+        "label": "2023학년도 교육과정 안내 체육교육과 과목표"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": {
+    "firstAid": 2,
+    "aptitude": 2,
+    "genderEquality": 4,
+    "serviceHours": 60,
+    "gpaTotal": 2.1,
+    "gpaTeaching": 2.5,
+    "gpaMajor": 2.1,
+    "majorScore": 75,
+    "teachingScore": 80
+   }
+  },
+  "2024": {
+   "graduationCredits": 140,
+   "source": "2024학년도 교육과정 안내 [별표1]",
+   "rules": [
+    {
+     "text": "졸업하려면 140학점 이상을 이수한다.",
+     "cite": {
+      "doc": "curriculum2024",
+      "page": 28,
+      "label": "2024학년도 교육과정 운영지침 제11조"
+     }
+    },
+    {
+     "text": "2025. 2. 17. 개정 지침 부칙 ②는 2024학년도 이전 입학자에게 졸업학점(135학점)과 복수전공 이수 기준을 \"적용할 수 있다\"고만 한다. 140학점과 135학점 중 어느 쪽인지 학과 사무실·학사관리과에 확인하세요.",
+     "uncertain": true,
+     "uncertainWhy": "\"적용할 수 있다\"가 학생이 고르는 것인지 학교가 정하는 것인지 문구로 알 수 없다.",
+     "cite": {
+      "doc": "curriculum2025",
+      "label": "2025학년도 교육과정 운영지침 부칙(2025. 2. 17.) ②"
+     }
+    },
+    {
+     "text": "교양·교직·전공 기준학점을 넘긴 학점은 자유선택 학점으로 인정한다.",
+     "cite": {
+      "doc": "curriculum2024",
+      "page": 31,
+      "label": "2024학년도 교육과정 운영지침"
+     }
+    },
+    {
+     "text": "전공 기본 영역 기준을 넘긴 학점은 선택 영역 학점으로 인정할 수 있다.",
+     "cite": {
+      "doc": "curriculum2024",
+      "page": 30,
+      "label": "2024학년도 교육과정 운영지침"
+     }
+    },
+    {
+     "text": "초등교육과 학생이 유아·중등 학과를 복수전공하면 주전공 심화과정을 이수하지 않아도 된다.",
+     "cite": {
+      "doc": "curriculum2024",
+      "page": 30,
+      "label": "2024학년도 교육과정 운영지침"
+     }
+    },
+    {
+     "text": "복수전공을 포기하면 이미 들은 복수전공 과목을 자유선택으로 인정받을 수 있다.",
+     "cite": {
+      "doc": "curriculum2024",
+      "page": 30,
+      "label": "2024학년도 교육과정 운영지침"
+     }
+    },
+    {
+     "text": "교육학을 주전공·복수전공으로 하면 전공으로 들은 교직이론 과목을 6과목(12학점)까지 교직이론으로도 인정받을 수 있다.",
+     "cite": {
+      "doc": "curriculum2024",
+      "page": 31,
+      "label": "2024학년도 교육과정 운영지침"
+     }
+    },
+    {
+     "text": "응급처치 및 심폐소생술 실습을 2회(4시간) 이상 이수한다(계절학기를 빼고 같은 학기에 두 번은 안 된다).",
+     "cite": {
+      "doc": "curriculum2024",
+      "page": 29,
+      "label": "2024학년도 교육과정 운영지침"
+     }
+    }
+   ],
+   "templates": {
+    "kindergarten": {
+     "title": "유아교육과",
+     "page": 34,
+     "rows": [
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "공존"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": "※ 모두 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "책임"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "성찰"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람역량"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": "※ 최소 2개 영역 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람탐구"
+       ],
+       "credits": 14,
+       "printed": "14",
+       "note": "※ 4개 영역 모두 1과목 이상 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직이론"
+       ],
+       "credits": 12,
+       "printed": "12",
+       "note": "복수전공자 제2교육실습 (2학점) 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직소양"
+       ],
+       "credits": 8,
+       "printed": "8",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "현장교육실습"
+       ],
+       "credits": 4,
+       "printed": "4",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "교육봉사"
+       ],
+       "credits": 2,
+       "printed": "2",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "응급처치 및 심폐소생술 실습"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      },
+      {
+       "path": [
+        "전공",
+        "기본"
+       ],
+       "credits": 21,
+       "printed": "21",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "심화"
+       ],
+       "credits": 42,
+       "printed": "42",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "선택"
+       ],
+       "credits": 3,
+       "printed": "3",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "자유선택"
+       ],
+       "credits": 25,
+       "printed": "25",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "사도교육"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      }
+     ],
+     "doubleColumns": [
+      {
+       "id": "specialKinder",
+       "label": "유아 특수",
+       "credits": {
+        "교직": 2,
+        "전공": 19
+       },
+       "printed": {
+        "교직>교육실습>현장교육실습": "2",
+        "교직": "2",
+        "전공>기본": "(21)",
+        "전공>심화": "(36)",
+        "전공": "19*"
+       },
+       "uncertain": true
+      },
+      {
+       "id": "general",
+       "label": "초·중·특 (유특제외)",
+       "credits": {
+        "교직": 2,
+        "전공": 57
+       },
+       "printed": {
+        "교직>교육실습>현장교육실습": "2",
+        "교직": "2",
+        "전공>기본": "21",
+        "전공>심화": "36",
+        "전공": "57"
+       },
+       "uncertain": false
+      }
+     ],
+     "footnotes": [
+      "* 주전공이 특수교육과(유아특수교육)인 학생이 유아교육과를 복수전공으로 이수하는 경우 주전공에서 이수한 유아교육 전공 영역별 학점을 제외하고 추가 학점을 영역에 맞게 이수하여야 함."
+     ]
+    },
+    "elementary": {
+     "title": "초등교육과",
+     "page": 35,
+     "rows": [
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "공존"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": "※ 모두 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "책임"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "성찰"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람역량"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": "※ 최소 2개 영역 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람탐구"
+       ],
+       "credits": 12,
+       "printed": "12",
+       "note": "※ 4개 영역 모두 1과목 이상 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직이론"
+       ],
+       "credits": 12,
+       "printed": "12",
+       "note": "복수전공자 제2교육실습 (2학점) 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직소양"
+       ],
+       "credits": 8,
+       "printed": "8",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "현장교육실습",
+        "교육실습"
+       ],
+       "credits": 4,
+       "printed": "4",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "현장교육실습",
+        "참관실습"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "교육봉사"
+       ],
+       "credits": 2,
+       "printed": "2",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "응급처치 및 심폐소생술 실습"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      },
+      {
+       "path": [
+        "전공",
+        "기본"
+       ],
+       "credits": 24,
+       "printed": "24",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "초등교육학"
+       ],
+       "credits": 9,
+       "printed": "9",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "교과교육및실기"
+       ],
+       "credits": 37,
+       "printed": "37",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "심화과정"
+       ],
+       "credits": 21,
+       "printed": "21",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "자유선택"
+       ],
+       "credits": 2,
+       "printed": "2",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "사도교육"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      }
+     ],
+     "doubleColumns": [
+      {
+       "id": "specialElem",
+       "label": "초등 특수",
+       "credits": {
+        "교직": 2,
+        "전공": 30
+       },
+       "printed": {
+        "교직>교육실습>현장교육실습>교육실습": "2",
+        "교직>교육실습>현장교육실습>참관실습": "P/F",
+        "교직": "2",
+        "전공>기본": "(24)",
+        "전공>초등교육학": "(7)",
+        "전공>교과교육및실기": "(37)",
+        "전공": "30**"
+       },
+       "uncertain": true
+      },
+      {
+       "id": "general",
+       "label": "유·중·특 (초특제외)",
+       "credits": {
+        "교직": 2,
+        "전공": 68
+       },
+       "printed": {
+        "교직>교육실습>현장교육실습>교육실습": "2",
+        "교직>교육실습>현장교육실습>참관실습": "P/F",
+        "교직": "2",
+        "전공>기본": "24",
+        "전공>초등교육학": "7",
+        "전공>교과교육및실기": "37",
+        "전공": "68"
+       },
+       "uncertain": false
+      }
+     ],
+     "footnotes": [
+      "* 초등교육과에서 개설한 교양 「청람역량」의 창의·융합 및 「청람탐구」의 자연과 과학 세부영역에서 소프트웨어 교과목 2과목을 필히 수강하여야 함.",
+      "** 주전공이 특수교육과(초등특수교육)인 학생이 초등교육과를 복수전공으로 이수하는 경우 주전공으로 이수한 초등교육 전공 영역별 학점을 제외하고 추가 학점을 영역에 맞게 이수하여야 함."
+     ]
+    },
+    "secondary": {
+     "title": "중등학과",
+     "page": 36,
+     "rows": [
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "공존"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": "※ 모두 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "책임"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "성찰"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람역량"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": "※ 최소 2개 영역 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람탐구"
+       ],
+       "credits": 14,
+       "printed": "14",
+       "note": "※ 4개 영역 모두 1과목 이상 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직이론"
+       ],
+       "credits": 12,
+       "printed": "12",
+       "note": "중등→중등으로 복수전공 이수시에만 제2교육실습 면제",
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직소양"
+       ],
+       "credits": 8,
+       "printed": "8",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "현장교육실습"
+       ],
+       "credits": 4,
+       "printed": "4",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "교육봉사"
+       ],
+       "credits": 2,
+       "printed": "2",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "응급처치 및 심폐소생술 실습"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      },
+      {
+       "path": [
+        "전공",
+        "교과교육",
+        "기본"
+       ],
+       "credits": 3,
+       "printed": "3",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "교과교육",
+        "선택"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "교과내용",
+        "기본"
+       ],
+       "credits": 18,
+       "printed": "18",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "교과내용",
+        "선택"
+       ],
+       "credits": 30,
+       "printed": "30",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "자유선택"
+       ],
+       "credits": 34,
+       "printed": "34",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "사도교육"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      }
+     ],
+     "doubleColumns": [
+      {
+       "id": "specialSecondary",
+       "label": "중등특수 (표시과목 동일)",
+       "credits": {
+        "교직": 2,
+        "전공": 28
+       },
+       "printed": {
+        "교직>교육실습>현장교육실습": "2",
+        "교직": "2",
+        "전공>교과교육>기본": "(9) / (57)",
+        "전공": "28**"
+       },
+       "uncertain": true
+      },
+      {
+       "id": "general",
+       "label": "유·초·중·특 (표시과목 상이)",
+       "credits": {
+        "전공": 57
+       },
+       "printed": {
+        "교직>교육실습>현장교육실습": "(2)",
+        "교직": "(2)",
+        "전공>교과교육>기본": "9 / 57",
+        "전공": "57"
+       },
+       "uncertain": true
+      }
+     ],
+     "footnotes": [
+      "** 주전공이 특수교육과(중등특수교육)인 학생이 중등학과(표시과목 동일)를 복수전공으로 이수하는 경우 주전공으로 이수한 중등 전공 영역별 학점을 제외하고 추가 학점을 영역에 맞게 이수하여야 함."
+     ]
+    },
+    "specialKinder": {
+     "title": "특수교육과(유아특수)",
+     "page": 37,
+     "rows": [
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "공존"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": "※ 모두 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "책임"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "성찰"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람역량"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": "※ 최소 2개 영역 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람탐구"
+       ],
+       "credits": 14,
+       "printed": "14",
+       "note": "※ 4개 영역 모두 1과목 이상 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직이론"
+       ],
+       "credits": 12,
+       "printed": "12",
+       "note": "복수전공자 제2교육실습 (2학점) 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직소양"
+       ],
+       "credits": 8,
+       "printed": "8",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "현장교육실습"
+       ],
+       "credits": 4,
+       "printed": "4",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "교육봉사"
+       ],
+       "credits": 2,
+       "printed": "2",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "응급처치 및 심폐소생술 실습"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      },
+      {
+       "path": [
+        "전공",
+        "특수교육",
+        "전공기본"
+       ],
+       "credits": 21,
+       "printed": "21",
+       "note": "특수교육 42학점 중 전공기본 21학점 이상",
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "특수교육",
+        "그 밖"
+       ],
+       "credits": 21,
+       "printed": "21",
+       "note": "특수교육 42학점에서 전공기본 21학점을 뺀 나머지",
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "유아교육"
+       ],
+       "credits": 38,
+       "printed": "38",
+       "note": "* 유아교육과 전공과목 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "자유선택"
+       ],
+       "credits": 11,
+       "printed": "11",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "사도교육"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      }
+     ],
+     "doubleColumns": [
+      {
+       "id": "kindergarten",
+       "label": "유아",
+       "credits": {
+        "교직": 2,
+        "전공": 42
+       },
+       "printed": {
+        "교직>교육실습>현장교육실습": "2",
+        "교직": "2",
+        "전공>특수교육>전공기본": "21 / 42",
+        "전공": "42"
+       },
+       "uncertain": false
+      },
+      {
+       "id": "general",
+       "label": "초·중등",
+       "credits": {
+        "교직": 2,
+        "전공": 80
+       },
+       "printed": {
+        "교직>교육실습>현장교육실습": "2",
+        "교직": "2",
+        "전공>특수교육>전공기본": "21 / 42",
+        "전공>유아교육>전공기본": "38",
+        "전공": "80"
+       },
+       "uncertain": false
+      }
+     ],
+     "footnotes": [
+      "※ 초등·중등특수교육 이수자가 유아교육 38학점을 추가로 이수하는 경우 복수자격 취득이 가능함.",
+      "※ 주전공이 유아교육인 학생이 유아특수교육을 복수전공으로 이수하는 경우 주전공에서 이수한 유아교육 전공학점 전부를 인정함."
+     ]
+    },
+    "specialElem": {
+     "title": "특수교육과(초등특수)",
+     "page": 38,
+     "rows": [
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "공존"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": "※ 모두 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "책임"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "성찰"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람역량"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": "※ 최소 2개 영역 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람탐구"
+       ],
+       "credits": 14,
+       "printed": "14",
+       "note": "※ 4개 영역 모두 1과목 이상 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직이론"
+       ],
+       "credits": 12,
+       "printed": "12",
+       "note": "복수전공자 제2교육실습 (2학점) 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직소양"
+       ],
+       "credits": 8,
+       "printed": "8",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "현장교육실습"
+       ],
+       "credits": 4,
+       "printed": "4",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "교육봉사"
+       ],
+       "credits": 2,
+       "printed": "2",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "응급처치 및 심폐소생술 실습"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      },
+      {
+       "path": [
+        "전공",
+        "특수교육",
+        "전공기본"
+       ],
+       "credits": 21,
+       "printed": "21",
+       "note": "특수교육 42학점 중 전공기본 21학점 이상",
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "특수교육",
+        "그 밖"
+       ],
+       "credits": 21,
+       "printed": "21",
+       "note": "특수교육 42학점에서 전공기본 21학점을 뺀 나머지",
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "초등교육",
+        "기본"
+       ],
+       "credits": 24,
+       "printed": "24",
+       "note": "초등교육 38학점 중 기본 24학점 이상",
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "초등교육",
+        "그 밖"
+       ],
+       "credits": 14,
+       "printed": "14",
+       "note": "초등교육 38학점에서 기본 24학점을 뺀 나머지",
+       "input": true
+      },
+      {
+       "path": [
+        "자유선택"
+       ],
+       "credits": 11,
+       "printed": "11",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "사도교육"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      }
+     ],
+     "doubleColumns": [
+      {
+       "id": "elementary",
+       "label": "초등",
+       "credits": {
+        "교직": 2,
+        "전공": 42
+       },
+       "printed": {
+        "교직>교육실습>현장교육실습": "2",
+        "교직": "2",
+        "전공>특수교육>전공기본": "21 / 42",
+        "전공": "42"
+       },
+       "uncertain": false
+      },
+      {
+       "id": "general",
+       "label": "유·중등",
+       "credits": {
+        "교직": 2,
+        "전공": 80
+       },
+       "printed": {
+        "교직>교육실습>현장교육실습": "2",
+        "교직": "2",
+        "전공>특수교육>전공기본": "21 / 42",
+        "전공>초등교육>기본": "24 / 38",
+        "전공": "80"
+       },
+       "uncertain": false
+      }
+     ],
+     "footnotes": [
+      "※ 유아·중등특수교육 이수자가 초등교육전공 38학점을 추가로 이수하는 경우 복수자격 취득이 가능함.",
+      "※ 주전공이 초등교육인 학생이 초등특수교육을 복수전공으로 이수하는 경우 주전공에서 이수한 초등교육 전공학점 전부를 인정함."
+     ]
+    },
+    "specialSecondary": {
+     "title": "특수교육과(중등특수)",
+     "page": 39,
+     "rows": [
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "공존"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": "※ 모두 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "책임"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "성찰"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람역량"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": "※ 최소 2개 영역 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람탐구"
+       ],
+       "credits": 14,
+       "printed": "14",
+       "note": "※ 4개 영역 모두 1과목 이상 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직이론"
+       ],
+       "credits": 12,
+       "printed": "12",
+       "note": "복수전공자 제2교육실습 (2학점) 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직소양"
+       ],
+       "credits": 8,
+       "printed": "8",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "현장교육실습"
+       ],
+       "credits": 4,
+       "printed": "4",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "교육봉사"
+       ],
+       "credits": 2,
+       "printed": "2",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "응급처치 및 심폐소생술 실습"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      },
+      {
+       "path": [
+        "전공",
+        "특수교육",
+        "전공기본"
+       ],
+       "credits": 21,
+       "printed": "21",
+       "note": "특수교육 42학점 중 전공기본 21학점 이상",
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "특수교육",
+        "그 밖"
+       ],
+       "credits": 21,
+       "printed": "21",
+       "note": "특수교육 42학점에서 전공기본 21학점을 뺀 나머지",
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "중등표시과목교육",
+        "중등특수기본"
+       ],
+       "credits": 9,
+       "printed": "9",
+       "note": "중등표시과목교육 38학점 중 중등특수기본 9학점 이상",
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "중등표시과목교육",
+        "그 밖"
+       ],
+       "credits": 29,
+       "printed": "29",
+       "note": "중등표시과목교육 38학점에서 중등특수기본 9학점을 뺀 나머지",
+       "input": true
+      },
+      {
+       "path": [
+        "자유선택"
+       ],
+       "credits": 11,
+       "printed": "11",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "사도교육"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      }
+     ],
+     "doubleColumns": [
+      {
+       "id": "secondary",
+       "label": "중등 (표시과목 동일)",
+       "credits": {
+        "교직": 2,
+        "전공": 51
+       },
+       "printed": {
+        "교직>교육실습>현장교육실습": "2",
+        "교직": "2",
+        "전공>특수교육>전공기본": "21 / 42",
+        "전공>특수교육>중등특수기본": "9",
+        "전공": "51"
+       },
+       "uncertain": false
+      },
+      {
+       "id": "general",
+       "label": "유·초·중 (표시과목 상이)",
+       "credits": {
+        "교직": 2,
+        "전공": 80
+       },
+       "printed": {
+        "교직>교육실습>현장교육실습": "2",
+        "교직": "2",
+        "전공>특수교육>전공기본": "21 / 42",
+        "전공>특수교육>중등특수기본": "9 / 38",
+        "전공": "80"
+       },
+       "uncertain": false
+      }
+     ],
+     "footnotes": [
+      "※ 유아·초등특수교육 이수자가 중등표시과목의 전공 38학점을 추가로 이수하는 경우 복수자격 취득이 가능함.",
+      "※ 주전공이 중등학과인 학생이 동일한 표시과목의 중등특수교육을 복수전공하는 경우 주전공에서 이수한 표시과목 전공학점의 전부를 인정함."
+     ]
+    }
+   },
+   "departments": [
+    {
+     "id": "edu",
+     "name": "교육학과",
+     "template": "secondary",
+     "college": 1,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2024",
+        "page": 74,
+        "label": "2024학년도 교육과정 안내 교육학과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "early_childhood",
+     "name": "유아교육과",
+     "template": "kindergarten",
+     "college": 1,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2024",
+        "page": 76,
+        "label": "2024학년도 교육과정 안내 유아교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "elementary",
+     "name": "초등교육과",
+     "template": "elementary",
+     "college": 1,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서, 주전공 이수자는 「초등교육론」·「아동발달의 교육적이해」·「초등교직및교과논술특강」을 포함하여 8학점 이상, 복수전공 이수자는 이 세 과목을 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2024",
+        "page": 53,
+        "label": "2024학년도 교육과정 안내 초등교육과 과목표"
+       }
+      },
+      {
+       "text": "교과교육 및 실기 영역 이수학점(37학점)에는 음악·미술·체육 실기심화 교과목 중 1개 교과목만 인정됨",
+       "cite": {
+        "doc": "curriculum2024",
+        "page": 79,
+        "label": "2024학년도 교육과정 안내 초등교육과 과목표"
+       }
+      },
+      {
+       "text": "초등특수교육 이수자는 초등교육과 전공 중 기본 영역(24학점), 초등교직및교과논술특강(2학점), 교과교육 및 실기 영역(별표★가 표시된 교과목 중 12학점 이상)을 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2024",
+        "page": 79,
+        "label": "2024학년도 교육과정 안내 초등교육과 과목표"
+       }
+      },
+      {
+       "text": "심화과정 21학점은 [별지]의 11개 트랙(초등교육학·국어·영어·도덕·사회·수학·과학·실과·음악·미술·체육 심화)마다 21학점으로 나뉘어 있다. 한 트랙을 고르는 것으로 보이지만 고르는 방법은 과정표에 적혀 있지 않다.",
+       "uncertain": true,
+       "uncertainWhy": "트랙을 어떻게 정하는지 학과 사무실에 확인해야 한다.",
+       "cite": {
+        "doc": "curriculum",
+        "label": "초등교육과 과목표·[별지] 심화 교육과정"
+       }
+      }
+     ]
+    },
+    {
+     "id": "special_kinder",
+     "name": "특수교육과(유아특수)",
+     "template": "specialKinder",
+     "college": 1,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 특수교육 교원자격증 취득을 위해 반드시 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2024",
+        "page": 86,
+        "label": "2024학년도 교육과정 안내 특수교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "special_elem",
+     "name": "특수교육과(초등특수)",
+     "template": "specialElem",
+     "college": 1,
+     "rules": [
+      {
+       "text": "초등특수교육 이수자는 초등교육과 전공 중 기본 영역(24학점), 초등교직및교과논술특강(2학점), 교과교육 및 실기 영역(별표★가 표시된 교과목 중 12학점 이상)을 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2024",
+        "page": 79,
+        "label": "2024학년도 교육과정 안내 특수교육과 과목표"
+       }
+      },
+      {
+       "text": "별표(★)가 표시된 교과목은 특수교육 교원자격증 취득을 위해 반드시 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2024",
+        "page": 86,
+        "label": "2024학년도 교육과정 안내 특수교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "special_secondary",
+     "name": "특수교육과(중등특수)",
+     "template": "specialSecondary",
+     "college": 1,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 특수교육 교원자격증 취득을 위해 반드시 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2024",
+        "page": 86,
+        "label": "2024학년도 교육과정 안내 특수교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "korean",
+     "name": "국어교육과",
+     "template": "secondary",
+     "college": 2,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2024",
+        "page": 91,
+        "label": "2024학년도 교육과정 안내 국어교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "english",
+     "name": "영어교육과",
+     "template": "secondary",
+     "college": 2,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2024",
+        "page": 94,
+        "label": "2024학년도 교육과정 안내 영어교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "german",
+     "name": "독어교육과",
+     "template": "secondary",
+     "college": 2,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2024",
+        "page": 96,
+        "label": "2024학년도 교육과정 안내 독어교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "french",
+     "name": "불어교육과",
+     "template": "secondary",
+     "college": 2,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2024",
+        "page": 98,
+        "label": "2024학년도 교육과정 안내 불어교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "chinese",
+     "name": "중국어교육과",
+     "template": "secondary",
+     "college": 2,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2024",
+        "page": 100,
+        "label": "2024학년도 교육과정 안내 중국어교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "social_integrated",
+     "name": "통합사회교육전공",
+     "template": "secondary",
+     "college": 2,
+     "rules": [
+      {
+       "text": "연계전공은 입학 학과가 아니라 복수전공으로만 이수한다.",
+       "cite": {
+        "doc": "curriculum2024",
+        "label": "2024학년도 교육과정 안내 목차 7. 전공과정"
+       }
+      },
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2024",
+        "page": 104,
+        "label": "2024학년도 교육과정 안내 통합사회교육전공 과목표"
+       }
+      }
+     ],
+     "selectable": false
+    },
+    {
+     "id": "ethics",
+     "name": "윤리교육과",
+     "template": "secondary",
+     "college": 2,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2024",
+        "page": 107,
+        "label": "2024학년도 교육과정 안내 윤리교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "social_studies",
+     "name": "일반사회교육과",
+     "template": "secondary",
+     "college": 2,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2024",
+        "page": 110,
+        "label": "2024학년도 교육과정 안내 일반사회교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "geography",
+     "name": "지리교육과",
+     "template": "secondary",
+     "college": 2,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2024",
+        "page": 112,
+        "label": "2024학년도 교육과정 안내 지리교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "history",
+     "name": "역사교육과",
+     "template": "secondary",
+     "college": 2,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2024",
+        "page": 115,
+        "label": "2024학년도 교육과정 안내 역사교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "math",
+     "name": "수학교육과",
+     "template": "secondary",
+     "college": 3,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2024",
+        "page": 117,
+        "label": "2024학년도 교육과정 안내 수학교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "science_integrated",
+     "name": "통합과학교육전공",
+     "template": "secondary",
+     "college": 3,
+     "rules": [
+      {
+       "text": "연계전공은 입학 학과가 아니라 복수전공으로만 이수한다.",
+       "cite": {
+        "doc": "curriculum2024",
+        "label": "2024학년도 교육과정 안내 목차 7. 전공과정"
+       }
+      },
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2024",
+        "page": 121,
+        "label": "2024학년도 교육과정 안내 통합과학교육전공 과목표"
+       }
+      },
+      {
+       "text": "통합과학교육전공 과목표의 이수학점 계는 47학점인데, [별표1] 중등 전공 기준은 57학점이다.",
+       "uncertain": true,
+       "uncertainWhy": "두 숫자 중 어느 쪽이 맞는지 원문으로 알 수 없다.",
+       "cite": {
+        "doc": "curriculum",
+        "label": "통합과학교육전공 과목표, [별표1] 중등학과"
+       }
+      }
+     ],
+     "selectable": false
+    },
+    {
+     "id": "physics",
+     "name": "물리교육과",
+     "template": "secondary",
+     "college": 3,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2024",
+        "page": 123,
+        "label": "2024학년도 교육과정 안내 물리교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "chemistry",
+     "name": "화학교육과",
+     "template": "secondary",
+     "college": 3,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2024",
+        "page": 126,
+        "label": "2024학년도 교육과정 안내 화학교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "biology",
+     "name": "생물교육과",
+     "template": "secondary",
+     "college": 3,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2024",
+        "page": 128,
+        "label": "2024학년도 교육과정 안내 생물교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "earth_science",
+     "name": "지구과학교육과",
+     "template": "secondary",
+     "college": 3,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2024",
+        "page": 131,
+        "label": "2024학년도 교육과정 안내 지구과학교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "home_economics",
+     "name": "가정교육과",
+     "template": "secondary",
+     "college": 3,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2024",
+        "page": 133,
+        "label": "2024학년도 교육과정 안내 가정교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "environment",
+     "name": "환경교육과",
+     "template": "secondary",
+     "college": 3,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2024",
+        "page": 136,
+        "label": "2024학년도 교육과정 안내 환경교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "technology",
+     "name": "기술교육과",
+     "template": "secondary",
+     "college": 3,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2024",
+        "page": 138,
+        "label": "2024학년도 교육과정 안내 기술교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "computer",
+     "name": "컴퓨터교육과",
+     "template": "secondary",
+     "college": 3,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2024",
+        "page": 140,
+        "label": "2024학년도 교육과정 안내 컴퓨터교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "music",
+     "name": "음악교육과",
+     "template": "secondary",
+     "college": 4,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2024",
+        "page": 143,
+        "label": "2024학년도 교육과정 안내 음악교육과 과목표"
+       }
+      },
+      {
+       "text": "교과내용 영역의 이론과 실기를 합하여 30학점을 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2024",
+        "page": 143,
+        "label": "2024학년도 교육과정 안내 음악교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "art",
+     "name": "미술교육과",
+     "template": "secondary",
+     "college": 4,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2024",
+        "page": 146,
+        "label": "2024학년도 교육과정 안내 미술교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "physical_education",
+     "name": "체육교육과",
+     "template": "secondary",
+     "college": 4,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2024",
+        "page": 149,
+        "label": "2024학년도 교육과정 안내 체육교육과 과목표"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": {
+    "firstAid": 2,
+    "aptitude": 2,
+    "genderEquality": 4,
+    "serviceHours": 60,
+    "gpaTotal": 2.1,
+    "gpaTeaching": 2.5,
+    "gpaMajor": 2.1,
+    "majorScore": 75,
+    "teachingScore": 80
+   }
+  },
+  "2025": {
+   "graduationCredits": 135,
+   "source": "2025학년도 교육과정 안내 [별표1]",
+   "rules": [
+    {
+     "text": "졸업하려면 135학점 이상을 이수한다.",
+     "cite": {
+      "doc": "curriculum2025",
+      "page": 28,
+      "label": "2025학년도 교육과정 운영지침 제11조"
+     }
+    },
+    {
+     "text": "교양·교직·전공 기준학점을 넘긴 학점은 자유선택 학점으로 인정한다.",
+     "cite": {
+      "doc": "curriculum2025",
+      "page": 30,
+      "label": "2025학년도 교육과정 운영지침"
+     }
+    },
+    {
+     "text": "전공 기본 영역 기준을 넘긴 학점은 선택 영역 학점으로 인정할 수 있다.",
+     "cite": {
+      "doc": "curriculum2025",
+      "page": 29,
+      "label": "2025학년도 교육과정 운영지침"
+     }
+    },
+    {
+     "text": "초등교육과 학생이 복수전공을 하면 주전공 심화과정을 이수하지 않아도 된다.",
+     "cite": {
+      "doc": "curriculum2025",
+      "page": 30,
+      "label": "2025학년도 교육과정 운영지침"
+     }
+    },
+    {
+     "text": "복수전공을 포기하면 이미 들은 복수전공 과목을 자유선택으로 인정받을 수 있다.",
+     "cite": {
+      "doc": "curriculum2025",
+      "page": 30,
+      "label": "2025학년도 교육과정 운영지침"
+     }
+    },
+    {
+     "text": "교육학을 주전공·복수전공으로 하면 전공으로 들은 교직이론 과목을 입학연도의 교직이론 이수학점까지 교직이론으로도 인정받을 수 있다.",
+     "cite": {
+      "doc": "curriculum2025",
+      "page": 31,
+      "label": "2025학년도 교육과정 운영지침"
+     }
+    }
+   ],
+   "templates": {
+    "kindergarten": {
+     "title": "유아교육과",
+     "page": 33,
+     "rows": [
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "공존"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": "※ 모두 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "책임"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "성찰"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람역량"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": "※ 최소 2개 영역 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람탐구"
+       ],
+       "credits": 14,
+       "printed": "14",
+       "note": "※ 4개 영역 모두 1과목 이상 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직이론"
+       ],
+       "credits": 12,
+       "printed": "12",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직소양"
+       ],
+       "credits": 8,
+       "printed": "8",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "학교현장실습"
+       ],
+       "credits": 4,
+       "printed": "4",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "교육봉사"
+       ],
+       "credits": 2,
+       "printed": "2",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "기본"
+       ],
+       "credits": 21,
+       "printed": "21",
+       "note": "기본이수과목21 학점(7과목) 및 교과교육영역 8학점(3과목) 포함",
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "심화"
+       ],
+       "credits": 42,
+       "printed": "42",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "선택"
+       ],
+       "credits": 3,
+       "printed": "3",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "자유선택"
+       ],
+       "credits": 20,
+       "printed": "20",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "사도교육"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      }
+     ],
+     "doubleColumns": [
+      {
+       "id": "specialKinder",
+       "label": "유아 특수",
+       "credits": {
+        "전공": 12
+       },
+       "printed": {
+        "교직>교육실습>학교현장실습": "(2)",
+        "전공>기본": "(50)",
+        "전공": "12*"
+       },
+       "uncertain": true
+      },
+      {
+       "id": "general",
+       "label": "초·중·특 (유특제외)",
+       "credits": {
+        "전공": 50
+       },
+       "printed": {
+        "교직>교육실습>학교현장실습": "(2)",
+        "전공>기본": "50",
+        "전공": "50"
+       },
+       "uncertain": true
+      }
+     ],
+     "footnotes": [
+      "* 주전공이 특수교육과(유아특수교육)인 학생이 유아교육과를 복수전공으로 이수하는 경우 주전공에서 이수한 유아교육 전공 영역별 학점을 제외하고 추가 학점을 영역에 맞게 이수하여야 함."
+     ]
+    },
+    "elementary": {
+     "title": "초등교육과",
+     "page": 34,
+     "rows": [
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "공존"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": "※ 모두 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "책임"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "성찰"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람역량"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": "※ 최소 2개 영역 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람탐구"
+       ],
+       "credits": 9,
+       "printed": "9",
+       "note": "※ 자연과 과학 포함 3개 영역 에서 각 1과목 이상 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직이론"
+       ],
+       "credits": 12,
+       "printed": "12",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직소양"
+       ],
+       "credits": 8,
+       "printed": "8",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "학교현장실습"
+       ],
+       "credits": 4,
+       "printed": "4",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "초등교육참관실습"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "교육봉사"
+       ],
+       "credits": 2,
+       "printed": "2",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "기본"
+       ],
+       "credits": 24,
+       "printed": "24",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "초등교육학"
+       ],
+       "credits": 9,
+       "printed": "9",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "교과교육및실기"
+       ],
+       "credits": 37,
+       "printed": "37",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "심화과정"
+       ],
+       "credits": 21,
+       "printed": "21",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "사도교육"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      }
+     ],
+     "doubleColumns": [
+      {
+       "id": "specialElem",
+       "label": "초등 특수",
+       "credits": {
+        "전공": 28
+       },
+       "printed": {
+        "교직>교육실습>학교현장실습": "(2)",
+        "교직>교육실습>초등교육참관실습": "P/F",
+        "전공>기본": "(24)",
+        "전공>초등교육학": "(7)",
+        "전공>교과교육및실기": "(35)",
+        "전공": "28**"
+       },
+       "uncertain": true
+      },
+      {
+       "id": "general",
+       "label": "유·중·특 (초특제외)",
+       "credits": {
+        "전공": 66
+       },
+       "printed": {
+        "교직>교육실습>학교현장실습": "(2)",
+        "교직>교육실습>초등교육참관실습": "P/F",
+        "전공>기본": "24",
+        "전공>초등교육학": "7",
+        "전공>교과교육및실기": "35",
+        "전공": "66"
+       },
+       "uncertain": true
+      }
+     ],
+     "footnotes": [
+      "* 초등교육과에서 개설한 교양 「청람역량」의 창의·융합 및 「청람탐구」의 자연과 과학 세부영역에서 소프트웨어 교과목 2과목을 필히 수강하여야 함.",
+      "** 주전공이 특수교육과(초등특수교육)인 학생이 초등교육과를 복수전공으로 이수하는 경우 주전공으로 이수한 초등교육 전공 영역별 학점을 제외하고 추가 학점을 영역에 맞게 이수하여야 함.",
+      "*** 초등교육과를 복수전공하는 학생은 전공의 「교과교육및실기」 영역 37학점 중 교실영어교육(2학점)을 제외한 35학점을 이수하여야 함."
+     ]
+    },
+    "secondary": {
+     "title": "중등학과",
+     "page": 35,
+     "rows": [
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "공존"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": "※ 모두 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "책임"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "성찰"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람역량"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": "※ 최소 2개 영역 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람탐구"
+       ],
+       "credits": 14,
+       "printed": "14",
+       "note": "※ 4개 영역 모두 1과목 이상 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직이론"
+       ],
+       "credits": 12,
+       "printed": "12",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직소양"
+       ],
+       "credits": 8,
+       "printed": "8",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "학교현장실습"
+       ],
+       "credits": 4,
+       "printed": "4",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "교육봉사"
+       ],
+       "credits": 2,
+       "printed": "2",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "교과교육",
+        "기본"
+       ],
+       "credits": 3,
+       "printed": "3",
+       "note": "기본이수과목21 학점(7과목) 및 교과교육영역 8학점(3과목) 포함",
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "교과교육",
+        "선택"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "교과내용",
+        "기본"
+       ],
+       "credits": 18,
+       "printed": "18",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "교과내용",
+        "선택"
+       ],
+       "credits": 30,
+       "printed": "30",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "자유선택"
+       ],
+       "credits": 29,
+       "printed": "29",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "사도교육"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      }
+     ],
+     "doubleColumns": [
+      {
+       "id": "specialSecondary",
+       "label": "중등특수 (표시과목 동일)",
+       "credits": {
+        "전공": 21
+       },
+       "printed": {
+        "교직>교육실습>학교현장실습": "(2)",
+        "전공>교과교육>기본": "(50)",
+        "전공": "21**"
+       },
+       "uncertain": true
+      },
+      {
+       "id": "general",
+       "label": "유·초·중·특 (표시과목 상이)",
+       "credits": {
+        "전공": 50
+       },
+       "printed": {
+        "교직>교육실습>학교현장실습": "(2)",
+        "전공>교과교육>기본": "50",
+        "전공": "50"
+       },
+       "uncertain": true
+      }
+     ],
+     "footnotes": [
+      "** 주전공이 특수교육과(중등특수교육)인 학생이 중등학과(표시과목 동일)를 복수전공으로 이수하는 경우 주전공으로 이수한 중등 전공 영역별 학점을 제외하고 추가 학점을 영역에 맞게 이수하여야 함."
+     ]
+    },
+    "education": {
+     "title": "교육학과",
+     "page": 35,
+     "rows": [
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "공존"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": "※ 모두 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "책임"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "성찰"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람역량"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": "※ 최소 2개 영역 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람탐구"
+       ],
+       "credits": 14,
+       "printed": "14",
+       "note": "※ 4개 영역 모두 1과목 이상 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직이론"
+       ],
+       "credits": 12,
+       "printed": "12",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직소양"
+       ],
+       "credits": 8,
+       "printed": "8",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "학교현장실습"
+       ],
+       "credits": 4,
+       "printed": "4",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "교육봉사"
+       ],
+       "credits": 2,
+       "printed": "2",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "교과교육"
+       ],
+       "credits": 9,
+       "printed": "9",
+       "note": "기본이수과목21 학점(7과목) 및 교과교육영역 8학점(3과목) 포함",
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "교과내용",
+        "기본"
+       ],
+       "credits": 21,
+       "printed": "21",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "교과내용",
+        "선택"
+       ],
+       "credits": 27,
+       "printed": "27",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "자유선택"
+       ],
+       "credits": 29,
+       "printed": "29",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "사도교육"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      }
+     ],
+     "doubleColumns": [
+      {
+       "id": "specialSecondary",
+       "label": "중등특수 (표시과목 동일)",
+       "credits": {
+        "전공": 21
+       },
+       "printed": {
+        "교직>교육실습>학교현장실습": "(2)",
+        "전공>교과교육>기본": "(50)",
+        "전공": "21**"
+       },
+       "uncertain": true
+      },
+      {
+       "id": "general",
+       "label": "유·초·중·특 (표시과목 상이)",
+       "credits": {
+        "전공": 50
+       },
+       "printed": {
+        "교직>교육실습>학교현장실습": "(2)",
+        "전공>교과교육>기본": "50",
+        "전공": "50"
+       },
+       "uncertain": true
+      }
+     ],
+     "footnotes": [
+      "** 주전공이 특수교육과(중등특수교육)인 학생이 중등학과(표시과목 동일)를 복수전공으로 이수하는 경우 주전공으로 이수한 중등 전공 영역별 학점을 제외하고 추가 학점을 영역에 맞게 이수하여야 함."
+     ]
+    },
+    "specialKinder": {
+     "title": "특수교육과(유아특수)",
+     "page": 36,
+     "rows": [
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "공존"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": "※ 모두 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "책임"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "성찰"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람역량"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": "※ 최소 2개 영역 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람탐구"
+       ],
+       "credits": 14,
+       "printed": "14",
+       "note": "※ 4개 영역 모두 1과목 이상 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직이론"
+       ],
+       "credits": 12,
+       "printed": "12",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직소양"
+       ],
+       "credits": 8,
+       "printed": "8",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "학교현장실습"
+       ],
+       "credits": 4,
+       "printed": "4",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "교육봉사"
+       ],
+       "credits": 2,
+       "printed": "2",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "특수교육",
+        "전공기본"
+       ],
+       "credits": 21,
+       "printed": "21",
+       "note": "특수교육 42학점 중 전공기본 21학점 이상",
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "특수교육",
+        "그 밖"
+       ],
+       "credits": 21,
+       "printed": "21",
+       "note": "특수교육 42학점에서 전공기본 21학점을 뺀 나머지",
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "유아교육"
+       ],
+       "credits": 38,
+       "printed": "38",
+       "note": "* 유아교육과 전공과목 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "자유선택"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "사도교육"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      }
+     ],
+     "doubleColumns": [
+      {
+       "id": "kindergarten",
+       "label": "유아",
+       "credits": {
+        "전공": 42
+       },
+       "printed": {
+        "교직>교육실습>학교현장실습": "(2)",
+        "전공>특수교육>전공기본": "21 / 42",
+        "전공": "42"
+       },
+       "uncertain": true
+      },
+      {
+       "id": "general",
+       "label": "초·중등",
+       "credits": {
+        "전공": 80
+       },
+       "printed": {
+        "교직>교육실습>학교현장실습": "(2)",
+        "전공>특수교육>전공기본": "21 / 42",
+        "전공>유아교육>전공기본": "38",
+        "전공": "80"
+       },
+       "uncertain": true
+      }
+     ],
+     "footnotes": [
+      "※ 초등·중등특수교육 이수자가 유아교육 38학점을 추가로 이수하는 경우 복수자격 취득이 가능함.",
+      "※ 주전공이 유아교육인 학생이 유아특수교육을 복수전공으로 이수하는 경우 주전공에서 이수한 유아교육 전공학점 전부를 인정함."
+     ]
+    },
+    "specialElem": {
+     "title": "특수교육과(초등특수)",
+     "page": 37,
+     "rows": [
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "공존"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": "※ 모두 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "책임"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "성찰"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람역량"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": "※ 최소 2개 영역 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람탐구"
+       ],
+       "credits": 14,
+       "printed": "14",
+       "note": "※ 4개 영역 모두 1과목 이상 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직이론"
+       ],
+       "credits": 12,
+       "printed": "12",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직소양"
+       ],
+       "credits": 8,
+       "printed": "8",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "학교현장실습"
+       ],
+       "credits": 4,
+       "printed": "4",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "교육봉사"
+       ],
+       "credits": 2,
+       "printed": "2",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "특수교육",
+        "전공기본"
+       ],
+       "credits": 21,
+       "printed": "21",
+       "note": "특수교육 42학점 중 전공기본 21학점 이상",
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "특수교육",
+        "그 밖"
+       ],
+       "credits": 21,
+       "printed": "21",
+       "note": "특수교육 42학점에서 전공기본 21학점을 뺀 나머지",
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "초등교육",
+        "기본"
+       ],
+       "credits": 24,
+       "printed": "24",
+       "note": "초등교육 38학점 중 기본 24학점 이상",
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "초등교육",
+        "그 밖"
+       ],
+       "credits": 14,
+       "printed": "14",
+       "note": "초등교육 38학점에서 기본 24학점을 뺀 나머지",
+       "input": true
+      },
+      {
+       "path": [
+        "자유선택"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "사도교육"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      }
+     ],
+     "doubleColumns": [
+      {
+       "id": "elementary",
+       "label": "초등",
+       "credits": {
+        "전공": 42
+       },
+       "printed": {
+        "교직>교육실습>학교현장실습": "(2)",
+        "전공>특수교육>전공기본": "21 / 42",
+        "전공": "42"
+       },
+       "uncertain": true
+      },
+      {
+       "id": "general",
+       "label": "유·중등",
+       "credits": {
+        "전공": 80
+       },
+       "printed": {
+        "교직>교육실습>학교현장실습": "(2)",
+        "전공>특수교육>전공기본": "21 / 42",
+        "전공>초등교육>기본": "24 / 38",
+        "전공": "80"
+       },
+       "uncertain": true
+      }
+     ],
+     "footnotes": [
+      "※ 유아·중등특수교육 이수자가 초등교육전공 38학점을 추가로 이수하는 경우 복수자격 취득이 가능함.",
+      "※ 주전공이 초등교육인 학생이 초등특수교육을 복수전공으로 이수하는 경우 주전공에서 이수한 초등교육 전공학점 전부를 인정함."
+     ]
+    },
+    "specialSecondary": {
+     "title": "특수교육과(중등특수)",
+     "page": 38,
+     "rows": [
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "공존"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": "※ 모두 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "책임"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "성찰"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람역량"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": "※ 최소 2개 영역 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람탐구"
+       ],
+       "credits": 14,
+       "printed": "14",
+       "note": "※ 4개 영역 모두 1과목 이상 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직이론"
+       ],
+       "credits": 12,
+       "printed": "12",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직소양"
+       ],
+       "credits": 8,
+       "printed": "8",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "학교현장실습"
+       ],
+       "credits": 4,
+       "printed": "4",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "교육봉사"
+       ],
+       "credits": 2,
+       "printed": "2",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "특수교육",
+        "전공기본"
+       ],
+       "credits": 21,
+       "printed": "21",
+       "note": "특수교육 42학점 중 전공기본 21학점 이상",
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "특수교육",
+        "그 밖"
+       ],
+       "credits": 21,
+       "printed": "21",
+       "note": "특수교육 42학점에서 전공기본 21학점을 뺀 나머지",
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "중등표시과목교육",
+        "중등특수기본"
+       ],
+       "credits": 9,
+       "printed": "9",
+       "note": "중등표시과목교육 38학점 중 중등특수기본 9학점 이상",
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "중등표시과목교육",
+        "그 밖"
+       ],
+       "credits": 29,
+       "printed": "29",
+       "note": "중등표시과목교육 38학점에서 중등특수기본 9학점을 뺀 나머지",
+       "input": true
+      },
+      {
+       "path": [
+        "자유선택"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "사도교육"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      }
+     ],
+     "doubleColumns": [
+      {
+       "id": "secondary",
+       "label": "중등 (표시과목 동일)",
+       "credits": {
+        "전공": 51
+       },
+       "printed": {
+        "교직>교육실습>학교현장실습": "(2)",
+        "전공>특수교육>전공기본": "21 / 42",
+        "전공>특수교육>중등특수기본": "9",
+        "전공": "51"
+       },
+       "uncertain": true
+      },
+      {
+       "id": "general",
+       "label": "유·초·중 (표시과목 상이)",
+       "credits": {
+        "전공": 80
+       },
+       "printed": {
+        "교직>교육실습>학교현장실습": "(2)",
+        "전공>특수교육>전공기본": "21 / 42",
+        "전공>특수교육>중등특수기본": "9 / 38",
+        "전공": "80"
+       },
+       "uncertain": true
+      }
+     ],
+     "footnotes": [
+      "※ 유아·초등특수교육 이수자가 중등표시과목의 전공 38학점을 추가로 이수하는 경우 복수자격 취득이 가능함.",
+      "※ 주전공이 중등학과인 학생이 동일한 표시과목의 중등특수교육을 복수전공하는 경우 주전공에서 이수한 표시과목 전공학점의 전부를 인정함."
+     ]
+    }
+   },
+   "departments": [
+    {
+     "id": "edu",
+     "name": "교육학과",
+     "template": "education",
+     "college": 1,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2025",
+        "page": 74,
+        "label": "2025학년도 교육과정 안내 교육학과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "early_childhood",
+     "name": "유아교육과",
+     "template": "kindergarten",
+     "college": 1,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2025",
+        "page": 76,
+        "label": "2025학년도 교육과정 안내 유아교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "elementary",
+     "name": "초등교육과",
+     "template": "elementary",
+     "college": 1,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서, 주전공 이수자는 「초등교육론」·「아동발달의 교육적이해」·「초등교직및교과논술특강」을 포함하여 8학점 이상, 복수전공 이수자는 이 세 과목을 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2025",
+        "page": 53,
+        "label": "2025학년도 교육과정 안내 초등교육과 과목표"
+       }
+      },
+      {
+       "text": "교과교육 및 실기 영역 이수학점(37학점)에는 음악·미술·체육 실기심화 교과목 중 1개 교과목만 인정됨",
+       "cite": {
+        "doc": "curriculum2025",
+        "page": 79,
+        "label": "2025학년도 교육과정 안내 초등교육과 과목표"
+       }
+      },
+      {
+       "text": "초등특수교육 이수자는 초등교육과 전공 중 기본 영역(24학점), 초등교직및교과논술특강(2학점), 교과교육 및 실기 영역(별표★가 표시된 교과목 중 12학점 이상)을 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2025",
+        "page": 79,
+        "label": "2025학년도 교육과정 안내 초등교육과 과목표"
+       }
+      },
+      {
+       "text": "심화과정 21학점은 [별지]의 11개 트랙(초등교육학·국어·영어·도덕·사회·수학·과학·실과·음악·미술·체육 심화)마다 21학점으로 나뉘어 있다. 한 트랙을 고르는 것으로 보이지만 고르는 방법은 과정표에 적혀 있지 않다.",
+       "uncertain": true,
+       "uncertainWhy": "트랙을 어떻게 정하는지 학과 사무실에 확인해야 한다.",
+       "cite": {
+        "doc": "curriculum",
+        "label": "초등교육과 과목표·[별지] 심화 교육과정"
+       }
+      }
+     ]
+    },
+    {
+     "id": "special_kinder",
+     "name": "특수교육과(유아특수)",
+     "template": "specialKinder",
+     "college": 1,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 특수교육 교원자격증 취득을 위해 반드시 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2025",
+        "page": 86,
+        "label": "2025학년도 교육과정 안내 특수교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "special_elem",
+     "name": "특수교육과(초등특수)",
+     "template": "specialElem",
+     "college": 1,
+     "rules": [
+      {
+       "text": "초등특수교육 이수자는 초등교육과 전공 중 기본 영역(24학점), 초등교직및교과논술특강(2학점), 교과교육 및 실기 영역(별표★가 표시된 교과목 중 12학점 이상)을 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2025",
+        "page": 79,
+        "label": "2025학년도 교육과정 안내 특수교육과 과목표"
+       }
+      },
+      {
+       "text": "별표(★)가 표시된 교과목은 특수교육 교원자격증 취득을 위해 반드시 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2025",
+        "page": 86,
+        "label": "2025학년도 교육과정 안내 특수교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "special_secondary",
+     "name": "특수교육과(중등특수)",
+     "template": "specialSecondary",
+     "college": 1,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 특수교육 교원자격증 취득을 위해 반드시 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2025",
+        "page": 86,
+        "label": "2025학년도 교육과정 안내 특수교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "korean",
+     "name": "국어교육과",
+     "template": "secondary",
+     "college": 2,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2025",
+        "page": 91,
+        "label": "2025학년도 교육과정 안내 국어교육과 과목표"
+       }
+      },
+      {
+       "text": "교과내용 기본 (1)~(4) 분야 중 각 분야에서 1과목 이상 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2025",
+        "page": 91,
+        "label": "2025학년도 교육과정 안내 국어교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "english",
+     "name": "영어교육과",
+     "template": "secondary",
+     "college": 2,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2025",
+        "page": 94,
+        "label": "2025학년도 교육과정 안내 영어교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "german",
+     "name": "독어교육과",
+     "template": "secondary",
+     "college": 2,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2025",
+        "page": 96,
+        "label": "2025학년도 교육과정 안내 독어교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "french",
+     "name": "불어교육과",
+     "template": "secondary",
+     "college": 2,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2025",
+        "page": 98,
+        "label": "2025학년도 교육과정 안내 불어교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "chinese",
+     "name": "중국어교육과",
+     "template": "secondary",
+     "college": 2,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2025",
+        "page": 100,
+        "label": "2025학년도 교육과정 안내 중국어교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "social_integrated",
+     "name": "통합사회교육전공",
+     "template": "secondary",
+     "college": 2,
+     "rules": [
+      {
+       "text": "연계전공은 입학 학과가 아니라 복수전공으로만 이수한다.",
+       "cite": {
+        "doc": "curriculum2025",
+        "label": "2025학년도 교육과정 안내 목차 7. 전공과정"
+       }
+      },
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2025",
+        "page": 104,
+        "label": "2025학년도 교육과정 안내 통합사회교육전공 과목표"
+       }
+      }
+     ],
+     "selectable": false
+    },
+    {
+     "id": "ethics",
+     "name": "윤리교육과",
+     "template": "secondary",
+     "college": 2,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2025",
+        "page": 107,
+        "label": "2025학년도 교육과정 안내 윤리교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "social_studies",
+     "name": "일반사회교육과",
+     "template": "secondary",
+     "college": 2,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2025",
+        "page": 110,
+        "label": "2025학년도 교육과정 안내 일반사회교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "geography",
+     "name": "지리교육과",
+     "template": "secondary",
+     "college": 2,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2025",
+        "page": 112,
+        "label": "2025학년도 교육과정 안내 지리교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "history",
+     "name": "역사교육과",
+     "template": "secondary",
+     "college": 2,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2025",
+        "page": 115,
+        "label": "2025학년도 교육과정 안내 역사교육과 과목표"
+       }
+      },
+      {
+       "text": "교과내용 기본 (1)~(5) 분야 중 각 분야에서 1과목 이상 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2025",
+        "page": 115,
+        "label": "2025학년도 교육과정 안내 역사교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "math",
+     "name": "수학교육과",
+     "template": "secondary",
+     "college": 3,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2025",
+        "page": 117,
+        "label": "2025학년도 교육과정 안내 수학교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "science_integrated",
+     "name": "통합과학교육전공",
+     "template": "secondary",
+     "college": 3,
+     "rules": [
+      {
+       "text": "연계전공은 입학 학과가 아니라 복수전공으로만 이수한다.",
+       "cite": {
+        "doc": "curriculum2025",
+        "label": "2025학년도 교육과정 안내 목차 7. 전공과정"
+       }
+      },
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2025",
+        "page": 121,
+        "label": "2025학년도 교육과정 안내 통합과학교육전공 과목표"
+       }
+      },
+      {
+       "text": "통합과학교육전공 과목표의 이수학점 계는 47학점인데, [별표1] 중등 전공 기준은 57학점이다.",
+       "uncertain": true,
+       "uncertainWhy": "두 숫자 중 어느 쪽이 맞는지 원문으로 알 수 없다.",
+       "cite": {
+        "doc": "curriculum",
+        "label": "통합과학교육전공 과목표, [별표1] 중등학과"
+       }
+      }
+     ],
+     "selectable": false
+    },
+    {
+     "id": "physics",
+     "name": "물리교육과",
+     "template": "secondary",
+     "college": 3,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2025",
+        "page": 123,
+        "label": "2025학년도 교육과정 안내 물리교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "chemistry",
+     "name": "화학교육과",
+     "template": "secondary",
+     "college": 3,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2025",
+        "page": 126,
+        "label": "2025학년도 교육과정 안내 화학교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "biology",
+     "name": "생물교육과",
+     "template": "secondary",
+     "college": 3,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2025",
+        "page": 129,
+        "label": "2025학년도 교육과정 안내 생물교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "earth_science",
+     "name": "지구과학교육과",
+     "template": "secondary",
+     "college": 3,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2025",
+        "page": 132,
+        "label": "2025학년도 교육과정 안내 지구과학교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "home_economics",
+     "name": "가정교육과",
+     "template": "secondary",
+     "college": 3,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2025",
+        "page": 134,
+        "label": "2025학년도 교육과정 안내 가정교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "environment",
+     "name": "환경교육과",
+     "template": "secondary",
+     "college": 3,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2025",
+        "page": 137,
+        "label": "2025학년도 교육과정 안내 환경교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "technology",
+     "name": "기술교육과",
+     "template": "secondary",
+     "college": 3,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2025",
+        "page": 140,
+        "label": "2025학년도 교육과정 안내 기술교육과 과목표"
+       }
+      },
+      {
+       "text": "교과내용 기본 (1)~(5) 분야 중 각 분야에서 1과목 이상 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2025",
+        "page": 115,
+        "label": "2025학년도 교육과정 안내 기술교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "computer",
+     "name": "컴퓨터교육과",
+     "template": "secondary",
+     "college": 3,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2025",
+        "page": 142,
+        "label": "2025학년도 교육과정 안내 컴퓨터교육과 과목표"
+       }
+      },
+      {
+       "text": "교과내용 기본 (1)~(6) 분야 중 각 분야에서 1과목 이상 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2025",
+        "page": 142,
+        "label": "2025학년도 교육과정 안내 컴퓨터교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "music",
+     "name": "음악교육과",
+     "template": "secondary",
+     "college": 4,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2025",
+        "page": 145,
+        "label": "2025학년도 교육과정 안내 음악교육과 과목표"
+       }
+      },
+      {
+       "text": "교과내용 영역의 이론과 실기를 합하여 30학점을 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2025",
+        "page": 145,
+        "label": "2025학년도 교육과정 안내 음악교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "art",
+     "name": "미술교육과",
+     "template": "secondary",
+     "college": 4,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2025",
+        "page": 148,
+        "label": "2025학년도 교육과정 안내 미술교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "physical_education",
+     "name": "체육교육과",
+     "template": "secondary",
+     "college": 4,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2025",
+        "page": 151,
+        "label": "2025학년도 교육과정 안내 체육교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "semiconductor",
+     "name": "반도체학과",
+     "template": "secondary",
+     "college": null,
+     "rules": [
+      {
+       "text": "공유대학 공동교육과정 — 선발된 학생만 부전공·복수전공으로 이수한다.",
+       "cite": {
+        "doc": "curriculum2025",
+        "label": "2025학년도 교육과정 안내 목차 7. 전공과정"
+       }
+      },
+      {
+       "text": "공유대학 공동교육과정 부전공 이수자는 해당 전공에서 정한 교과목 18학점 이상, 복수전공 이수자는 36학점 이상을 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2025",
+        "page": 153,
+        "label": "2025학년도 교육과정 안내 반도체학과 과목표"
+       }
+      }
+     ],
+     "selectable": false
+    },
+    {
+     "id": "bio_pharma",
+     "name": "바이오의약학과",
+     "template": "secondary",
+     "college": null,
+     "rules": [
+      {
+       "text": "공유대학 공동교육과정 — 선발된 학생만 부전공·복수전공으로 이수한다.",
+       "cite": {
+        "doc": "curriculum2025",
+        "label": "2025학년도 교육과정 안내 목차 7. 전공과정"
+       }
+      },
+      {
+       "text": "공유대학 공동교육과정 부전공 이수자는 해당 전공에서 정한 교과목 18학점 이상, 복수전공 이수자는 36학점 이상을 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2025",
+        "page": 153,
+        "label": "2025학년도 교육과정 안내 바이오의약학과 과목표"
+       }
+      }
+     ],
+     "selectable": false
+    }
+   ],
+   "checks": {
+    "firstAid": 2,
+    "aptitude": 2,
+    "genderEquality": 4,
+    "serviceHours": 60,
+    "gpaTotal": 2.1,
+    "gpaTeaching": 2.5,
+    "gpaMajor": 2.1,
+    "majorScore": 75,
+    "teachingScore": 80
+   }
+  },
+  "2026": {
+   "graduationCredits": 135,
+   "source": "2026학년도 교육과정 안내 [별표1]",
+   "rules": [
+    {
+     "text": "졸업하려면 135학점 이상을 이수한다.",
+     "cite": {
+      "doc": "curriculum2026",
+      "page": 28,
+      "label": "2026학년도 교육과정 운영지침 제11조"
+     }
+    },
+    {
+     "text": "교양·교직·전공 기준학점을 넘긴 학점은 자유선택 학점으로 인정한다.",
+     "cite": {
+      "doc": "curriculum2026",
+      "page": 30,
+      "label": "2026학년도 교육과정 운영지침"
+     }
+    },
+    {
+     "text": "전공 기본 영역 기준을 넘긴 학점은 선택 영역 학점으로 인정할 수 있다.",
+     "cite": {
+      "doc": "curriculum2026",
+      "page": 29,
+      "label": "2026학년도 교육과정 운영지침"
+     }
+    },
+    {
+     "text": "초등교육과 학생이 복수전공을 하면 주전공 심화과정을 이수하지 않아도 된다.",
+     "cite": {
+      "doc": "curriculum2026",
+      "page": 30,
+      "label": "2026학년도 교육과정 운영지침"
+     }
+    },
+    {
+     "text": "복수전공을 포기하면 이미 들은 복수전공 과목을 자유선택으로 인정받을 수 있다.",
+     "cite": {
+      "doc": "curriculum2026",
+      "page": 30,
+      "label": "2026학년도 교육과정 운영지침"
+     }
+    },
+    {
+     "text": "교육학을 주전공·복수전공으로 하면 전공으로 들은 교직이론 과목을 입학연도의 교직이론 이수학점까지 교직이론으로도 인정받을 수 있다.",
+     "cite": {
+      "doc": "curriculum2026",
+      "page": 30,
+      "label": "2026학년도 교육과정 운영지침"
+     }
+    }
+   ],
+   "templates": {
+    "kindergarten": {
+     "title": "유아교육과",
+     "page": 33,
+     "rows": [
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "공존"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": "※ 모두 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "책임"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "성찰"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람역량"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": "※ 최소 2개 영역 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람탐구"
+       ],
+       "credits": 14,
+       "printed": "14",
+       "note": "※ 4개 영역 모두 1과목 이상 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직이론"
+       ],
+       "credits": 12,
+       "printed": "12",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직소양"
+       ],
+       "credits": 8,
+       "printed": "8",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "학교현장실습"
+       ],
+       "credits": 4,
+       "printed": "4",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "교육봉사"
+       ],
+       "credits": 2,
+       "printed": "2",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "기본"
+       ],
+       "credits": 21,
+       "printed": "21",
+       "note": "기본이수과목21 학점(7과목) 및 교과교육영역 8학점(3과목) 포함",
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "심화"
+       ],
+       "credits": 42,
+       "printed": "42",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "선택"
+       ],
+       "credits": 3,
+       "printed": "3",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "자유선택"
+       ],
+       "credits": 20,
+       "printed": "20",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "사도교육"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      }
+     ],
+     "doubleColumns": [
+      {
+       "id": "specialKinder",
+       "label": "유아 특수",
+       "credits": {
+        "전공": 12
+       },
+       "printed": {
+        "교직>교육실습>학교현장실습": "(2)",
+        "전공>기본": "(50)",
+        "전공": "12*"
+       },
+       "uncertain": true
+      },
+      {
+       "id": "general",
+       "label": "초·중·특 (유특제외)",
+       "credits": {
+        "전공": 50
+       },
+       "printed": {
+        "교직>교육실습>학교현장실습": "(2)",
+        "전공>기본": "50",
+        "전공": "50"
+       },
+       "uncertain": true
+      }
+     ],
+     "footnotes": [
+      "* 주전공이 특수교육과(유아특수교육)인 학생이 유아교육과를 복수전공으로 이수하는 경우 주전공에서 이수한 유아교육 전공 영역별 학점을 제외하고 추가 학점을 영역에 맞게 이수하여야 함."
+     ]
+    },
+    "elementary": {
+     "title": "초등교육과",
+     "page": 34,
+     "rows": [
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "공존"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": "※ 모두 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "책임"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "성찰"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람역량"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": "※ 최소 2개 영역 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람탐구"
+       ],
+       "credits": 9,
+       "printed": "9",
+       "note": "※ 자연과 과학 포함 3개 영역 에서 각 1과목 이상 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직이론"
+       ],
+       "credits": 12,
+       "printed": "12",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직소양"
+       ],
+       "credits": 8,
+       "printed": "8",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "학교현장실습"
+       ],
+       "credits": 4,
+       "printed": "4",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "초등교육참관실습"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "교육봉사"
+       ],
+       "credits": 2,
+       "printed": "2",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "기본"
+       ],
+       "credits": 24,
+       "printed": "24",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "초등교육학"
+       ],
+       "credits": 9,
+       "printed": "9",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "교과교육및실기"
+       ],
+       "credits": 37,
+       "printed": "37",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "심화과정"
+       ],
+       "credits": 21,
+       "printed": "21",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "사도교육"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      }
+     ],
+     "doubleColumns": [
+      {
+       "id": "specialElem",
+       "label": "초등 특수",
+       "credits": {
+        "전공": 28
+       },
+       "printed": {
+        "교직>교육실습>학교현장실습": "(2)",
+        "교직>교육실습>초등교육참관실습": "P/F",
+        "전공>기본": "(24)",
+        "전공>초등교육학": "(7)",
+        "전공>교과교육및실기": "(35)",
+        "전공": "28**"
+       },
+       "uncertain": true
+      },
+      {
+       "id": "general",
+       "label": "유·중·특 (초특제외)",
+       "credits": {
+        "전공": 66
+       },
+       "printed": {
+        "교직>교육실습>학교현장실습": "(2)",
+        "교직>교육실습>초등교육참관실습": "P/F",
+        "전공>기본": "24",
+        "전공>초등교육학": "7",
+        "전공>교과교육및실기": "35",
+        "전공": "66"
+       },
+       "uncertain": true
+      }
+     ],
+     "footnotes": [
+      "* 초등교육과에서 개설한 교양 「청람역량」의 창의·융합 및 「청람탐구」의 자연과 과학 세부영역에서 소프트웨어 교과목 2과목을 필히 수강하여야 함.",
+      "** 주전공이 특수교육과(초등특수교육)인 학생이 초등교육과를 복수전공으로 이수하는 경우 주전공으로 이수한 초등교육 전공 영역별 학점을 제외하고 추가 학점을 영역에 맞게 이수하여야 함.",
+      "*** 초등교육과를 복수전공하는 학생은 전공의 「교과교육및실기」 영역 37학점 중 교실영어교육(2학점)을 제외한 35학점을 이수하여야 함."
+     ]
+    },
+    "secondary": {
+     "title": "중등학과",
+     "page": 35,
+     "rows": [
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "공존"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": "※ 모두 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "책임"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "성찰"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람역량"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": "※ 최소 2개 영역 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람탐구"
+       ],
+       "credits": 14,
+       "printed": "14",
+       "note": "※ 4개 영역 모두 1과목 이상 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직이론"
+       ],
+       "credits": 12,
+       "printed": "12",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직소양"
+       ],
+       "credits": 8,
+       "printed": "8",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "학교현장실습"
+       ],
+       "credits": 4,
+       "printed": "4",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "교육봉사"
+       ],
+       "credits": 2,
+       "printed": "2",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "교과교육",
+        "기본"
+       ],
+       "credits": 3,
+       "printed": "3",
+       "note": "기본이수과목 21학점(7과목) 및 교과교육영역 8학점(3과목) 포함",
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "교과교육",
+        "선택"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "교과내용",
+        "기본"
+       ],
+       "credits": 18,
+       "printed": "18",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "교과내용",
+        "선택"
+       ],
+       "credits": 30,
+       "printed": "30",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "자유선택"
+       ],
+       "credits": 29,
+       "printed": "29",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "사도교육"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      }
+     ],
+     "doubleColumns": [
+      {
+       "id": "specialSecondary",
+       "label": "중등특수 (표시과목 동일)",
+       "credits": {
+        "전공": 21
+       },
+       "printed": {
+        "교직>교육실습>학교현장실습": "(2)",
+        "전공>교과교육>기본": "(50)",
+        "전공": "21**"
+       },
+       "uncertain": true
+      },
+      {
+       "id": "general",
+       "label": "유·초·중·특 (표시과목 상이)",
+       "credits": {
+        "전공": 50
+       },
+       "printed": {
+        "교직>교육실습>학교현장실습": "(2)",
+        "전공>교과교육>기본": "50",
+        "전공": "50"
+       },
+       "uncertain": true
+      }
+     ],
+     "footnotes": [
+      "** 주전공이 특수교육과(중등특수교육)인 학생이 중등학과(표시과목 동일)를 복수전공으로 이수하는 경우 주전공으로 이수한 중등 전공 영역별 학점을 제외하고 추가 학점을 영역에 맞게 이수하여야 함."
+     ]
+    },
+    "education": {
+     "title": "교육학과",
+     "page": 35,
+     "rows": [
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "공존"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": "※ 모두 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "책임"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "성찰"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람역량"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": "※ 최소 2개 영역 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람탐구"
+       ],
+       "credits": 14,
+       "printed": "14",
+       "note": "※ 4개 영역 모두 1과목 이상 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직이론"
+       ],
+       "credits": 12,
+       "printed": "12",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직소양"
+       ],
+       "credits": 8,
+       "printed": "8",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "학교현장실습"
+       ],
+       "credits": 4,
+       "printed": "4",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "교육봉사"
+       ],
+       "credits": 2,
+       "printed": "2",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "교과교육"
+       ],
+       "credits": 9,
+       "printed": "9",
+       "note": "기본이수과목 21학점(7과목) 및 교과교육영역 8학점(3과목) 포함",
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "교과내용",
+        "기본"
+       ],
+       "credits": 21,
+       "printed": "21",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "교과내용",
+        "선택"
+       ],
+       "credits": 27,
+       "printed": "27",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "자유선택"
+       ],
+       "credits": 29,
+       "printed": "29",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "사도교육"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      }
+     ],
+     "doubleColumns": [
+      {
+       "id": "specialSecondary",
+       "label": "중등특수 (표시과목 동일)",
+       "credits": {
+        "전공": 21
+       },
+       "printed": {
+        "교직>교육실습>학교현장실습": "(2)",
+        "전공>교과교육>기본": "(50)",
+        "전공": "21**"
+       },
+       "uncertain": true
+      },
+      {
+       "id": "general",
+       "label": "유·초·중·특 (표시과목 상이)",
+       "credits": {
+        "전공": 50
+       },
+       "printed": {
+        "교직>교육실습>학교현장실습": "(2)",
+        "전공>교과교육>기본": "50",
+        "전공": "50"
+       },
+       "uncertain": true
+      }
+     ],
+     "footnotes": [
+      "** 주전공이 특수교육과(중등특수교육)인 학생이 중등학과(표시과목 동일)를 복수전공으로 이수하는 경우 주전공으로 이수한 중등 전공 영역별 학점을 제외하고 추가 학점을 영역에 맞게 이수하여야 함."
+     ]
+    },
+    "specialKinder": {
+     "title": "특수교육과(유아특수)",
+     "page": 36,
+     "rows": [
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "공존"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": "※ 모두 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "책임"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "성찰"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람역량"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": "※ 최소 2개 영역 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람탐구"
+       ],
+       "credits": 14,
+       "printed": "14",
+       "note": "※ 4개 영역 모두 1과목 이상 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직이론"
+       ],
+       "credits": 12,
+       "printed": "12",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직소양"
+       ],
+       "credits": 8,
+       "printed": "8",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "학교현장실습"
+       ],
+       "credits": 4,
+       "printed": "4",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "교육봉사"
+       ],
+       "credits": 2,
+       "printed": "2",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "특수교육",
+        "전공기본"
+       ],
+       "credits": 21,
+       "printed": "21",
+       "note": "특수교육 42학점 중 전공기본 21학점 이상",
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "특수교육",
+        "그 밖"
+       ],
+       "credits": 21,
+       "printed": "21",
+       "note": "특수교육 42학점에서 전공기본 21학점을 뺀 나머지",
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "유아교육"
+       ],
+       "credits": 38,
+       "printed": "38",
+       "note": "* 유아교육과 전공과목 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "자유선택"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "사도교육"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      }
+     ],
+     "doubleColumns": [
+      {
+       "id": "kindergarten",
+       "label": "유아",
+       "credits": {
+        "전공": 42
+       },
+       "printed": {
+        "교직>교육실습>학교현장실습": "(2)",
+        "전공>특수교육>전공기본": "21 / 42",
+        "전공": "42"
+       },
+       "uncertain": true
+      },
+      {
+       "id": "general",
+       "label": "초·중등",
+       "credits": {
+        "전공": 80
+       },
+       "printed": {
+        "교직>교육실습>학교현장실습": "(2)",
+        "전공>특수교육>전공기본": "21 / 42",
+        "전공>유아교육>전공기본": "38",
+        "전공": "80"
+       },
+       "uncertain": true
+      }
+     ],
+     "footnotes": [
+      "※ 초등·중등특수교육 이수자가 유아교육 38학점을 추가로 이수하는 경우 복수자격 취득이 가능함.",
+      "※ 주전공이 유아교육인 학생이 유아특수교육을 복수전공으로 이수하는 경우 주전공에서 이수한 유아교육 전공학점 전부를 인정함."
+     ]
+    },
+    "specialElem": {
+     "title": "특수교육과(초등특수)",
+     "page": 37,
+     "rows": [
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "공존"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": "※ 모두 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "책임"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "성찰"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람역량"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": "※ 최소 2개 영역 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람탐구"
+       ],
+       "credits": 14,
+       "printed": "14",
+       "note": "※ 4개 영역 모두 1과목 이상 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직이론"
+       ],
+       "credits": 12,
+       "printed": "12",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직소양"
+       ],
+       "credits": 8,
+       "printed": "8",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "학교현장실습"
+       ],
+       "credits": 4,
+       "printed": "4",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "교육봉사"
+       ],
+       "credits": 2,
+       "printed": "2",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "특수교육",
+        "전공기본"
+       ],
+       "credits": 21,
+       "printed": "21",
+       "note": "특수교육 42학점 중 전공기본 21학점 이상",
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "특수교육",
+        "그 밖"
+       ],
+       "credits": 21,
+       "printed": "21",
+       "note": "특수교육 42학점에서 전공기본 21학점을 뺀 나머지",
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "초등교육",
+        "기본"
+       ],
+       "credits": 24,
+       "printed": "24",
+       "note": "초등교육 38학점 중 기본 24학점 이상",
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "초등교육",
+        "그 밖"
+       ],
+       "credits": 14,
+       "printed": "14",
+       "note": "초등교육 38학점에서 기본 24학점을 뺀 나머지",
+       "input": true
+      },
+      {
+       "path": [
+        "자유선택"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "사도교육"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      }
+     ],
+     "doubleColumns": [
+      {
+       "id": "elementary",
+       "label": "초등",
+       "credits": {
+        "전공": 42
+       },
+       "printed": {
+        "교직>교육실습>학교현장실습": "(2)",
+        "전공>특수교육>전공기본": "21 / 42",
+        "전공": "42"
+       },
+       "uncertain": true
+      },
+      {
+       "id": "general",
+       "label": "유·중등",
+       "credits": {
+        "전공": 80
+       },
+       "printed": {
+        "교직>교육실습>학교현장실습": "(2)",
+        "전공>특수교육>전공기본": "21 / 42",
+        "전공>초등교육>기본": "24 / 38",
+        "전공": "80"
+       },
+       "uncertain": true
+      }
+     ],
+     "footnotes": [
+      "※ 유아·중등특수교육 이수자가 초등교육전공 38학점을 추가로 이수하는 경우 복수자격 취득이 가능함.",
+      "※ 주전공이 초등교육인 학생이 초등특수교육을 복수전공으로 이수하는 경우 주전공에서 이수한 초등교육 전공학점 전부를 인정함."
+     ]
+    },
+    "specialSecondary": {
+     "title": "특수교육과(중등특수)",
+     "page": 38,
+     "rows": [
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "공존"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": "※ 모두 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "책임"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람인성",
+        "성찰"
+       ],
+       "credits": 1,
+       "printed": "1",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람역량"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": "※ 최소 2개 영역 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교양",
+        "청람탐구"
+       ],
+       "credits": 14,
+       "printed": "14",
+       "note": "※ 4개 영역 모두 1과목 이상 이수",
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직이론"
+       ],
+       "credits": 12,
+       "printed": "12",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교직소양"
+       ],
+       "credits": 8,
+       "printed": "8",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "학교현장실습"
+       ],
+       "credits": 4,
+       "printed": "4",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "교직",
+        "교육실습",
+        "교육봉사"
+       ],
+       "credits": 2,
+       "printed": "2",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "특수교육",
+        "전공기본"
+       ],
+       "credits": 21,
+       "printed": "21",
+       "note": "특수교육 42학점 중 전공기본 21학점 이상",
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "특수교육",
+        "그 밖"
+       ],
+       "credits": 21,
+       "printed": "21",
+       "note": "특수교육 42학점에서 전공기본 21학점을 뺀 나머지",
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "중등표시과목교육",
+        "중등특수기본"
+       ],
+       "credits": 9,
+       "printed": "9",
+       "note": "중등표시과목교육 38학점 중 중등특수기본 9학점 이상",
+       "input": true
+      },
+      {
+       "path": [
+        "전공",
+        "중등표시과목교육",
+        "그 밖"
+       ],
+       "credits": 29,
+       "printed": "29",
+       "note": "중등표시과목교육 38학점에서 중등특수기본 9학점을 뺀 나머지",
+       "input": true
+      },
+      {
+       "path": [
+        "자유선택"
+       ],
+       "credits": 6,
+       "printed": "6",
+       "note": null,
+       "input": true
+      },
+      {
+       "path": [
+        "사도교육"
+       ],
+       "credits": null,
+       "printed": "P/F",
+       "note": null,
+       "input": false
+      }
+     ],
+     "doubleColumns": [
+      {
+       "id": "secondary",
+       "label": "중등 (표시과목 동일)",
+       "credits": {
+        "전공": 51
+       },
+       "printed": {
+        "교직>교육실습>학교현장실습": "(2)",
+        "전공>특수교육>전공기본": "21 / 42",
+        "전공>특수교육>중등특수기본": "9",
+        "전공": "51"
+       },
+       "uncertain": true
+      },
+      {
+       "id": "general",
+       "label": "유·초·중 (표시과목 상이)",
+       "credits": {
+        "전공": 80
+       },
+       "printed": {
+        "교직>교육실습>학교현장실습": "(2)",
+        "전공>특수교육>전공기본": "21 / 42",
+        "전공>특수교육>중등특수기본": "9 / 38",
+        "전공": "80"
+       },
+       "uncertain": true
+      }
+     ],
+     "footnotes": [
+      "※ 주전공이 중등학과인 학생이 동일한 표시과목의 중등특수교육을 복수전공하는 경우 주전공에서 이수한 표시과목 전공학점의 전부를 인정함."
+     ]
+    }
+   },
+   "departments": [
+    {
+     "id": "edu",
+     "name": "교육학과",
+     "template": "education",
+     "college": 1,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2026",
+        "page": 75,
+        "label": "2026학년도 교육과정 안내 교육학과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "early_childhood",
+     "name": "유아교육과",
+     "template": "kindergarten",
+     "college": 1,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2026",
+        "page": 77,
+        "label": "2026학년도 교육과정 안내 유아교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "elementary",
+     "name": "초등교육과",
+     "template": "elementary",
+     "college": 1,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서, 주전공 이수자는 「초등교육론」·「아동발달의 교육적이해」·「초등교직및교과논술특강」을 포함하여 8학점 이상, 복수전공 이수자는 이 세 과목을 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2026",
+        "page": 54,
+        "label": "2026학년도 교육과정 안내 초등교육과 과목표"
+       }
+      },
+      {
+       "text": "교과교육 및 실기 영역 이수학점(37학점)에는 음악·미술·체육 실기심화 교과목 중 1개 교과목만 인정됨",
+       "cite": {
+        "doc": "curriculum2026",
+        "page": 80,
+        "label": "2026학년도 교육과정 안내 초등교육과 과목표"
+       }
+      },
+      {
+       "text": "초등특수교육 이수자는 초등교육과 전공 중 기본 영역(24학점), 초등교직및교과논술특강(2학점), 교과교육 및 실기 영역(별표★가 표시된 교과목 중 12학점 이상)을 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2026",
+        "page": 80,
+        "label": "2026학년도 교육과정 안내 초등교육과 과목표"
+       }
+      },
+      {
+       "text": "심화과정 21학점은 [별지]의 11개 트랙(초등교육학·국어·영어·도덕·사회·수학·과학·실과·음악·미술·체육 심화)마다 21학점으로 나뉘어 있다. 한 트랙을 고르는 것으로 보이지만 고르는 방법은 과정표에 적혀 있지 않다.",
+       "uncertain": true,
+       "uncertainWhy": "트랙을 어떻게 정하는지 학과 사무실에 확인해야 한다.",
+       "cite": {
+        "doc": "curriculum",
+        "label": "초등교육과 과목표·[별지] 심화 교육과정"
+       }
+      }
+     ]
+    },
+    {
+     "id": "special_kinder",
+     "name": "특수교육과(유아특수)",
+     "template": "specialKinder",
+     "college": 1,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 특수교육 교원자격증 취득을 위해 반드시 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2026",
+        "page": 87,
+        "label": "2026학년도 교육과정 안내 특수교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "special_elem",
+     "name": "특수교육과(초등특수)",
+     "template": "specialElem",
+     "college": 1,
+     "rules": [
+      {
+       "text": "초등특수교육 이수자는 초등교육과 전공 중 기본 영역(24학점), 초등교직및교과논술특강(2학점), 교과교육 및 실기 영역(별표★가 표시된 교과목 중 12학점 이상)을 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2026",
+        "page": 80,
+        "label": "2026학년도 교육과정 안내 특수교육과 과목표"
+       }
+      },
+      {
+       "text": "별표(★)가 표시된 교과목은 특수교육 교원자격증 취득을 위해 반드시 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2026",
+        "page": 87,
+        "label": "2026학년도 교육과정 안내 특수교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "special_secondary",
+     "name": "특수교육과(중등특수)",
+     "template": "specialSecondary",
+     "college": 1,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 특수교육 교원자격증 취득을 위해 반드시 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2026",
+        "page": 87,
+        "label": "2026학년도 교육과정 안내 특수교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "korean",
+     "name": "국어교육과",
+     "template": "secondary",
+     "college": 2,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2026",
+        "page": 92,
+        "label": "2026학년도 교육과정 안내 국어교육과 과목표"
+       }
+      },
+      {
+       "text": "교과내용 기본 (1)~(4) 분야 중 각 분야에서 1과목 이상 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2026",
+        "page": 92,
+        "label": "2026학년도 교육과정 안내 국어교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "english",
+     "name": "영어교육과",
+     "template": "secondary",
+     "college": 2,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2026",
+        "page": 95,
+        "label": "2026학년도 교육과정 안내 영어교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "german",
+     "name": "독어교육과",
+     "template": "secondary",
+     "college": 2,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2026",
+        "page": 97,
+        "label": "2026학년도 교육과정 안내 독어교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "french",
+     "name": "불어교육과",
+     "template": "secondary",
+     "college": 2,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2026",
+        "page": 99,
+        "label": "2026학년도 교육과정 안내 불어교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "chinese",
+     "name": "중국어교육과",
+     "template": "secondary",
+     "college": 2,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2026",
+        "page": 101,
+        "label": "2026학년도 교육과정 안내 중국어교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "social_integrated",
+     "name": "통합사회교육전공",
+     "template": "secondary",
+     "college": 2,
+     "rules": [
+      {
+       "text": "연계전공은 입학 학과가 아니라 복수전공으로만 이수한다.",
+       "cite": {
+        "doc": "curriculum2026",
+        "label": "2026학년도 교육과정 안내 목차 7. 전공과정"
+       }
+      },
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2026",
+        "page": 105,
+        "label": "2026학년도 교육과정 안내 통합사회교육전공 과목표"
+       }
+      }
+     ],
+     "selectable": false
+    },
+    {
+     "id": "ethics",
+     "name": "윤리교육과",
+     "template": "secondary",
+     "college": 2,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2026",
+        "page": 108,
+        "label": "2026학년도 교육과정 안내 윤리교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "social_studies",
+     "name": "일반사회교육과",
+     "template": "secondary",
+     "college": 2,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2026",
+        "page": 111,
+        "label": "2026학년도 교육과정 안내 일반사회교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "geography",
+     "name": "지리교육과",
+     "template": "secondary",
+     "college": 2,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2026",
+        "page": 113,
+        "label": "2026학년도 교육과정 안내 지리교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "history",
+     "name": "역사교육과",
+     "template": "secondary",
+     "college": 2,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2026",
+        "page": 116,
+        "label": "2026학년도 교육과정 안내 역사교육과 과목표"
+       }
+      },
+      {
+       "text": "교과내용 기본 (1)~(5) 분야 중 각 분야에서 1과목 이상 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2026",
+        "page": 116,
+        "label": "2026학년도 교육과정 안내 역사교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "math",
+     "name": "수학교육과",
+     "template": "secondary",
+     "college": 3,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2026",
+        "page": 118,
+        "label": "2026학년도 교육과정 안내 수학교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "science_integrated",
+     "name": "통합과학교육전공",
+     "template": "secondary",
+     "college": 3,
+     "rules": [
+      {
+       "text": "연계전공은 입학 학과가 아니라 복수전공으로만 이수한다.",
+       "cite": {
+        "doc": "curriculum2026",
+        "label": "2026학년도 교육과정 안내 목차 7. 전공과정"
+       }
+      },
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2026",
+        "page": 122,
+        "label": "2026학년도 교육과정 안내 통합과학교육전공 과목표"
+       }
+      },
+      {
+       "text": "통합과학교육전공 과목표의 이수학점 계는 47학점인데, [별표1] 중등 전공 기준은 57학점이다.",
+       "uncertain": true,
+       "uncertainWhy": "두 숫자 중 어느 쪽이 맞는지 원문으로 알 수 없다.",
+       "cite": {
+        "doc": "curriculum",
+        "label": "통합과학교육전공 과목표, [별표1] 중등학과"
+       }
+      }
+     ],
+     "selectable": false
+    },
+    {
+     "id": "physics",
+     "name": "물리교육과",
+     "template": "secondary",
+     "college": 3,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2026",
+        "page": 124,
+        "label": "2026학년도 교육과정 안내 물리교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "chemistry",
+     "name": "화학교육과",
+     "template": "secondary",
+     "college": 3,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2026",
+        "page": 127,
+        "label": "2026학년도 교육과정 안내 화학교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "biology",
+     "name": "생물교육과",
+     "template": "secondary",
+     "college": 3,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2026",
+        "page": 130,
+        "label": "2026학년도 교육과정 안내 생물교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "earth_science",
+     "name": "지구과학교육과",
+     "template": "secondary",
+     "college": 3,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2026",
+        "page": 133,
+        "label": "2026학년도 교육과정 안내 지구과학교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "home_economics",
+     "name": "가정교육과",
+     "template": "secondary",
+     "college": 3,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2026",
+        "page": 135,
+        "label": "2026학년도 교육과정 안내 가정교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "environment",
+     "name": "환경교육과",
+     "template": "secondary",
+     "college": 3,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2026",
+        "page": 138,
+        "label": "2026학년도 교육과정 안내 환경교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "technology",
+     "name": "기술교육과",
+     "template": "secondary",
+     "college": 3,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2026",
+        "page": 141,
+        "label": "2026학년도 교육과정 안내 기술교육과 과목표"
+       }
+      },
+      {
+       "text": "교과내용 기본 (1)~(5) 분야 중 각 분야에서 1과목 이상 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2026",
+        "page": 116,
+        "label": "2026학년도 교육과정 안내 기술교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "computer",
+     "name": "컴퓨터교육과",
+     "template": "secondary",
+     "college": 3,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2026",
+        "page": 143,
+        "label": "2026학년도 교육과정 안내 컴퓨터교육과 과목표"
+       }
+      },
+      {
+       "text": "교과내용 기본 (1)~(6) 분야 중 각 분야에서 1과목 이상 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2026",
+        "page": 143,
+        "label": "2026학년도 교육과정 안내 컴퓨터교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "music",
+     "name": "음악교육과",
+     "template": "secondary",
+     "college": 4,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2026",
+        "page": 146,
+        "label": "2026학년도 교육과정 안내 음악교육과 과목표"
+       }
+      },
+      {
+       "text": "연주 I~VI(6개 과목)은 학점은 없고 P/F제로 성적 반영함",
+       "cite": {
+        "doc": "curriculum2026",
+        "page": 146,
+        "label": "2026학년도 교육과정 안내 음악교육과 과목표"
+       }
+      },
+      {
+       "text": "교과내용 영역의 이론과 실기를 합하여 30학점을 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2026",
+        "page": 146,
+        "label": "2026학년도 교육과정 안내 음악교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "art",
+     "name": "미술교육과",
+     "template": "secondary",
+     "college": 4,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2026",
+        "page": 149,
+        "label": "2026학년도 교육과정 안내 미술교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "physical_education",
+     "name": "체육교육과",
+     "template": "secondary",
+     "college": 4,
+     "rules": [
+      {
+       "text": "별표(★)가 표시된 교과목은 교과교육영역으로서 모두 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2026",
+        "page": 152,
+        "label": "2026학년도 교육과정 안내 체육교육과 과목표"
+       }
+      }
+     ]
+    },
+    {
+     "id": "semiconductor",
+     "name": "반도체학과",
+     "template": "secondary",
+     "college": null,
+     "rules": [
+      {
+       "text": "공유대학 공동교육과정 — 선발된 학생만 부전공·복수전공으로 이수한다.",
+       "cite": {
+        "doc": "curriculum2026",
+        "label": "2026학년도 교육과정 안내 목차 7. 전공과정"
+       }
+      },
+      {
+       "text": "공유대학 공동교육과정 부전공 이수자는 해당 전공에서 정한 교과목 18학점 이상, 복수전공 이수자는 36학점 이상을 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2026",
+        "page": 154,
+        "label": "2026학년도 교육과정 안내 반도체학과 과목표"
+       }
+      }
+     ],
+     "selectable": false
+    },
+    {
+     "id": "bio_pharma",
+     "name": "바이오의약학과",
+     "template": "secondary",
+     "college": null,
+     "rules": [
+      {
+       "text": "공유대학 공동교육과정 — 선발된 학생만 부전공·복수전공으로 이수한다.",
+       "cite": {
+        "doc": "curriculum2026",
+        "label": "2026학년도 교육과정 안내 목차 7. 전공과정"
+       }
+      },
+      {
+       "text": "공유대학 공동교육과정 부전공 이수자는 해당 전공에서 정한 교과목 18학점 이상, 복수전공 이수자는 36학점 이상을 이수하여야 함",
+       "cite": {
+        "doc": "curriculum2026",
+        "page": 154,
+        "label": "2026학년도 교육과정 안내 바이오의약학과 과목표"
+       }
+      }
+     ],
+     "selectable": false
+    }
+   ],
+   "checks": {
+    "firstAid": 2,
+    "aptitude": 2,
+    "genderEquality": 4,
+    "serviceHours": 60,
+    "gpaTotal": 2.1,
+    "gpaTeaching": 2.5,
+    "gpaMajor": 2.1,
+    "majorScore": 75,
+    "teachingScore": 80
+   }
+  }
+ }
+}
