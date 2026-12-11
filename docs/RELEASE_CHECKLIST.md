@@ -1,0 +1,52 @@
+# 출시 체크리스트
+
+위에서부터 순서대로. 근거는 `CLAUDE.md`(확인 절차·강제 업데이트·iOS 빌드 번호 절).
+
+## 0. 날짜 고르기
+
+- [ ] **시험 기간과 개강 첫 2주에는 내지 않는다.** 문제가 생기면 가장 많은 사람이 가장 바쁠 때 막힌다.
+- [ ] 출시 뒤 최소 3일은 고칠 수 있는 날로 잡는다(노트북이 있는 날).
+
+## 1. 확인 절차 3종
+
+```bash
+flutter analyze lib test     # error·warning 0
+flutter test                 # 전부 통과
+flutter build apk --debug    # 실제로 빌드되는지
+```
+
+- [ ] 셋 다 통과(실패가 있으면 이유를 적고 넘긴다 — 예: 네트워크가 없어 google_fonts가 깨지는 지도 테스트)
+- [ ] 규칙을 고쳤으면 에뮬레이터 검사:
+  `firebase emulators:exec --only firestore --project demo-knue "node --test tool/rules_test/firestore.test.mjs"`
+
+## 2. 버전 이름·빌드 번호
+
+- [ ] `pubspec.yaml`의 버전 이름을 올린다. **App Store에서 승인된 버전 이름은 다시 못 쓴다**
+      ("train version is closed"·"must contain a higher version"으로 거부).
+- [ ] `+N`(Android 빌드 번호)을 하나 올린다. Play에 올라간 번호보다 커야 한다.
+- [ ] iOS 빌드 번호는 **Codemagic이 정한다**(빌드 횟수 + 200). pubspec의 `+N`은 iOS에선 무시된다.
+      같은 번호를 다시 올리면 409로 거부된다.
+- [ ] `docs/CHANGELOG.md`에 이번 버전 줄을 정리한다.
+
+## 3. iPad 릴리스 빌드 확인
+
+Apple은 iPhone 앱도 iPad에서 심사한다(2026-11 iPad 위젯 흰 화면 선례).
+
+- [ ] TestFlight 빌드를 iPad에서 켠다: 첫 화면·하단 탭 전부·가로 회전
+- [ ] 공유 시트(식단 공유·1주년 카드 공유)가 팝오버로 제자리에 뜬다
+- [ ] 홈 위젯(식단·버스·공지·곧 떠나는 차)이 흰 화면이 아니다
+- [ ] 위치 권한 문구(버스 가까운 정류장)·추적 권한(ATT) 창이 뜬다
+
+## 4. 제출
+
+- [ ] **양 스토어를 같은 주에** 제출한다(강제 업데이트·공지 시점을 맞추려고).
+- [ ] 스토어 "이번 버전 새 기능" 문구(한국어, 4줄 이내).
+- [ ] 개인정보·데이터 수집이 바뀌었으면 Play 데이터 보안·App Store 개인정보 라벨·개인정보처리방침을 먼저 고친다.
+- [ ] Play는 단계적 출시면 비율을 적어 둔다.
+
+## 5. 출시 뒤
+
+- [ ] 두 스토어에서 **실제로 새 버전을 받을 수 있는지** 휴대폰으로 확인한다(단계적 출시 100% 포함).
+- [ ] 그 뒤에만 Firestore `app_settings/app_version`의 그 플랫폼 번호(`androidBuild`·`iosBuild`)를 올린다.
+      심사 중·단계적 출시 중에 올리면 새 버전이 없는 사람이 업데이트 창에 갇힌다(`docs/RUNBOOK.md` §5).
+- [ ] 학교 서버 요청 방식·주기·User-Agent가 바뀌었으면 정보전산원에 알린다(CLAUDE.md "학교 서버 부담").

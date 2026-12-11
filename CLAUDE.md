@@ -4,6 +4,7 @@
 iOS는 Codemagic으로 빌드한다(로컬 iOS 빌드 없음).
 
 장애 대응(휴대폰만 있을 때)은 [docs/RUNBOOK.md](docs/RUNBOOK.md).
+출시 순서는 [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md).
 
 이 파일은 **어느 기기에서 열어도** 같이 읽히는 인수인계 노트다. 기기에 저장된
 메모리는 따라오지 않으므로, 저장소를 따라다녀야 할 것은 여기 적는다.
