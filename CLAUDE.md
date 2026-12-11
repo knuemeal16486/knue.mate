@@ -3,6 +3,8 @@
 한국교원대학교 학생용 Flutter 앱(`com.knue.knuemate`). Android는 Play 스토어,
 iOS는 Codemagic으로 빌드한다(로컬 iOS 빌드 없음).
 
+장애 대응(휴대폰만 있을 때)은 [docs/RUNBOOK.md](docs/RUNBOOK.md).
+
 이 파일은 **어느 기기에서 열어도** 같이 읽히는 인수인계 노트다. 기기에 저장된
 메모리는 따라오지 않으므로, 저장소를 따라다녀야 할 것은 여기 적는다.
 
