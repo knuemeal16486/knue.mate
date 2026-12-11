@@ -16,6 +16,9 @@ import 'sponsor_admin_screen.dart';
 import 'native_ad_card.dart';
 import 'widget_settings_screen.dart';
 
+/// 스토어 두 곳에 적은 처리방침 주소와 같아야 한다(public/privacy/index.html).
+const String kPrivacyPolicyUrl = 'https://knue-mate.web.app/privacy/';
+
 // =============================================================================
 // 4. 설정 페이지
 // =============================================================================
@@ -502,6 +505,17 @@ class _SettingsPageState extends State<SettingsPage> {
                         subtitle: "버그 제보 및 기능 제안",
                         iconColor: KnueTokens.inkAt(5, isDark),
                         onTap: () => _showFeedbackDialog(context),
+                      ),
+                      _buildGroupedRow(
+                        context: context,
+                        icon: Icons.privacy_tip_outlined,
+                        title: "개인정보처리방침",
+                        subtitle: "수집하는 정보와 이유",
+                        iconColor: KnueTokens.inkAt(2, isDark),
+                        onTap: () => launchUrl(
+                          Uri.parse(kPrivacyPolicyUrl),
+                          mode: LaunchMode.externalApplication,
+                        ),
                       ),
                       _buildGroupedRow(
                         context: context,
