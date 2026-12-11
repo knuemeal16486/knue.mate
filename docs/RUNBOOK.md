@@ -159,7 +159,7 @@ Could you share the exact device and steps? We will fix it promptly.
 
 | 항목 | 어디서 확인 | 만료일 | 갱신하면 할 일 |
 | --- | --- | --- | --- |
-| GitHub fine-grained 토큰(cron-job.org가 씀) | github.com 설정 → Fine-grained tokens | | cron-job.org 헤더 교체(§1) |
+| GitHub fine-grained 토큰(cron-job.org가 씀, 이름 `cron-job-collect-notices`) | github.com 설정 → Fine-grained tokens | 만료 없음(2026-12-11 확인, 지우면 끊김) | cron-job.org 헤더 교체(§1) |
 | Apple Developer Program | developer.apple.com → 멤버십 | | 자동 갱신 결제 확인 |
 | iOS 배포 인증서·프로비저닝 프로파일 | developer.apple.com → Certificates / Codemagic 코드 서명 | | Codemagic 서명 다시 받기 |
 | App Store Connect API 키(Codemagic 업로드) | App Store Connect → 사용자 및 액세스 → 키 | 만료 없음(지우면 끊김) | — |
