@@ -1,10 +1,8 @@
 import 'dart:async';
-import 'package:flutter/gestures.dart';
 import 'dart:convert';
 import 'building_data.dart';
 import 'package:flutter/cupertino.dart';
 import 'dart:ui' as ui;
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -14,7 +12,6 @@ import 'package:screenshot/screenshot.dart';
 import 'constants.dart';
 import 'admin_staff_data.dart';
 import 'admin_auth_service.dart';
-import 'map_facility_service.dart';
 import 'staff_contacts_screen.dart';
 import 'housing_screen.dart';
 import 'features/map/campus_facilities_data.dart';
@@ -208,12 +205,14 @@ class _CampusMapScreenState extends State<CampusMapScreen>
     kBuildingsRevision.removeListener(_onBuildingsUpdated);
     _tabController.dispose();
     _searchCtrl.dispose();
+    _housingFocus.dispose();
     super.dispose();
   }
 
   /// 장소 탭·검색에서 "지도에서 보기": 3D 지도 탭으로 넘어가 캠퍼스맵의
   /// 위도·경도 그대로 옮겨 간다(그 자리 건물을 고른다).
   void _animatedMove(LatLng target, double zoom) {
+    if (!mounted) return;
     _tabController.animateTo(0);
     _housingFocus.value = HousingFocusRequest.at(target.latitude, target.longitude, ++_focusSeq);
   }
@@ -563,7 +562,7 @@ class _CampusMapScreenState extends State<CampusMapScreen>
                         shrinkWrap: true,
                         physics: const NeverScrollableScrollPhysics(),
                         itemCount: results.length > 8 ? 8 : results.length,
-                        separatorBuilder: (_, __) => Divider(
+                        separatorBuilder: (_, _) => Divider(
                           height: 1,
                           color: isDark ? Colors.white12 : Colors.grey.shade200,
                         ),
@@ -937,7 +936,7 @@ class _CampusMapScreenState extends State<CampusMapScreen>
           child: ListView.separated(
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
             itemCount: visibleBuildings.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 8),
+            separatorBuilder: (_, _) => const SizedBox(height: 8),
             itemBuilder: (ctx, i) {
               final (idx, b) = visibleBuildings[i];
               return Dismissible(
@@ -2730,22 +2729,16 @@ class _ScreenshotShareDialogState extends State<_ScreenshotShareDialog> {
         mainAxisSize: MainAxisSize.min,
         children: [
           const SizedBox(height: 8),
-          if (_isGenerating)
-            const Center(
-              child: Padding(
-                padding: EdgeInsets.all(16.0),
-                child: CircularProgressIndicator(),
-              ),
-            )
-          else
-            ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: SizedBox(
-                width: 300,
-                height: 300,
-                child: Screenshot(
-                  controller: _screenshotController,
-                  child: Stack(
+          SizedBox(
+            width: 300,
+            height: 300,
+            child: Stack(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Screenshot(
+                    controller: _screenshotController,
+                    child: Stack(
                     children: [
                       FlutterMap(
                         options: MapOptions(
@@ -2835,7 +2828,21 @@ class _ScreenshotShareDialogState extends State<_ScreenshotShareDialog> {
                   ),
                 ),
               ),
-            ),
+              if (_isGenerating)
+                Positioned.fill(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.35),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Center(
+                      child: CircularProgressIndicator(color: Colors.white),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
         ],
       ),
       actions: [
@@ -2851,7 +2858,7 @@ class _ScreenshotShareDialogState extends State<_ScreenshotShareDialog> {
               ? null
               : () async {
                   setState(() => _isGenerating = true);
-                  await Future.delayed(const Duration(milliseconds: 300));
+                  await Future.delayed(const Duration(milliseconds: 200));
                   try {
                     final image = await _screenshotController.capture();
                     if (image != null) {
@@ -2869,9 +2876,15 @@ class _ScreenshotShareDialogState extends State<_ScreenshotShareDialog> {
                         ),
                       );
                       if (context.mounted) Navigator.pop(context);
+                    } else if (context.mounted) {
+                      setState(() => _isGenerating = false);
+                      showToast(context, '이미지를 생성하지 못했습니다.');
                     }
                   } catch (e) {
-                    if (context.mounted) setState(() => _isGenerating = false);
+                    if (context.mounted) {
+                      setState(() => _isGenerating = false);
+                      showToast(context, '공유 중 오류가 발생했습니다.');
+                    }
                   }
                 },
           child: const Text(
@@ -3070,7 +3083,7 @@ class _BuildingFloorSectionState extends State<_BuildingFloorSection> {
               controller: widget.ctrl,
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
               itemCount: sortedIndices.length + 1, // +1: 숨기기 버튼
-              separatorBuilder: (_, __) => const SizedBox(height: 6),
+              separatorBuilder: (_, _) => const SizedBox(height: 6),
               itemBuilder: (_, listIdx) {
                 // 마지막 아이템: 숨기기 버튼
                 if (listIdx == sortedIndices.length) {

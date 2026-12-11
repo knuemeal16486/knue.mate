@@ -1,12 +1,10 @@
 // 설정 탭(SettingsPage)과 그 화면에서만 쓰는 것들 — lib/meal_screen.dart에서 옮겼다(2026-11-25).
 import 'dart:async';
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'constants.dart';
 import 'firebase_sync_service.dart';
 import 'meal_widget.dart' show clearMealWidgetSourceOverride;
-import 'package:flutter/foundation.dart';
 import 'tab_edit_screen.dart';
 import 'notice_alert_settings_screen.dart';
 import 'interstitial_ad_service.dart';
@@ -256,35 +254,19 @@ class _SettingsPageState extends State<SettingsPage> {
       body: CustomScrollView(
         slivers: [
           SliverAppBar(
-            expandedHeight: 80,
             pinned: true,
+            centerTitle: false,
+            titleSpacing: 16,
+            elevation: 0,
+            scrolledUnderElevation: 0,
             backgroundColor: Colors.transparent,
-            flexibleSpace: Stack(
-              fit: StackFit.expand,
-              children: [
-                AppleAppBarFlexibleSpace(
-                  themeColor: currentColor,
-                  isDark: isDark,
-                ),
-                FlexibleSpaceBar(
-                  // FlexibleSpaceBar는 제목 정렬을 자기가 따로 정한다 —
-                  // SliverAppBar.centerTitle도, AppBarTheme.centerTitle도 안 보고
-                  // theme.platform만 본다. iOS면 무조건 가운데로 가기 때문에
-                  // 여기서 직접 꺼야 다른 탭처럼 왼쪽에 붙는다.
-                  centerTitle: false,
-                  title: Text(
-                    "설정",
-                    style: TextStyle(
-                      fontWeight: (!kIsWeb && Platform.isIOS)
-                          ? FontWeight.w800
-                          : FontWeight.bold,
-                      color: onBrand,
-                      shadows: KnueTokens.headerShadows(currentColor),
-                    ),
-                  ),
-                  titlePadding: const EdgeInsets.only(left: 20, bottom: 16),
-                ),
-              ],
+            title: Text(
+              "설정",
+              style: KnueTokens.appBarTitleStyle(currentColor),
+            ),
+            flexibleSpace: AppleAppBarFlexibleSpace(
+              themeColor: currentColor,
+              isDark: isDark,
             ),
           ),
           SliverList(
@@ -733,7 +715,7 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
                     disabledBackgroundColor: isDark
                         ? Colors.grey.shade800
                         : Colors.grey.shade300,
-                    foregroundColor: Colors.white,
+                    foregroundColor: KnueTokens.onAccent(primary),
                     disabledForegroundColor: Colors.grey.shade500,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
@@ -768,19 +750,17 @@ class DeveloperInfoPage extends StatelessWidget {
       backgroundColor: KnueTokens.bg(isDark),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
+        centerTitle: false,
+        titleSpacing: 16,
         flexibleSpace: AppleAppBarFlexibleSpace(
           themeColor: primary,
           isDark: isDark,
         ),
         title: Text(
           "개발자 정보",
-          style: TextStyle(
-            fontWeight: (!kIsWeb && Platform.isIOS) ? FontWeight.w800 : FontWeight.bold,
-            color: onBrand,
-            shadows: KnueTokens.headerShadows(primary),
-          ),
+          style: KnueTokens.appBarTitleStyle(primary),
         ),
-        iconTheme: IconThemeData(color: onBrand),
+        iconTheme: IconThemeData(color: onBrand, size: 22),
       ),
       body: SingleChildScrollView(
         child: Column(

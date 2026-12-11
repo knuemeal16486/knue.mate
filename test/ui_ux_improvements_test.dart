@@ -174,15 +174,26 @@ void main() {
       await tester.pump(const Duration(seconds: 15));
     });
 
-    test('parseRemoteHomeGreeting 및 11/28~29 특별 문구, 11/30 원복 동작', () {
+    test('parseRemoteHomeGreeting 원격 문구 및 만료일 파싱 동작', () {
       final day1 = DateTime(2026, 11, 28, 23, 0);
       final day2 = DateTime(2026, 11, 29, 12, 0);
       final day3 = DateTime(2026, 11, 30, 0, 1);
 
-      expect(pickGreeting(day1), '임용 1차 모두 고생하셨어요');
-      expect(pickGreeting(day2), '임용 1차 모두 고생하셨어요');
-      expect(pickGreeting(day3), isNot('임용 1차 모두 고생하셨어요'));
       expect(parseRemoteHomeGreeting({'text': '  환영합니다  '}, day1), '환영합니다');
+      expect(
+        parseRemoteHomeGreeting({
+          'text': '겨울방학 안내',
+          'date': '2026-11-28',
+        }, day1),
+        '겨울방학 안내',
+      );
+      expect(
+        parseRemoteHomeGreeting({
+          'text': '겨울방학 안내',
+          'date': '2026-11-28',
+        }, day2),
+        isNull,
+      );
       expect(
         parseRemoteHomeGreeting({
           'text': '임용 1차 모두 고생하셨어요',
@@ -261,6 +272,23 @@ void main() {
       await tester.tap(find.byTooltip('북마크 해제'));
       await tester.pumpAndSettle();
       expect(find.text('저장한 공지가 없어요'), findsOneWidget);
+    });
+  });
+
+  group('상단 AppBar 타이틀 일관성 토큰', () {
+    test('KnueTokens.appBarTitleStyle이 20px·w800·대비 전경색 규칙을 일관되게 적용한다', () {
+      final blueStyle = KnueTokens.appBarTitleStyle(const Color(0xFF2563EB));
+      expect(blueStyle.fontSize, 20);
+      expect(blueStyle.fontWeight, FontWeight.w800);
+      expect(blueStyle.letterSpacing, -0.4);
+      expect(blueStyle.color, Colors.white);
+      expect(blueStyle.shadows, isNotEmpty);
+
+      final yellowStyle = KnueTokens.appBarTitleStyle(const Color(0xFFFDD835));
+      expect(yellowStyle.fontSize, 20);
+      expect(yellowStyle.fontWeight, FontWeight.w800);
+      expect(yellowStyle.color, const Color(0xFF1C1C1E));
+      expect(yellowStyle.shadows, isEmpty);
     });
   });
 }

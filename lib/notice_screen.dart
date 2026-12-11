@@ -428,6 +428,7 @@ class _NoticeScreenState extends State<NoticeScreen>
                     : "$_selectedCategory에서 제목 검색",
                 onChanged: _onSearchChanged,
                 onClear: () {
+                  _searchDebounce?.cancel();
                   setState(() {
                     _searchQuery = "";
                     _recomputeDerived();
@@ -914,14 +915,22 @@ class _NoticeScreenState extends State<NoticeScreen>
                             },
                             child: Padding(
                               padding: const EdgeInsets.all(6),
-                              child: Icon(
-                                saved
-                                    ? Icons.bookmark_rounded
-                                    : Icons.bookmark_border_rounded,
-                                size: 19,
-                                color: saved
-                                    ? KnueTokens.warm(isDark)
-                                    : KnueTokens.caption(isDark),
+                              child: KnueSpringScale(
+                                scale: saved ? 1.16 : 1.0,
+                                motion: KnueMotion.bouncy,
+                                child: KnueFadeThroughSwitcher(
+                                  duration: const Duration(milliseconds: 180),
+                                  child: Icon(
+                                    saved
+                                        ? Icons.bookmark_rounded
+                                        : Icons.bookmark_border_rounded,
+                                    key: ValueKey(saved),
+                                    size: 19,
+                                    color: saved
+                                        ? KnueTokens.warm(isDark)
+                                        : KnueTokens.caption(isDark),
+                                  ),
+                                ),
                               ),
                             ),
                           ),
@@ -986,6 +995,7 @@ class _NoticeScreenState extends State<NoticeScreen>
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
+      showDragHandle: false,
       isScrollControlled: true,
       builder: (sheetContext) => KeywordSheet(color: color),
     );

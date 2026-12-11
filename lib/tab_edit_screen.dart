@@ -62,16 +62,14 @@ class _TabEditScreenState extends State<TabEditScreen> {
           themeColor: color,
           isDark: isDark,
         ),
-        iconTheme: IconThemeData(color: onBrand),
+        iconTheme: IconThemeData(color: onBrand, size: 22),
         elevation: 0,
         scrolledUnderElevation: 0,
+        centerTitle: false,
+        titleSpacing: 16,
         title: Text(
           "내비게이션 편집",
-          style: TextStyle(
-            color: onBrand,
-            fontWeight: FontWeight.w800,
-            shadows: KnueTokens.headerShadows(color),
-          ),
+          style: KnueTokens.appBarTitleStyle(color),
         ),
         actions: [
           TextButton(
@@ -185,9 +183,15 @@ class _TabEditScreenState extends State<TabEditScreen> {
                                 fontSize: 12.5,
                               ),
                             ),
-                      trailing: Icon(
-                        Icons.drag_handle_rounded,
-                        color: KnueTokens.caption(isDark),
+                      trailing: ReorderableDragStartListener(
+                        index: index,
+                        child: Padding(
+                          padding: const EdgeInsets.all(8),
+                          child: Icon(
+                            Icons.drag_handle_rounded,
+                            color: KnueTokens.caption(isDark),
+                          ),
+                        ),
                       ),
                     ),
                   ),

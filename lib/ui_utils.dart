@@ -1,9 +1,13 @@
 import 'dart:math' as math;
 import 'dart:ui';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'constants.dart';
+import 'features/motion/knue_motion.dart';
+
+export 'features/motion/knue_motion.dart';
 
 /// 앱 전역의 절제된 햅틱 피드백 헬퍼.
 class KnueHaptics {
@@ -35,38 +39,20 @@ class AnimatedScaleButton extends StatefulWidget {
   State<AnimatedScaleButton> createState() => _AnimatedScaleButtonState();
 }
 
-class _AnimatedScaleButtonState extends State<AnimatedScaleButton>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<double> _scaleAnimation;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(vsync: this, duration: widget.duration);
-    _scaleAnimation = Tween<double>(
-      begin: 1.0,
-      end: widget.scaleFactor,
-    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
+class _AnimatedScaleButtonState extends State<AnimatedScaleButton> {
+  bool _pressed = false;
 
   void _onTapDown(TapDownDetails details) {
-    _controller.forward();
+    setState(() => _pressed = true);
   }
 
   void _onTapUp(TapUpDetails details) {
-    _controller.reverse();
+    setState(() => _pressed = false);
     widget.onTap();
   }
 
   void _onTapCancel() {
-    _controller.reverse();
+    setState(() => _pressed = false);
   }
 
   @override
@@ -82,12 +68,9 @@ class _AnimatedScaleButtonState extends State<AnimatedScaleButton>
         onTapCancel: disableMotion ? null : _onTapCancel,
         child: disableMotion
             ? widget.child
-            : AnimatedBuilder(
-                animation: _scaleAnimation,
-                builder: (context, child) => Transform.scale(
-                  scale: _scaleAnimation.value,
-                  child: child,
-                ),
+            : KnueSpringScale(
+                scale: _pressed ? widget.scaleFactor : 1.0,
+                motion: KnueMotion.snappy,
                 child: widget.child,
               ),
       ),
@@ -329,6 +312,16 @@ class KnueTokens {
   /// 어두운 잉크 전경일 때는 그림자를 끄고, 흰 글씨일 때만 옅은 그림자를 깐다.
   static List<Shadow> headerShadows(Color seed) =>
       onAccent(seed) == Colors.white ? headerTextShadow : const [];
+
+  /// 식단·버스·설정 등 메인 탭 최상단 AppBar 타이틀의 단일 표준 스타일.
+  /// 모든 탭에서 폰트 크기(20), 굵기(w800), 자간(-0.4), 밝은 테마색 대비를 일치시킨다.
+  static TextStyle appBarTitleStyle(Color seed) => GoogleFonts.notoSansKr(
+    color: onAccent(seed),
+    fontSize: 20,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -0.4,
+    shadows: headerShadows(seed),
+  );
 
   /// 카드/배경 위에서 테마색을 **글씨·아이콘·링크**로 쓸 때의 대비 보정색.
   /// - 라이트 모드에서 노랑/라임/시안 같은 밝은 색은 명도를 낮춰 흰 카드 위에서 또렷하게.
@@ -583,7 +576,11 @@ class KnueWeatherAtmosphere {
     Color tintColor;
     double tintStrength;
 
-    if (weather.isRaining) {
+    if (weather.isThunderstorm) {
+      // 뇌우: 묵직한 딥 인디고 폭풍 틴트
+      tintColor = const Color(0xFF312E81);
+      tintStrength = isDark ? 0.22 : 0.16;
+    } else if (weather.isRaining) {
       // 비: 촉촉한 청록·아쿠아 틴트
       tintColor = const Color(0xFF06B6D4);
       tintStrength = isDark ? 0.12 : 0.08;
@@ -628,7 +625,9 @@ class KnueWeatherAtmosphere {
   /// 날씨에 따른 히어로 타일 테두리 컬러
   static Color tileBorderColor(KnueWeatherInfo? weather) {
     if (weather == null) return Colors.white.withValues(alpha: 0.22);
-    if (weather.isRaining) {
+    if (weather.isThunderstorm) {
+      return const Color(0xFFA5B4FC).withValues(alpha: 0.42); // 뇌우 인디고 스파크 테두리
+    } else if (weather.isRaining) {
       return const Color(0xFF67E8F9).withValues(alpha: 0.38); // 아쿠아 이슬 테두리
     } else if (weather.isSnowing) {
       return const Color(0xFFF8FAFC).withValues(alpha: 0.45); // 프로스트 테두리
@@ -652,7 +651,17 @@ class KnueWeatherAtmosphere {
         ],
       );
     }
-    if (weather.isRaining) {
+    if (weather.isThunderstorm) {
+      return LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          const Color(0xFFA5B4FC).withValues(alpha: 0.20),
+          Colors.white.withValues(alpha: 0.08),
+          const Color(0xFF312E81).withValues(alpha: 0.14),
+        ],
+      );
+    } else if (weather.isRaining) {
       return LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
@@ -702,18 +711,38 @@ class KnueWeatherAtmosphere {
   }
 }
 
-enum _WeatherParticleKind { rain, snow, wind }
+enum _WeatherParticleKind { thunderstorm, rain, snow, wind }
+
+/// 헤더 터치 시 날씨별 인터랙티브 파문/효과를 발생시키기 위한 이벤트 모델.
+class WeatherBurst {
+  final Offset position;
+  final DateTime createdAt;
+  final int seed;
+
+  const WeatherBurst({
+    required this.position,
+    required this.createdAt,
+    required this.seed,
+  });
+}
 
 /// 입자 하나의 초기 상태. 애니메이션은 [WeatherParticlesOverlay]가 컨트롤러
 /// 하나로 전부 몰아 돌리고(입자마다 AnimationController를 두면 무겁다),
 /// 각 입자는 [phase]로 서로 어긋난 시작점을 가진다.
+///
+/// [speed]는 20초 루프(`progress: 0..1`)에서 정확히 정수 바퀴를 돌도록
+/// 정수 값을 사용해 루프 경계에서 위치가 뚝 끊기지 않게 한다.
 class _WeatherParticle {
-  final double x; // 0..1, 가로 위치(비·눈) 또는 세로 위치(바람)
+  final double x; // 0..1, 가로 위치(비·눈·낙엽) 또는 세로 위치(바람)
   final double phase; // 0..1, 루프 안에서 어디서 시작하는지
-  final double speed; // 클수록 빨리 떨어짐/지나감
-  final double size; // 길이(비) 또는 반지름(눈) 또는 길이(바람), 논리 픽셀
+  final double speed; // 정수 바퀴/20초
+  final double size; // 길이(비·바람) 또는 반지름(눈) 또는 잎 길이(낙엽), 논리 픽셀
   final double opacity;
-  final double drift; // 눈이 좌우로 흔들리는 폭, 비/바람은 0
+  final double drift; // 눈/낙엽 좌우 흔들림 폭 또는 바람 굽이 진폭
+  final int layer; // 0: 원경/바람리본, 1: 근경/낙엽, 2: 합성 바람·돌풍 입자
+  final double rotation; // 초기 각도(라디안)
+  final double rotSpeed; // 1루프당 회전량(라디안, 2π의 정수배)
+  final int variant; // 색상·모양 변주 (0..3)
 
   const _WeatherParticle({
     required this.x,
@@ -722,50 +751,161 @@ class _WeatherParticle {
     required this.size,
     required this.opacity,
     this.drift = 0,
+    this.layer = 0,
+    this.rotation = 0,
+    this.rotSpeed = 0,
+    this.variant = 0,
   });
 
-  factory _WeatherParticle.random(math.Random rng, _WeatherParticleKind kind) {
+  factory _WeatherParticle.windGust(
+    math.Random rng, {
+    required bool strong,
+    int layer = 0,
+  }) {
+    final minSpd = strong ? 7 : 3;
+    final maxSpd = strong ? 12 : 5;
+    return _WeatherParticle(
+      x: 0.14 + rng.nextDouble() * 0.72,
+      phase: rng.nextDouble(),
+      speed: (minSpd + rng.nextInt(maxSpd - minSpd + 1)).toDouble(),
+      size: (strong ? 150 : 120) + rng.nextDouble() * (strong ? 110 : 80),
+      opacity: (strong ? 0.14 : 0.09) + rng.nextDouble() * 0.06,
+      drift: (strong ? 6 : 3.5) + rng.nextDouble() * (strong ? 6 : 3.5),
+      layer: layer,
+      variant: rng.nextInt(4),
+    );
+  }
+
+  factory _WeatherParticle.random(
+    math.Random rng,
+    _WeatherParticleKind kind, {
+    WeatherPrecipIntensity intensity = WeatherPrecipIntensity.light,
+    bool strongWind = false,
+    int layer = 0,
+  }) {
     switch (kind) {
-      case _WeatherParticleKind.rain:
+      case _WeatherParticleKind.thunderstorm:
+        final isNear = layer == 1;
+        final spd = (isNear ? 35 : 32) + rng.nextInt(isNear ? 10 : 8);
         return _WeatherParticle(
           x: rng.nextDouble(),
           phase: rng.nextDouble(),
-          speed: 0.8 + rng.nextDouble() * 0.6,
-          size: 10 + rng.nextDouble() * 8,
-          opacity: 0.12 + rng.nextDouble() * 0.16,
+          speed: spd.toDouble(),
+          size: (isNear ? 18 : 14) + rng.nextDouble() * 7,
+          opacity: (isNear ? 0.24 : 0.12) + rng.nextDouble() * 0.14,
+          layer: layer,
+          variant: rng.nextInt(4),
+        );
+      case _WeatherParticleKind.rain:
+        final isNear = layer == 1;
+        if (intensity == WeatherPrecipIntensity.drizzle) {
+          final spd = (isNear ? 16 : 14) + rng.nextInt(5);
+          return _WeatherParticle(
+            x: rng.nextDouble(),
+            phase: rng.nextDouble(),
+            speed: spd.toDouble(),
+            size: (isNear ? 7.5 : 6.0) + rng.nextDouble() * 3.5,
+            opacity: (isNear ? 0.14 : 0.10) + rng.nextDouble() * 0.08,
+            layer: layer,
+            variant: rng.nextInt(4),
+          );
+        }
+        if (intensity == WeatherPrecipIntensity.heavy) {
+          final spd = (isNear ? 34 : 30) + rng.nextInt(isNear ? 9 : 7);
+          return _WeatherParticle(
+            x: rng.nextDouble(),
+            phase: rng.nextDouble(),
+            speed: spd.toDouble(),
+            size: (isNear ? 18 : 15) + rng.nextDouble() * 6,
+            opacity: (isNear ? 0.24 : 0.12) + rng.nextDouble() * 0.13,
+            layer: layer,
+            variant: rng.nextInt(4),
+          );
+        }
+        final isMod = intensity == WeatherPrecipIntensity.moderate;
+        final minSpd = isMod ? (isNear ? 26 : 24) : (isNear ? 24 : 22);
+        final spd = minSpd + rng.nextInt(7);
+        return _WeatherParticle(
+          x: rng.nextDouble(),
+          phase: rng.nextDouble(),
+          speed: spd.toDouble(),
+          size: (isMod ? 13 : 11) + rng.nextDouble() * 6,
+          opacity: (isNear ? 0.21 : 0.11) + rng.nextDouble() * 0.12,
+          layer: layer,
+          variant: rng.nextInt(4),
         );
       case _WeatherParticleKind.snow:
+        final isNear = layer == 1;
+        final isHeavy = intensity == WeatherPrecipIntensity.heavy;
+        final minSpd = isHeavy ? (isNear ? 4 : 3) : (isNear ? 3 : 2);
+        final spd = minSpd + rng.nextInt(2);
+        final dir = rng.nextBool() ? 1 : -1;
         return _WeatherParticle(
           x: rng.nextDouble(),
           phase: rng.nextDouble(),
-          speed: 0.18 + rng.nextDouble() * 0.16,
-          size: 1.4 + rng.nextDouble() * 2.0,
-          opacity: 0.25 + rng.nextDouble() * 0.35,
-          drift: 6 + rng.nextDouble() * 10,
+          speed: spd.toDouble(),
+          size: (isHeavy ? (isNear ? 3.0 : 1.7) : (isNear ? 2.4 : 1.3)) +
+              rng.nextDouble() * 1.3,
+          opacity: (isNear ? 0.45 : 0.22) + rng.nextDouble() * 0.24,
+          drift: (isNear ? 10 : 6) + rng.nextDouble() * (isHeavy ? 12 : 9),
+          layer: layer,
+          rotation: rng.nextDouble() * math.pi * 2,
+          rotSpeed: dir * (2 + rng.nextInt(3)) * math.pi * 2,
+          variant: rng.nextInt(4),
         );
       case _WeatherParticleKind.wind:
+        if (layer == 0) {
+          return _WeatherParticle.windGust(rng, strong: strongWind, layer: 0);
+        }
+        if (layer == 2) {
+          // 바람에 실려 떠다니는 미세 공기 입자(Air motes)
+          final minSpd = strongWind ? 8 : 4;
+          final span = strongWind ? 6 : 3;
+          return _WeatherParticle(
+            x: rng.nextDouble(),
+            phase: rng.nextDouble(),
+            speed: (minSpd + rng.nextInt(span)).toDouble(),
+            size: 0.9 + rng.nextDouble() * 0.8,
+            opacity: 0.16 + rng.nextDouble() * 0.16,
+            layer: 2,
+            variant: rng.nextInt(4),
+          );
+        }
+        // 바람에 날려 떨어지는 낙엽 (살랑바람 vs 강풍 속도·회전 분기)
+        final spd = (strongWind ? 5 : 2) + rng.nextInt(strongWind ? 4 : 2);
+        final dir = rng.nextBool() ? 1 : -1;
         return _WeatherParticle(
-          x: rng.nextDouble(), // 바람은 세로 위치로 씀
+          x: rng.nextDouble(),
           phase: rng.nextDouble(),
-          speed: 0.5 + rng.nextDouble() * 0.4,
-          size: 40 + rng.nextDouble() * 50,
-          opacity: 0.08 + rng.nextDouble() * 0.08,
+          speed: spd.toDouble(),
+          size: (strongWind ? 7.5 : 6.8) + rng.nextDouble() * 3.8,
+          opacity: (strongWind ? 0.48 : 0.40) + rng.nextDouble() * 0.24,
+          drift: (strongWind ? 18 : 11) + rng.nextDouble() * 12,
+          layer: 1,
+          rotation: rng.nextDouble() * math.pi * 2,
+          rotSpeed: dir * ((strongWind ? 4 : 2) + rng.nextInt(3)) * math.pi * 2,
+          variant: rng.nextInt(4),
         );
     }
   }
 }
 
-/// 날씨에 맞춰 헤더 위에 은은하게 얹는 파티클(비/눈/바람) 애니메이션.
+/// 날씨에 맞춰 헤더 위에 은은하게 얹는 파티클(뇌우·번개/비/눈/바람·낙엽) 애니메이션.
 /// [KnueWeatherAtmosphere]가 이미 배경 색·그라디언트를 날씨에 맞게 조색하는데,
-/// 그 위에 살짝 움직이는 결을 더해 "은은하게 비/눈/바람이 부는" 느낌을 낸다.
+/// 그 위에 강수 강도·풍속·터치 파문까지 반영한 생동감 있는 연출을 얹는다.
 ///
 /// 입자 하나하나를 위젯으로 만들지 않고 CustomPainter 하나로 직접 그린다 —
-/// 개수가 적어도(20~30개) 위젯 트리 방식보다 훨씬 가볍다. 눈에 잘 안 띄는
-/// 헤더 배경 연출이라 실패해도 안전하게 아무것도 안 그리는 쪽을 택한다
-/// (날씨가 없거나 맑음/흐림이면 SizedBox.shrink).
+/// 위젯 트리 방식보다 훨씬 가볍다. 날씨가 없거나 맑음/흐림이면
+/// 애니메이션 컨트롤러를 멈추고 SizedBox.shrink를 반환한다.
 class WeatherParticlesOverlay extends StatefulWidget {
   final KnueWeatherInfo? weather;
-  const WeatherParticlesOverlay({super.key, required this.weather});
+  final ValueListenable<WeatherBurst?>? burstNotifier;
+
+  const WeatherParticlesOverlay({
+    super.key,
+    required this.weather,
+    this.burstNotifier,
+  });
 
   @override
   State<WeatherParticlesOverlay> createState() =>
@@ -777,6 +917,10 @@ class _WeatherParticlesOverlayState extends State<WeatherParticlesOverlay>
   late final AnimationController _controller;
   final _rng = math.Random();
   _WeatherParticleKind? _kind;
+  WeatherPrecipIntensity _intensity = WeatherPrecipIntensity.none;
+  bool _strongWind = false;
+  bool _hasComposableWind = false;
+  WeatherBurst? _activeBurst;
   List<_WeatherParticle> _particles = const [];
 
   @override
@@ -788,26 +932,55 @@ class _WeatherParticlesOverlayState extends State<WeatherParticlesOverlay>
       vsync: this,
       duration: const Duration(seconds: 20),
     );
+    widget.burstNotifier?.addListener(_onBurst);
+    _activeBurst = widget.burstNotifier?.value;
     _rebuild();
   }
 
   @override
   void didUpdateWidget(covariant WeatherParticlesOverlay oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final newKind = _kindFor(widget.weather);
-    if (newKind != _kind) _rebuild();
+    if (oldWidget.burstNotifier != widget.burstNotifier) {
+      oldWidget.burstNotifier?.removeListener(_onBurst);
+      widget.burstNotifier?.addListener(_onBurst);
+      _activeBurst = widget.burstNotifier?.value;
+    }
+    final w = widget.weather;
+    final newKind = _kindFor(w);
+    final newIntensity = w?.precipIntensity ?? WeatherPrecipIntensity.none;
+    final newStrongWind = w?.isStrongWind ?? false;
+    final newComposableWind = (w?.windSpeed ?? 0) >= 14.0;
+    if (newKind != _kind ||
+        newIntensity != _intensity ||
+        newStrongWind != _strongWind ||
+        newComposableWind != _hasComposableWind) {
+      _rebuild();
+    }
+  }
+
+  void _onBurst() {
+    if (!mounted) return;
+    setState(() {
+      _activeBurst = widget.burstNotifier?.value;
+    });
   }
 
   _WeatherParticleKind? _kindFor(KnueWeatherInfo? w) {
     if (w == null) return null;
+    if (w.isThunderstorm) return _WeatherParticleKind.thunderstorm;
     if (w.isSnowing) return _WeatherParticleKind.snow;
     if (w.isRaining) return _WeatherParticleKind.rain;
-    if (w.isColdOrWindy) return _WeatherParticleKind.wind;
+    if (w.isColdOrWindy || w.isBreezy) return _WeatherParticleKind.wind;
     return null; // 맑음/흐림/더위는 굳이 입자를 안 더한다 — 은은해야 하니까.
   }
 
   void _rebuild() {
-    final kind = _kindFor(widget.weather);
+    final w = widget.weather;
+    final kind = _kindFor(w);
+    final intensity = w?.precipIntensity ?? WeatherPrecipIntensity.none;
+    final strongWind = w?.isStrongWind ?? false;
+    final composableWind = (w?.windSpeed ?? 0) >= 14.0;
+
     // 입자가 있을 때만 돌린다. 예전엔 맑은 날(아무것도 안 그림)에도 계속 돌아서
     // 홈 탭을 보는 내내 매 화면 갱신마다 프레임을 요청했다(배터리·버벅임).
     if (kind == null) {
@@ -817,20 +990,123 @@ class _WeatherParticlesOverlayState extends State<WeatherParticlesOverlay>
     }
     setState(() {
       _kind = kind;
+      _intensity = intensity;
+      _strongWind = strongWind;
+      _hasComposableWind = composableWind;
       if (kind == null) {
         _particles = const [];
         return;
       }
-      final count = kind == _WeatherParticleKind.wind ? 5 : 24;
-      _particles = List.generate(
-        count,
-        (_) => _WeatherParticle.random(_rng, kind),
-      );
+      switch (kind) {
+        case _WeatherParticleKind.rain:
+          final (farCount, nearCount) = switch (intensity) {
+            WeatherPrecipIntensity.drizzle => (16, 18),
+            WeatherPrecipIntensity.moderate => (16, 26),
+            WeatherPrecipIntensity.heavy => (18, 32),
+            _ => (14, 20),
+          };
+          _particles = [
+            for (var i = 0; i < farCount; i++)
+              _WeatherParticle.random(
+                _rng,
+                kind,
+                intensity: intensity,
+                layer: 0,
+              ),
+            for (var i = 0; i < nearCount; i++)
+              _WeatherParticle.random(
+                _rng,
+                kind,
+                intensity: intensity,
+                layer: 1,
+              ),
+            if (composableWind)
+              for (var i = 0; i < 3; i++)
+                _WeatherParticle.windGust(_rng, strong: strongWind, layer: 2),
+          ];
+          break;
+        case _WeatherParticleKind.thunderstorm:
+          _particles = [
+            for (var i = 0; i < 18; i++)
+              _WeatherParticle.random(
+                _rng,
+                kind,
+                intensity: WeatherPrecipIntensity.heavy,
+                layer: 0,
+              ),
+            for (var i = 0; i < 36; i++)
+              _WeatherParticle.random(
+                _rng,
+                kind,
+                intensity: WeatherPrecipIntensity.heavy,
+                layer: 1,
+              ),
+            if (composableWind)
+              for (var i = 0; i < 3; i++)
+                _WeatherParticle.windGust(_rng, strong: strongWind, layer: 2),
+          ];
+          break;
+        case _WeatherParticleKind.snow:
+          final (farCount, nearCount) = switch (intensity) {
+            WeatherPrecipIntensity.heavy => (26, 20),
+            WeatherPrecipIntensity.moderate => (20, 12),
+            _ => (14, 8),
+          };
+          _particles = [
+            for (var i = 0; i < farCount; i++)
+              _WeatherParticle.random(
+                _rng,
+                kind,
+                intensity: intensity,
+                layer: 0,
+              ),
+            for (var i = 0; i < nearCount; i++)
+              _WeatherParticle.random(
+                _rng,
+                kind,
+                intensity: intensity,
+                layer: 1,
+              ),
+            if (composableWind)
+              for (var i = 0; i < 3; i++)
+                _WeatherParticle.windGust(_rng, strong: strongWind, layer: 2),
+          ];
+          break;
+        case _WeatherParticleKind.wind:
+          final (gustCount, leafCount, moteCount) = strongWind
+              ? (5, 14, 14)
+              : (3, 6, 6);
+          _particles = [
+            for (var i = 0; i < gustCount; i++)
+              _WeatherParticle.random(
+                _rng,
+                kind,
+                strongWind: strongWind,
+                layer: 0,
+              ),
+            for (var i = 0; i < leafCount; i++)
+              _WeatherParticle.random(
+                _rng,
+                kind,
+                strongWind: strongWind,
+                layer: 1,
+              ),
+            for (var i = 0; i < moteCount; i++)
+              _WeatherParticle.random(
+                _rng,
+                kind,
+                strongWind: strongWind,
+                layer: 2,
+              ),
+          ];
+          break;
+      }
     });
   }
 
   @override
   void dispose() {
+    widget.burstNotifier?.removeListener(_onBurst);
     _controller.dispose();
     super.dispose();
   }
@@ -842,6 +1118,7 @@ class _WeatherParticlesOverlayState extends State<WeatherParticlesOverlay>
     if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
       return const SizedBox.shrink();
     }
+    final w = widget.weather;
     // 헤더 콘텐츠(텍스트·버튼)의 탭을 가로채면 안 되고, 자주 다시 그리는
     // 레이어라 RepaintBoundary로 나머지 트리와 리페인트를 분리한다.
     return IgnorePointer(
@@ -853,6 +1130,10 @@ class _WeatherParticlesOverlayState extends State<WeatherParticlesOverlay>
               particles: _particles,
               progress: _controller.value,
               kind: kind,
+              intensity: _intensity,
+              windSpeed: w?.windSpeed ?? 0,
+              windFactor: w?.windFactor ?? 0,
+              burst: _activeBurst,
             ),
             size: Size.infinite,
           ),
@@ -866,16 +1147,41 @@ class _WeatherParticlePainter extends CustomPainter {
   final List<_WeatherParticle> particles;
   final double progress;
   final _WeatherParticleKind kind;
+  final WeatherPrecipIntensity intensity;
+  final double windSpeed;
+  final double windFactor;
+  final WeatherBurst? burst;
+
+  static const List<Color> _autumnLeafColors = [
+    Color(0xFFF27D63), // 단풍 코랄 레드
+    Color(0xFFF7B955), // 은행 앰버 골드
+    Color(0xFFE58A54), // 테라코타 오렌지
+    Color(0xFFFCE07E), // 밝은 옐로우 리프
+  ];
+
+  static const List<(double start, double xNorm, int seed)> _lightningWindows = [
+    (0.14, 0.22, 0),
+    (0.51, 0.76, 1),
+    (0.82, 0.54, 2),
+  ];
 
   _WeatherParticlePainter({
     required this.particles,
     required this.progress,
     required this.kind,
+    this.intensity = WeatherPrecipIntensity.light,
+    this.windSpeed = 0,
+    this.windFactor = 0,
+    this.burst,
   });
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
     switch (kind) {
+      case _WeatherParticleKind.thunderstorm:
+        _paintThunderstorm(canvas, size);
+        break;
       case _WeatherParticleKind.rain:
         _paintRain(canvas, size);
         break;
@@ -886,56 +1192,592 @@ class _WeatherParticlePainter extends CustomPainter {
         _paintWind(canvas, size);
         break;
     }
+    if (burst != null) {
+      _paintBurst(canvas, size, burst!);
+    }
   }
 
-  void _paintRain(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..strokeWidth = 1.2
+  void _paintWindRibbons(
+    Canvas canvas,
+    Size size, {
+    required int layerFilter,
+    double alphaScale = 1.0,
+  }) {
+    final bandPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10);
+    final slipPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0
       ..strokeCap = StrokeCap.round;
-    const slant = 0.18; // 살짝 비스듬히 떨어지는 빗줄기
+
     for (final p in particles) {
+      if (p.layer != layerFilter) continue;
+      final t = (progress * p.speed + p.phase) % 1.0;
+      final fade = math.sin(t * math.pi).clamp(0.0, 1.0);
+      if (fade <= 0.01) continue;
+
+      final travel = size.width + p.size * 2;
+      final headX = t * travel - p.size;
+      final tailX = headX - p.size;
+      if ((headX - tailX).abs() < 1.0) continue;
+
+      final baseY = p.x * size.height;
+      final camber = p.drift * math.sin(progress * math.pi * 4 + p.phase * 6);
+      final midX = (tailX + headX) * 0.5;
+      final path = Path()
+        ..moveTo(tailX, baseY)
+        ..quadraticBezierTo(midX, baseY + camber, headX, baseY);
+
+      final rect = Rect.fromLTRB(
+        tailX,
+        baseY - 24,
+        headX,
+        baseY + 24,
+      );
+      final baseAlpha = p.opacity * fade * alphaScale;
+
+      // 1. 넓고 부드러운 공기 흐름 띠 (Soft Air Band)
+      bandPaint
+        ..strokeWidth = 16.0 + (p.variant % 3) * 7.0
+        ..shader = LinearGradient(
+          colors: [
+            Colors.transparent,
+            Colors.white.withValues(alpha: baseAlpha * 0.36),
+            Colors.transparent,
+          ],
+          stops: const [0.0, 0.55, 1.0],
+        ).createShader(rect);
+      canvas.drawPath(path, bandPaint);
+
+      // 2. 양 끝이 투명하게 사라지는 얇은 기류선 (Feathered Slipstream)
+      slipPaint.shader = LinearGradient(
+        colors: [
+          Colors.transparent,
+          Colors.white.withValues(alpha: baseAlpha * 0.72),
+          Colors.transparent,
+        ],
+        stops: const [0.0, 0.62, 1.0],
+      ).createShader(rect);
+      canvas.drawPath(path, slipPaint);
+    }
+  }
+
+  void _paintRain(Canvas canvas, Size size, {bool heavy = false}) {
+    final isDrizzle = !heavy && intensity == WeatherPrecipIntensity.drizzle;
+    final baseSlant = heavy
+        ? 0.22
+        : isDrizzle
+        ? 0.08
+        : 0.14;
+    final slant = baseSlant + windFactor * 0.36;
+    final tailPaint = Paint()..strokeCap = StrokeCap.round;
+    final headPaint = Paint()..strokeCap = StrokeCap.round;
+    final splashPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.85;
+    final mistDotPaint = Paint()..style = PaintingStyle.fill;
+
+    for (final p in particles) {
+      if (p.layer == 2) continue;
+      final isNear = p.layer == 1;
       final t = (progress * p.speed + p.phase) % 1.0;
       final travel = size.height + p.size * 2;
       final headY = t * travel - p.size;
-      final headX = p.x * size.width + headY * slant;
-      paint.color = Colors.white.withValues(alpha: p.opacity);
-      canvas.drawLine(
-        Offset(headX, headY),
-        Offset(headX - p.size * slant, headY - p.size),
-        paint,
+      final spanX = size.width + 48;
+      final rawX = p.x * size.width + headY * slant;
+      final headX = ((rawX + 24) % spanX + spanX) % spanX - 24;
+
+      final tailLen = p.size * 0.55;
+      final midX = headX - tailLen * slant;
+      final midY = headY - tailLen;
+      final topX = headX - p.size * slant;
+      final topY = headY - p.size;
+
+      tailPaint
+        ..strokeWidth = isDrizzle
+            ? 0.65
+            : isNear
+            ? 1.15
+            : 0.75
+        ..color = Colors.white.withValues(alpha: p.opacity * 0.45);
+      canvas.drawLine(Offset(topX, topY), Offset(midX, midY), tailPaint);
+
+      headPaint
+        ..strokeWidth = isDrizzle
+            ? (isNear ? 0.95 : 0.7)
+            : isNear
+            ? 1.4
+            : 0.95
+        ..color = Colors.white.withValues(alpha: p.opacity);
+      canvas.drawLine(Offset(midX, midY), Offset(headX, headY), headPaint);
+
+      // 근경 빗방울이 하단에 닿을 때 물방울 파문 (강우일수록 선명, 보슬비는 생략)
+      if (!isDrizzle && isNear && t > 0.91 && size.height > 20) {
+        final s = ((t - 0.91) / 0.09).clamp(0.0, 1.0);
+        final alpha = (1.0 - s) * p.opacity * (heavy ? 1.0 : 0.82);
+        if (alpha > 0.01) {
+          splashPaint.color = Colors.white.withValues(alpha: alpha);
+          canvas.drawOval(
+            Rect.fromCenter(
+              center: Offset(headX, size.height - 3),
+              width: 3.0 + s * (heavy ? 10.0 : 7.5),
+              height: 1.2 + s * (heavy ? 2.4 : 1.8),
+            ),
+            splashPaint,
+          );
+          if (heavy || intensity == WeatherPrecipIntensity.heavy) {
+            mistDotPaint.color = Colors.white.withValues(alpha: alpha * 0.75);
+            final bounceY = size.height - 4 - math.sin(s * math.pi) * 6.5;
+            canvas.drawCircle(
+              Offset(headX - 3 - s * 4, bounceY),
+              0.9,
+              mistDotPaint,
+            );
+            canvas.drawCircle(
+              Offset(headX + 3 + s * 4, bounceY + 0.5),
+              0.85,
+              mistDotPaint,
+            );
+          }
+        }
+      }
+    }
+
+    if (windSpeed >= 14.0) {
+      _paintWindRibbons(canvas, size, layerFilter: 2, alphaScale: 0.85);
+    }
+  }
+
+  void _paintThunderstorm(Canvas canvas, Size size) {
+    _paintRain(canvas, size, heavy: true);
+
+    const window = 0.048; // ~0.96초
+    for (final (start, xNorm, seed) in _lightningWindows) {
+      final delta = (progress - start + 1.0) % 1.0;
+      if (delta > window) continue;
+      final local = delta / window; // 0..1
+
+      // 이중 깜빡임(Double-flicker) 강도 곡선
+      final double intensity;
+      if (local < 0.18) {
+        intensity = (local / 0.08).clamp(0.0, 1.0);
+      } else if (local < 0.25) {
+        intensity = 1.0 - ((local - 0.18) / 0.07) * 0.80;
+      } else if (local < 0.35) {
+        intensity = 0.20 + ((local - 0.25) / 0.07).clamp(0.0, 1.0) * 0.65;
+      } else {
+        intensity = (0.85 * (1.0 - (local - 0.35) / 0.65)).clamp(0.0, 1.0);
+      }
+      if (intensity <= 0.01) continue;
+
+      _drawLightningBolt(
+        canvas,
+        size,
+        xNorm * size.width,
+        seed,
+        intensity,
+        heightRatio: 0.68 + (seed % 3) * 0.06,
       );
     }
   }
 
+  void _drawLightningBolt(
+    Canvas canvas,
+    Size size,
+    double anchorX,
+    int seed,
+    double intensity, {
+    double startY = 0.0,
+    double heightRatio = 0.72,
+  }) {
+    final flashCenter = Offset(anchorX, startY + size.height * 0.15);
+    final flashRadius = math.max(size.width, size.height) * 0.72;
+    final flashRect = Rect.fromCircle(
+      center: flashCenter,
+      radius: flashRadius,
+    );
+    final flashPaint = Paint()
+      ..shader = RadialGradient(
+        colors: [
+          Colors.white.withValues(alpha: intensity * 0.22),
+          const Color(0xFFC7D2FE).withValues(alpha: intensity * 0.09),
+          Colors.transparent,
+        ],
+        stops: const [0.0, 0.45, 1.0],
+      ).createShader(flashRect);
+    canvas.drawRect(Offset.zero & size, flashPaint);
+
+    final mainPath = Path()..moveTo(anchorX, startY);
+    final forkPath = Path();
+    final totalH = size.height * heightRatio;
+    const segs = 7;
+    var curX = anchorX;
+    var curY = startY;
+    for (var i = 1; i <= segs; i++) {
+      final frac = i / segs;
+      final jitter =
+          math.sin((i * 2.3 + seed * 1.7) * 2.1) * (size.width * 0.045);
+      curX = anchorX + jitter;
+      curY = startY + totalH * frac;
+      mainPath.lineTo(curX, curY);
+
+      if (i == 2 || i == 4) {
+        final dir = (i == 2 ? -1.0 : 1.0) * (seed.isEven ? 1.0 : -1.0);
+        var fx = curX;
+        var fy = curY;
+        forkPath.moveTo(fx, fy);
+        for (var b = 1; b <= 3; b++) {
+          fx += dir * (10.0 + b * 4.5);
+          fy += totalH * 0.085;
+          forkPath.lineTo(fx, fy);
+        }
+      }
+    }
+
+    final glowPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4.5
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..color = const Color(0xFF93C5FD).withValues(alpha: intensity * 0.26)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4);
+    canvas.drawPath(mainPath, glowPaint);
+
+    final corePaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.45
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..color = const Color(0xFFF0F7FF).withValues(alpha: intensity * 0.85);
+    canvas.drawPath(mainPath, corePaint);
+
+    final forkGlow = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.6
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..color = const Color(0xFF93C5FD).withValues(alpha: intensity * 0.16)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3);
+    canvas.drawPath(forkPath, forkGlow);
+
+    final forkCore = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.9
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..color = const Color(0xFFF0F7FF).withValues(alpha: intensity * 0.65);
+    canvas.drawPath(forkPath, forkCore);
+  }
+
   void _paintSnow(Canvas canvas, Size size) {
-    final paint = Paint()..style = PaintingStyle.fill;
+    final fillPaint = Paint()..style = PaintingStyle.fill;
+    final haloPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.8;
+    final crystalPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+
+    final windDrift = windFactor * 36.0;
+
     for (final p in particles) {
+      if (p.layer == 2) continue;
       final t = (progress * p.speed + p.phase) % 1.0;
       final y = t * (size.height + p.size * 2) - p.size;
-      final x =
-          p.x * size.width + math.sin(t * 2 * math.pi + p.phase * 10) * p.drift;
-      paint.color = Colors.white.withValues(alpha: p.opacity);
-      canvas.drawCircle(Offset(x, y), p.size, paint);
+      final rawX =
+          p.x * size.width +
+          t * windDrift +
+          math.sin(t * 2 * math.pi + p.phase * 10) * p.drift;
+      final spanX = size.width + 24;
+      final x = (rawX % spanX + spanX) % spanX - 12;
+
+      if (p.layer == 0) {
+        fillPaint.color = Colors.white.withValues(alpha: p.opacity);
+        canvas.drawCircle(Offset(x, y), p.size, fillPaint);
+        if (p.size > 2.4) {
+          haloPaint.color = Colors.white.withValues(alpha: p.opacity * 0.35);
+          canvas.drawCircle(Offset(x, y), p.size + 1.1, haloPaint);
+        }
+      } else {
+        _drawSnowCrystal(
+          canvas,
+          Offset(x, y),
+          p.size * 1.45,
+          p.rotation + progress * p.rotSpeed,
+          p.opacity,
+          crystalPaint,
+        );
+      }
+    }
+
+    if (windSpeed >= 14.0) {
+      _paintWindRibbons(canvas, size, layerFilter: 2, alphaScale: 0.72);
     }
   }
 
+  void _drawSnowCrystal(
+    Canvas canvas,
+    Offset center,
+    double radius,
+    double angle,
+    double opacity,
+    Paint crystalPaint,
+  ) {
+    crystalPaint
+      ..strokeWidth = 0.95
+      ..color = Colors.white.withValues(alpha: opacity);
+
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    canvas.rotate(angle);
+    for (var i = 0; i < 3; i++) {
+      final a = i * math.pi / 3;
+      final dx = math.cos(a) * radius;
+      final dy = math.sin(a) * radius;
+      canvas.drawLine(Offset(-dx, -dy), Offset(dx, dy), crystalPaint);
+
+      final bx = math.cos(a) * (radius * 0.58);
+      final by = math.sin(a) * (radius * 0.58);
+      final bLen = radius * 0.32;
+      for (final sgn in const [-1.0, 1.0]) {
+        final a1 = a + 0.55;
+        final a2 = a - 0.55;
+        canvas.drawLine(
+          Offset(bx * sgn, by * sgn),
+          Offset(
+            bx * sgn + math.cos(a1) * bLen * sgn,
+            by * sgn + math.sin(a1) * bLen * sgn,
+          ),
+          crystalPaint,
+        );
+        canvas.drawLine(
+          Offset(bx * sgn, by * sgn),
+          Offset(
+            bx * sgn + math.cos(a2) * bLen * sgn,
+            by * sgn + math.sin(a2) * bLen * sgn,
+          ),
+          crystalPaint,
+        );
+      }
+    }
+    canvas.restore();
+  }
+
   void _paintWind(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..strokeWidth = 1.4
+    final leafFill = Paint()..style = PaintingStyle.fill;
+    final veinPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.7
       ..strokeCap = StrokeCap.round;
+    final motePaint = Paint()..style = PaintingStyle.fill;
+
+    // 1. 부드러운 공기 기류 띠 (layer == 0)
+    _paintWindRibbons(canvas, size, layerFilter: 0);
+
+    // 2. 바람을 타고 흐르는 미세 공기 입자 (layer == 2)
     for (final p in particles) {
+      if (p.layer != 2) continue;
       final t = (progress * p.speed + p.phase) % 1.0;
-      final travel = size.width + p.size * 2;
-      final headX = t * travel - p.size;
-      final y = p.x * size.height; // x를 세로 위치로 재사용
-      paint.color = Colors.white.withValues(alpha: p.opacity);
-      canvas.drawLine(Offset(headX - p.size, y), Offset(headX, y), paint);
+      final travel = size.width + 24;
+      final x = t * travel - 12;
+      final y =
+          p.x * size.height +
+          math.sin(t * math.pi * 2 + p.phase * 8) * 5.0;
+      final fade = math.sin(t * math.pi).clamp(0.0, 1.0);
+      if (fade <= 0.01) continue;
+      motePaint.color = Colors.white.withValues(alpha: p.opacity * fade);
+      canvas.drawCircle(Offset(x, y), p.size, motePaint);
+    }
+
+    // 3. 바람에 날리며 떨어지는 가을 낙엽 (layer == 1)
+    for (final p in particles) {
+      if (p.layer != 1) continue;
+      final t = (progress * p.speed + p.phase) % 1.0;
+      final sweepX = size.width * (0.35 + windFactor * 0.45);
+      final rawX =
+          p.x * size.width +
+          t * sweepX +
+          math.sin(t * 2 * math.pi * 1.5 + p.phase * 10) * p.drift;
+      final spanX = size.width + 40;
+      final x = ((rawX + 20) % spanX + spanX) % spanX - 20;
+      final y = t * (size.height + 32) - 16 + math.cos(t * math.pi * 4) * 3.0;
+
+      final edgeFade = (math.sin(t * math.pi) * 1.6).clamp(0.0, 1.0);
+      final alpha = p.opacity * edgeFade;
+      if (alpha <= 0.01) continue;
+
+      final leafColor = _autumnLeafColors[p.variant % _autumnLeafColors.length];
+      final tumble =
+          0.38 +
+          0.62 * math.cos(progress * 2 * math.pi * 3 + p.phase * 12).abs();
+      _drawLeaf(
+        canvas,
+        Offset(x, y),
+        p.size,
+        p.rotation + progress * p.rotSpeed,
+        tumble,
+        leafColor.withValues(alpha: alpha),
+        alpha,
+        leafFill,
+        veinPaint,
+      );
+    }
+  }
+
+  void _drawLeaf(
+    Canvas canvas,
+    Offset center,
+    double size,
+    double angle,
+    double tumbleScaleX,
+    Color fillColor,
+    double alpha,
+    Paint leafFill,
+    Paint veinPaint,
+  ) {
+    final halfLen = size * 0.5;
+    final halfWid = size * 0.28;
+    final leafPath = Path()
+      ..moveTo(-halfLen, 0)
+      ..quadraticBezierTo(0, -halfWid * 1.35, halfLen, 0)
+      ..quadraticBezierTo(0, halfWid * 1.35, -halfLen, 0)
+      ..close();
+
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    canvas.rotate(angle);
+    canvas.scale(tumbleScaleX, 1.0);
+    leafFill.color = fillColor;
+    canvas.drawPath(leafPath, leafFill);
+    veinPaint.color = Colors.white.withValues(alpha: alpha * 0.55);
+    canvas.drawLine(
+      Offset(-halfLen * 0.72, 0),
+      Offset(halfLen * 0.72, 0),
+      veinPaint,
+    );
+    canvas.restore();
+  }
+
+  void _paintBurst(Canvas canvas, Size size, WeatherBurst b) {
+    final ageMs = DateTime.now().difference(b.createdAt).inMilliseconds;
+    final age = ageMs / 850.0;
+    if (age < 0.0 || age > 1.0) return;
+
+    final fade = (1.0 - age).clamp(0.0, 1.0);
+    final pos = Offset(
+      b.position.dx.clamp(0.0, size.width),
+      b.position.dy.clamp(0.0, size.height),
+    );
+
+    switch (kind) {
+      case _WeatherParticleKind.rain:
+        final ripple = Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.15;
+        for (var i = 0; i < 2; i++) {
+          final t = (age - i * 0.16).clamp(0.0, 1.0);
+          if (t <= 0) continue;
+          final a = (1.0 - t) * 0.42;
+          ripple.color = Colors.white.withValues(alpha: a);
+          canvas.drawOval(
+            Rect.fromCenter(
+              center: pos,
+              width: 8 + t * 44,
+              height: 4 + t * 18,
+            ),
+            ripple,
+          );
+        }
+        final drop = Paint()..style = PaintingStyle.fill;
+        for (var i = 0; i < 4; i++) {
+          final dir = (i - 1.5) * 0.55;
+          final dx = dir * age * 28;
+          final dy = -math.sin(age * math.pi) * 16 + age * 8;
+          drop.color = Colors.white.withValues(alpha: fade * 0.55);
+          canvas.drawCircle(pos + Offset(dx, dy), 1.35, drop);
+        }
+        break;
+      case _WeatherParticleKind.thunderstorm:
+        final boltIntensity = fade * (age < 0.35 ? 1.0 : 0.7);
+        _drawLightningBolt(
+          canvas,
+          size,
+          pos.dx,
+          b.seed,
+          boltIntensity,
+          startY: math.max(0.0, pos.dy - 36),
+          heightRatio: 0.42,
+        );
+        break;
+      case _WeatherParticleKind.snow:
+        final crystalPaint = Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.round;
+        for (var i = 0; i < 6; i++) {
+          final a = (i / 6) * math.pi * 2 + b.seed * 0.5;
+          final dist = 6 + age * (24 + (i % 2) * 10);
+          final p = pos + Offset(math.cos(a) * dist, math.sin(a) * dist + age * 8);
+          _drawSnowCrystal(
+            canvas,
+            p,
+            3.2 * (1.0 - age * 0.35),
+            a + age * 3.0,
+            fade * 0.72,
+            crystalPaint,
+          );
+        }
+        break;
+      case _WeatherParticleKind.wind:
+        final airPuff = Paint()
+          ..style = PaintingStyle.fill
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8)
+          ..color = Colors.white.withValues(alpha: fade * 0.18);
+        canvas.drawOval(
+          Rect.fromCenter(
+            center: pos + Offset(age * (28 + windFactor * 26), -age * 4),
+            width: 28 + age * 52,
+            height: 12 + age * 14,
+          ),
+          airPuff,
+        );
+
+        final leafFill = Paint()..style = PaintingStyle.fill;
+        final veinPaint = Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.7
+          ..strokeCap = StrokeCap.round;
+        for (var i = 0; i < 3; i++) {
+          final offset = Offset(
+            age * (26 + i * 14 + windFactor * 24),
+            (i - 1) * 10 + math.sin(age * math.pi * 2 + i) * 7,
+          );
+          final color =
+              _autumnLeafColors[(b.seed + i) % _autumnLeafColors.length];
+          _drawLeaf(
+            canvas,
+            pos + offset,
+            7.5 + (i % 2) * 1.8,
+            age * (4.0 + i),
+            0.5 + 0.5 * math.cos(age * 6 + i).abs(),
+            color.withValues(alpha: fade * 0.75),
+            fade * 0.75,
+            leafFill,
+            veinPaint,
+          );
+        }
+        break;
     }
   }
 
   @override
   bool shouldRepaint(covariant _WeatherParticlePainter oldDelegate) =>
-      oldDelegate.progress != progress || oldDelegate.kind != kind;
+      oldDelegate.progress != progress ||
+      oldDelegate.kind != kind ||
+      oldDelegate.intensity != intensity ||
+      oldDelegate.windSpeed != windSpeed ||
+      oldDelegate.burst != burst;
 }
 
 /// 섹션 캡션 헤더. 좌측 타이틀 + 우측 선택적 액션("전체보기" 등).

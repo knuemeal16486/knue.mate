@@ -264,9 +264,16 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 _showAddPersonalEventDialog(color);
               },
             ),
-            Divider(height: 0.5, indent: 56, color: KnueTokens.hairline(isDark)),
+            Divider(
+              height: 0.5,
+              indent: 56,
+              color: KnueTokens.hairline(isDark),
+            ),
             ListTile(
-              leading: Icon(Icons.add_alarm_rounded, color: KnueTokens.warm(isDark)),
+              leading: Icon(
+                Icons.add_alarm_rounded,
+                color: KnueTokens.warm(isDark),
+              ),
               title: const Text(
                 "D-day 추가",
                 style: TextStyle(fontWeight: FontWeight.w600),
@@ -326,7 +333,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     _buildLegend(isDark),
                     _buildSelectedDayEvents(color, isDark),
                     _buildMonthAgenda(color, isDark),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 88),
                   ],
                 ),
               );

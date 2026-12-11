@@ -95,4 +95,138 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(_particlePaint(), findsNothing);
   });
+
+  test('KnueWeatherInfo.isThunderstorm는 뇌우 코드(95~99)만 참이다', () {
+    for (final code in const [95, 96, 99]) {
+      expect(
+        KnueWeatherInfo(temp: 20, weatherCode: code, windSpeed: 12).isThunderstorm,
+        isTrue,
+      );
+    }
+    for (final code in const [61, 71, 0]) {
+      expect(
+        KnueWeatherInfo(temp: 20, weatherCode: code, windSpeed: 12).isThunderstorm,
+        isFalse,
+      );
+    }
+  });
+
+  testWidgets('뇌우·번개 날에 번개 섬광 구간(2.8s~3.5s)까지 예외 없이 그려진다', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 300,
+            height: 150,
+            child: WeatherParticlesOverlay(
+              weather: KnueWeatherInfo(temp: 21, weatherCode: 95, windSpeed: 20),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 2850));
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(tester.takeException(), isNull);
+    expect(_particlePaint(), findsOneWidget);
+  });
+
+  testWidgets('따뜻한 강풍(16°C, 풍속 22)일 때 바람과 낙엽이 예외 없이 그려진다', (tester) async {
+    await pumpOverlay(
+      tester,
+      const KnueWeatherInfo(temp: 16, weatherCode: 2, windSpeed: 22),
+    );
+    expect(tester.takeException(), isNull);
+    expect(_particlePaint(), findsOneWidget);
+  });
+
+  testWidgets('접근성 애니메이션 끄기(disableAnimations)일 땐 입자를 그리지 않는다', (tester) async {
+    await tester.pumpWidget(
+      const MediaQuery(
+        data: MediaQueryData(disableAnimations: true),
+        child: MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 300,
+              height: 150,
+              child: WeatherParticlesOverlay(
+                weather: KnueWeatherInfo(temp: 16, weatherCode: 61, windSpeed: 10),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(tester.takeException(), isNull);
+    expect(_particlePaint(), findsNothing);
+  });
+
+  test('KnueWeatherInfo 강도·풍속 분류(isDrizzle/isHeavyRain/isHeavySnow/isBreezy/isStrongWind/windFactor)', () {
+    const drizzle = KnueWeatherInfo(temp: 15, weatherCode: 51, windSpeed: 6);
+    expect(drizzle.isDrizzle, isTrue);
+    expect(drizzle.isRaining, isTrue);
+    expect(drizzle.precipIntensity, WeatherPrecipIntensity.drizzle);
+
+    const heavyRain = KnueWeatherInfo(temp: 17, weatherCode: 65, windSpeed: 28);
+    expect(heavyRain.isHeavyRain, isTrue);
+    expect(heavyRain.isStrongWind, isTrue);
+    expect(heavyRain.precipIntensity, WeatherPrecipIntensity.heavy);
+    expect(heavyRain.windFactor, closeTo(0.8, 0.01));
+
+    const heavySnow = KnueWeatherInfo(temp: -5, weatherCode: 75, windSpeed: 24);
+    expect(heavySnow.isHeavySnow, isTrue);
+    expect(heavySnow.precipIntensity, WeatherPrecipIntensity.heavy);
+
+    const breeze = KnueWeatherInfo(temp: 18, weatherCode: 1, windSpeed: 13);
+    expect(breeze.isBreezy, isTrue);
+    expect(breeze.isStrongWind, isFalse);
+    expect(breeze.precipIntensity, WeatherPrecipIntensity.none);
+
+    const calm = KnueWeatherInfo(temp: 20, weatherCode: 0, windSpeed: 2);
+    expect(calm.isBreezy, isFalse);
+    expect(calm.isStrongWind, isFalse);
+    expect(calm.windFactor, 0.0);
+  });
+
+  testWidgets('보슬비·강우+강풍·살랑바람·강풍·함박눈 및 터치 버스트가 예외 없이 그려진다', (tester) async {
+    const cases = [
+      KnueWeatherInfo(temp: 15, weatherCode: 51, windSpeed: 6), // 보슬비
+      KnueWeatherInfo(temp: 17, weatherCode: 65, windSpeed: 28), // 폭우+강풍
+      KnueWeatherInfo(temp: 18, weatherCode: 1, windSpeed: 13), // 살랑바람
+      KnueWeatherInfo(temp: 14, weatherCode: 2, windSpeed: 30), // 강풍·낙엽
+      KnueWeatherInfo(temp: -5, weatherCode: 75, windSpeed: 24), // 함박눈+강풍
+      KnueWeatherInfo(temp: 21, weatherCode: 95, windSpeed: 24), // 뇌우
+    ];
+
+    final burst = ValueNotifier<WeatherBurst?>(null);
+    addTearDown(burst.dispose);
+
+    for (var i = 0; i < cases.length; i++) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 300,
+              height: 150,
+              child: WeatherParticlesOverlay(
+                weather: cases[i],
+                burstNotifier: burst,
+              ),
+            ),
+          ),
+        ),
+      );
+      burst.value = WeatherBurst(
+        position: const Offset(120, 75),
+        createdAt: DateTime.now(),
+        seed: i + 1,
+      );
+      await tester.pump(const Duration(milliseconds: 250));
+      await tester.pump(const Duration(milliseconds: 450));
+      expect(tester.takeException(), isNull);
+      expect(_particlePaint(), findsOneWidget);
+    }
+  });
 }

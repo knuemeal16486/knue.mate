@@ -93,8 +93,11 @@ void main() {
           greenN[row + i]++;
         }
         // 캡처 테두리까지의 거리 = 이 픽셀을 얼마나 믿을 수 있나
-        final score = math.min(math.min(px, im.width - 1 - px),
-                math.min(py, im.height - 1 - py)) +
+        final score =
+            math.min(
+              math.min(px, im.width - 1 - px),
+              math.min(py, im.height - 1 - py),
+            ) +
             1;
         if (score <= best[row + i]) continue;
         best[row + i] = score;
@@ -166,9 +169,11 @@ void main() {
     }
   }
   stdout.writeln('이음매에서 어긋난 잔디 ${(seamDrop * res * res).round()}㎡ 제외');
-  stdout.writeln('격자 ${gw}x$gh (${res}m/셀)  바탕 ${L.campus.count}  '
-      '포장 ${L.pave.count}  녹지 ${L.green.count}  '
-      '구획선 ${L.mark.count}  P ${L.pmark.count}');
+  stdout.writeln(
+    '격자 ${gw}x$gh (${res}m/셀)  바탕 ${L.campus.count}  '
+    '포장 ${L.pave.count}  녹지 ${L.green.count}  '
+    '구획선 ${L.mark.count}  P ${L.pmark.count}',
+  );
 
   // ── 1. 부지 경계 ──────────────────────────────────────────────
   // 부지 안 도로·건물 때문에 파란영역이 숭숭 뚫려 있다. 거칠게 닫고 외곽만 딴다.
@@ -184,18 +189,26 @@ void main() {
     const pad = 8;
     final crop = bl.crop(id, pad: pad);
     final o = bl.cropOrigin(id, pad: pad);
-    for (final loop in traceSmooth(crop,
-        blurR: 1, blurN: 1, round: 3, preEps: 1.0, postEps: 0.6,
-        minLoopArea: 8000)) {
+    for (final loop in traceSmooth(
+      crop,
+      blurR: 1,
+      blurN: 1,
+      round: 3,
+      preEps: 1.0,
+      postEps: 0.6,
+      minLoopArea: 8000,
+    )) {
       boundary.add([
         for (final p in loop)
-          Pt(ox + (p.x + o[0]) * res * cf, oy + (p.y + o[1]) * res * cf)
+          Pt(ox + (p.x + o[0]) * res * cf, oy + (p.y + o[1]) * res * cf),
       ]);
     }
   }
   boundary.sort((a, b) => polyArea(b).compareTo(polyArea(a)));
-  stdout.writeln('경계 ${boundary.length}개  '
-      '${(polyArea(boundary.first) / 10000).toStringAsFixed(1)} ha');
+  stdout.writeln(
+    '경계 ${boundary.length}개  '
+    '${(polyArea(boundary.first) / 10000).toStringAsFixed(1)} ha',
+  );
   final outline = boundary.first;
 
   bool insidePoly(List<Pt> poly) {
@@ -210,14 +223,22 @@ void main() {
   // 녹지가 덮으면 지도가 뭉개진다 — 실측해 보니 건물의 6.4%(7,580㎡)가
   // 포장면 아래 깔려 있었다. 아래 레이어들에서 미리 빼둔다.
   final bldBlock = dilate(
-      rasterize([
+    rasterize(
+      [
         for (final b in base['buildings'])
           [
             for (final p in b['ring'])
-              [(p[0] as num).toDouble(), (p[1] as num).toDouble()]
-          ]
-      ], gw, gh, ox, oy, res),
-      1);
+              [(p[0] as num).toDouble(), (p[1] as num).toDouble()],
+          ],
+      ],
+      gw,
+      gh,
+      ox,
+      oy,
+      res,
+    ),
+    1,
+  );
 
   // ── 2. 잔디·수면 ──────────────────────────────────────────────
   /// 마스크 → 매끈한 월드 폴리곤. 계단 모양을 없애려고 흐린 뒤 0.5 등고선을
@@ -234,21 +255,33 @@ void main() {
       // 넓은 숲은 허용오차를 키운다 — 잔디처럼 또렷할 필요가 없고,
       // 그대로 두면 점이 수만 개로 불어난다.
       final wide = l.area[id - 1] > 40000; // 3600㎡ 이상
-      for (final loop in traceSmooth(crop,
-          blurR: wide ? 4 : blurR,
-          round: 0,
-          preEps: wide ? 6.0 : 1.2,
-          minLoopArea: need * 0.6)) {
-        final poly = roundCorners(straighten([
-          for (final p in loop) Pt(ox + (p.x + o[0]) * res, oy + (p.y + o[1]) * res)
-        ], mergeDeg: 9, minEdge: 1.2), iters: round);
+      for (final loop in traceSmooth(
+        crop,
+        blurR: wide ? 4 : blurR,
+        round: 0,
+        preEps: wide ? 6.0 : 1.2,
+        minLoopArea: need * 0.6,
+      )) {
+        final poly = roundCorners(
+          straighten(
+            [
+              for (final p in loop)
+                Pt(ox + (p.x + o[0]) * res, oy + (p.y + o[1]) * res),
+            ],
+            mergeDeg: 9,
+            minEdge: 1.2,
+          ),
+          iters: round,
+        );
         // 실 같은 초승달 조각은 버린다. 캡처 두 장이 만나는 자리에서 잔디가
         // 몇 m 어긋나며 생기는 찌꺼기라, 지도에 실오라기로 남는다.
         // 4·면적/둘레 = 대략의 폭. 3m보다 얇으면 지도에 그릴 게 못 된다.
         var per = 0.0;
         for (var k = 0; k < poly.length; k++) {
           final a = poly[k], b = poly[(k + 1) % poly.length];
-          per += math.sqrt((b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y));
+          per += math.sqrt(
+            (b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y),
+          );
         }
         if (per > 0 && 4 * polyArea(poly) / per < 3.0) continue;
         // 부지 밖 녹지(지적 임야·공원)도 쓴다 — 사용자가 정한 원칙이다.
@@ -262,14 +295,21 @@ void main() {
   // 부지 밖 녹지는 사진과 지적을 함께 쓴다. 네이버는 부지 밖 숲을 흐리게
   // 그려 색으로 잘 안 잡히는데, 지적 임야·공원 필지는 또렷하다.
   {
-    final vwGreen = rasterize([
-      for (final l in base['landuse'])
-        if (l['g'] == 'forest' || l['g'] == 'park')
-          [
-            for (final p in l['ring'])
-              [(p[0] as num).toDouble(), (p[1] as num).toDouble()]
-          ]
-    ], gw, gh, ox, oy, res);
+    final vwGreen = rasterize(
+      [
+        for (final l in base['landuse'])
+          if (l['g'] == 'forest' || l['g'] == 'park')
+            [
+              for (final p in l['ring'])
+                [(p[0] as num).toDouble(), (p[1] as num).toDouble()],
+            ],
+      ],
+      gw,
+      gh,
+      ox,
+      oy,
+      res,
+    );
     final outside = closeM(coarse, 28).upscaleTo(gw, gh, cf).inverted;
     for (var i = 0; i < L.green.bits.length; i++) {
       if (vwGreen.bits[i] != 0 &&
@@ -309,8 +349,9 @@ void main() {
   // 서로 다른 동이 붙은 것이므로, 이름표 자리마다 씨앗을 놓아 도로 가른다.
   final labelPts = <List<int>>[];
   {
-    final raw = jsonDecode(
-        File('tool/mapsrc/seeds.json').readAsStringSync()) as Map<String, dynamic>;
+    final raw =
+        jsonDecode(File('tool/mapsrc/seeds.json').readAsStringSync())
+            as Map<String, dynamic>;
     for (final v in raw.values) {
       final x = ((v[0] as num).toDouble() - ox) / res;
       final y = ((v[1] as num).toDouble() - oy) / res;
@@ -416,7 +457,7 @@ void main() {
     if (loops.isEmpty) continue;
     final raw = [
       for (final p in loops.first)
-        Pt(ox + (p.x + o[0]) * res, oy + (p.y + o[1]) * res)
+        Pt(ox + (p.x + o[0]) * res, oy + (p.y + o[1]) * res),
     ];
     // snapDeg는 45 — **모든 변을 직각 격자에 세운다.**
     //
@@ -437,8 +478,9 @@ void main() {
     // 실제로 작은 건물(<600㎡)이 큰 건물보다 급한 꺾임이 1.6배 많았고,
     // 교원문화관(556㎡)은 꼭짓점이 47개였다.
     final side = math.sqrt(polyArea(raw));
-    final poly = deSpike(regularize(raw,
-        snapDeg: 38, minEdge: (side * 0.11).clamp(0.8, 3.5)));
+    final poly = deSpike(
+      regularize(raw, snapDeg: 38, minEdge: (side * 0.11).clamp(0.8, 3.5)),
+    );
     if (poly.length < 4 || !insidePoly(poly)) continue;
     // 운동시설이냐 건물이냐 — **잔디를 품고 있는가**로 가른다. 트랙·코트
     // 블록은 가운데가 초록이라, 구멍을 메우고 나서 재야 겹침이 잡힌다.
@@ -454,12 +496,21 @@ void main() {
     if (greenIn > tot * 0.08) {
       // 운동시설은 트랙처럼 진짜 곡선이다. 더 흐리고 더 둥글려 다시 딴다.
       final sm = traceSmooth(crop, blurR: 3, blurN: 3, round: 0, preEps: 0.9);
-      facils.add(sm.isEmpty
-          ? raw
-          : roundCorners(straighten([
-              for (final p in sm.first)
-                Pt(ox + (p.x + o[0]) * res, oy + (p.y + o[1]) * res)
-            ], mergeDeg: 7, minEdge: 1.2), iters: 2));
+      facils.add(
+        sm.isEmpty
+            ? raw
+            : roundCorners(
+                straighten(
+                  [
+                    for (final p in sm.first)
+                      Pt(ox + (p.x + o[0]) * res, oy + (p.y + o[1]) * res),
+                  ],
+                  mergeDeg: 7,
+                  minEdge: 1.2,
+                ),
+                iters: 2,
+              ),
+      );
     } else {
       blds.add(poly);
     }
@@ -483,9 +534,7 @@ void main() {
   // 부지 안 잔디(운동장·화단)와 부지 밖 숲은 성격이 다르다. 네이버도 숲을
   // 훨씬 흐리게 그린다 — 같은 초록으로 칠하면 지도가 요란해진다.
   // **녹지를 다 걸러낸 뒤에** 짝을 만들어야 인덱스가 어긋나지 않는다.
-  final greenOutside = [
-    for (final g in greens) !insidePoly(g)
-  ];
+  final greenOutside = [for (final g in greens) !insidePoly(g)];
   blds.sort((a, b) => polyArea(b).compareTo(polyArea(a)));
 
   // ㄷ자·ㅁ자 건물은 바깥 고리만 따면 안뜰이 메워진다. 그 안뜰에 다른 동이
@@ -518,9 +567,8 @@ void main() {
   final markIn = Mask(gw, gh);
   final nearPale = dilate(paleIn, 6);
   for (var i = 0; i < markIn.bits.length; i++) {
-    markIn.bits[i] = (L.mark.bits[i] != 0 &&
-            inCampus.bits[i] != 0 &&
-            nearPale.bits[i] == 0)
+    markIn.bits[i] =
+        (L.mark.bits[i] != 0 && inCampus.bits[i] != 0 && nearPale.bits[i] == 0)
         ? 1
         : 0;
   }
@@ -534,8 +582,7 @@ void main() {
   final parkClean = openM(closeM(parkMask, 8), 5);
   final blocked = dilate(paleIn | L.green | L.water, 2);
   for (var i = 0; i < parkMask.bits.length; i++) {
-    parkMask.bits[i] =
-        (parkClean.bits[i] != 0 && blocked.bits[i] == 0) ? 1 : 0;
+    parkMask.bits[i] = (parkClean.bits[i] != 0 && blocked.bits[i] == 0) ? 1 : 0;
   }
   final pl = label4(parkMask, minArea: 900); // 900셀 ≈ 81㎡
   final pmarkGrown = dilate(L.pmark, 40); // 12m 안에 P가 있으면 주차장
@@ -558,12 +605,21 @@ void main() {
     }
     // P가 없으면 횡단보도·계단 같은 잔무늬일 수 있으니 넉넉한 크기를 요구한다
     if (!hasP && a < 2800) continue;
-    for (final loop in traceSmooth(crop, blurR: 2, round: 0, preEps: 1.6,
-        minLoopArea: 600)) {
-      final poly = straighten([
-        for (final p in loop)
-          Pt(ox + (p.x + o[0]) * res, oy + (p.y + o[1]) * res)
-      ], mergeDeg: 14, minEdge: 2.2);
+    for (final loop in traceSmooth(
+      crop,
+      blurR: 2,
+      round: 0,
+      preEps: 1.6,
+      minLoopArea: 600,
+    )) {
+      final poly = straighten(
+        [
+          for (final p in loop)
+            Pt(ox + (p.x + o[0]) * res, oy + (p.y + o[1]) * res),
+        ],
+        mergeDeg: 14,
+        minEdge: 2.2,
+      );
       if (poly.length >= 6 && insidePoly(poly)) parks.add(poly);
     }
   }
@@ -611,14 +667,21 @@ void main() {
 
   // VWorld 도로 필지를 합친다. 사진만으로는 건물 그림자에 묻힌 골목이나
   // 흐리게 그려진 구간을 놓친다 — 지적은 그런 데서 빠지지 않는다.
-  final vwRoad = rasterize([
-    for (final l in base['landuse'])
-      if (l['g'] == 'road')
-        [
-          for (final p in l['ring'])
-            [(p[0] as num).toDouble(), (p[1] as num).toDouble()]
-        ]
-  ], gw, gh, ox, oy, res);
+  final vwRoad = rasterize(
+    [
+      for (final l in base['landuse'])
+        if (l['g'] == 'road')
+          [
+            for (final p in l['ring'])
+              [(p[0] as num).toDouble(), (p[1] as num).toDouble()],
+          ],
+    ],
+    gw,
+    gh,
+    ox,
+    oy,
+    res,
+  );
   var addedByVw = 0;
   for (var i = 0; i < outRoad.bits.length; i++) {
     if (vwRoad.bits[i] != 0 &&
@@ -635,11 +698,14 @@ void main() {
   final outRoadClean = openM(closeM(outRoad, 5), 4);
   for (var i = 0; i < outRoad.bits.length; i++) {
     // 닫기가 건물 위를 도로 메우므로 마지막에 한 번 더 뺀다
-    outRoad.bits[i] =
-        (outRoadClean.bits[i] != 0 && bldBlock.bits[i] == 0) ? 1 : 0;
+    outRoad.bits[i] = (outRoadClean.bits[i] != 0 && bldBlock.bits[i] == 0)
+        ? 1
+        : 0;
   }
-  stdout.writeln('부지 밖 도로 ${(outRoad.count * res * res).round()}㎡ '
-      '(그중 지적이 채운 몫 ${(addedByVw * res * res).round()}㎡)');
+  stdout.writeln(
+    '부지 밖 도로 ${(outRoad.count * res * res).round()}㎡ '
+    '(그중 지적이 채운 몫 ${(addedByVw * res * res).round()}㎡)',
+  );
 
   // ── 5. 포장면 ─────────────────────────────────────────────────
   // 중심선을 굵게 긋는 대신 포장면 자체를 면으로 낸다. 세선화는 광장·주차장에서
@@ -647,9 +713,8 @@ void main() {
   final paveIn = Mask(gw, gh);
   final notRoad = dilate(paleIn, 2);
   for (var i = 0; i < paveIn.bits.length; i++) {
-    final inside = L.pave.bits[i] != 0 &&
-        inCampus.bits[i] != 0 &&
-        notRoad.bits[i] == 0;
+    final inside =
+        L.pave.bits[i] != 0 && inCampus.bits[i] != 0 && notRoad.bits[i] == 0;
     paveIn.bits[i] = (inside || outRoad.bits[i] != 0) ? 1 : 0;
   }
   final road = openM(closeM(paveIn, 3), 2);
@@ -665,8 +730,10 @@ void main() {
   //
   // 원본 road는 그대로 둔다 — 횡단보도 검출은 도로 위를 봐야 한다.
   final plaza = openM(road & osmCorridor().inverted, 3);
-  stdout.writeln('도로를 뺀 포장면(광장·마당) '
-      '${(plaza.count * res * res).round()} ㎡');
+  stdout.writeln(
+    '도로를 뺀 포장면(광장·마당) '
+    '${(plaza.count * res * res).round()} ㎡',
+  );
 
   // 도로 가장자리는 실제로 곡선이다. 계단 모양을 없애려고 흐린 뒤 0.5
   // 등고선을 따고([traceSmooth]) 모서리를 두 번 깎는다.
@@ -695,28 +762,39 @@ void main() {
     //   blurR 0 preEps 0.8  94.1%   0.8%  32446   (계단을 그대로 담는다)
     // 흐리기를 걷으니 충실도와 곧기가 **함께** 좋아졌다. 점이 2.6배로 늘지만
     // 한 번 만들어 두고 그리는 Path라 부담이 크지 않다.
-    final loops = traceSmooth(crop, blurR: 0, blurN: 1, round: 0,
-        preEps: 2.2, minLoopArea: 400); // 400셀² ≈ 36㎡
+    final loops = traceSmooth(
+      crop,
+      blurR: 0,
+      blurN: 1,
+      round: 0,
+      preEps: 2.2,
+      minLoopArea: 400,
+    ); // 400셀² ≈ 36㎡
     for (var k = 0; k < loops.length; k++) {
-      final w = straighten([
-        for (final p in loops[k])
-          Pt(ox + (p.x + o[0]) * res, oy + (p.y + o[1]) * res)
-        // **충실도를 택한 값이다.**
-        //
-        // 한동안 여기 mergeDeg를 62까지 올려 길을 곧게 펴려 했다. 그때는
-        // 포장면이 도로망까지 책임졌기 때문인데, 곧게 펼수록 길이 제자리를
-        // 벗어나는 맞바꿈이 끝이 없었다(긴 변 64%→87%에 IoU 91%→80%).
-        //
-        // 이제 도로는 OSM 중심선을 굵기로 그어 따로 그린다. 포장면이 맡는
-        // 건 **광장·주차 앞마당 같은 너른 면**뿐이고, 그런 면은 원래 곧은
-        // 직선이 아니라 제 모양이 있다. 그러니 억지로 펴지 말고 있는 그대로
-        // 뜨는 게 맞다 — IoU를 되찾는다.
-        //
-        // 실측(둘레 중 8m 이상 긴 변 비율 / 포장면 IoU / 점 수):
-        //   28,1.4  64.4%  91.2%  8722   ← 지금
-        //   40,2.5  73.5%  89.2%  7188
-        //   62,5.0  86.8%  80.3%  3769
-      ], mergeDeg: 28, maxOffset: 1.4, minEdge: 2.0);
+      final w = straighten(
+        [
+          for (final p in loops[k])
+            Pt(ox + (p.x + o[0]) * res, oy + (p.y + o[1]) * res),
+          // **충실도를 택한 값이다.**
+          //
+          // 한동안 여기 mergeDeg를 62까지 올려 길을 곧게 펴려 했다. 그때는
+          // 포장면이 도로망까지 책임졌기 때문인데, 곧게 펼수록 길이 제자리를
+          // 벗어나는 맞바꿈이 끝이 없었다(긴 변 64%→87%에 IoU 91%→80%).
+          //
+          // 이제 도로는 OSM 중심선을 굵기로 그어 따로 그린다. 포장면이 맡는
+          // 건 **광장·주차 앞마당 같은 너른 면**뿐이고, 그런 면은 원래 곧은
+          // 직선이 아니라 제 모양이 있다. 그러니 억지로 펴지 말고 있는 그대로
+          // 뜨는 게 맞다 — IoU를 되찾는다.
+          //
+          // 실측(둘레 중 8m 이상 긴 변 비율 / 포장면 IoU / 점 수):
+          //   28,1.4  64.4%  91.2%  8722   ← 지금
+          //   40,2.5  73.5%  89.2%  7188
+          //   62,5.0  86.8%  80.3%  3769
+        ],
+        mergeDeg: 28,
+        maxOffset: 1.4,
+        minEdge: 2.0,
+      );
       // 곧게 펴면서 생긴 '나갔다 되돌아오는 가시'를 걷어낸다. 면적은 거의
       // 0이라 앞의 실오라기 검사에 안 걸리는데, 그려 놓으면 머리카락 같은
       // 자국이 지도를 가로지른다.
@@ -746,7 +824,8 @@ void main() {
   for (var i = 0; i < fullIn.bits.length; i++) {
     // 주차 구획선(빗살)도 포장면이다. 빼 두면 주차장 가장자리가 빗처럼
     // 이빨이 난다 — 구획선은 앱이 따로 긋는다.
-    fullIn.bits[i] = ((L.pave.bits[i] != 0 || L.mark.bits[i] != 0) &&
+    fullIn.bits[i] =
+        ((L.pave.bits[i] != 0 || L.mark.bits[i] != 0) &&
             inCampus.bits[i] != 0 &&
             notRoad.bits[i] == 0)
         ? 1
@@ -774,7 +853,8 @@ void main() {
     final solid = List<int>.filled(il.count, 0);
     for (var i = 0; i < island.bits.length; i++) {
       final id = il.labels[i];
-      if (id > 0 && (L.pave.bits[i] != 0 || L.pale.bits[i] != 0)) solid[id - 1]++;
+      if (id > 0 && (L.pave.bits[i] != 0 || L.pale.bits[i] != 0))
+        solid[id - 1]++;
     }
     for (var i = 0; i < island.bits.length; i++) {
       final id = il.labels[i];
@@ -788,7 +868,8 @@ void main() {
   final softGreen = closeM(L.green & inCampus, 2);
   final fullSrc = Mask(gw, gh);
   for (var i = 0; i < fullSrc.bits.length; i++) {
-    fullSrc.bits[i] = (inCampus.bits[i] != 0 &&
+    fullSrc.bits[i] =
+        (inCampus.bits[i] != 0 &&
             lawn.bits[i] == 0 &&
             softGreen.bits[i] == 0 &&
             L.water.bits[i] == 0)
@@ -806,13 +887,26 @@ void main() {
     final o = fl.cropOrigin(id, pad: pad);
     // 광장 조각(위)보다 세게 편다. 이 면은 도로 아래 깔리는 **바탕**이라
     // 가장자리 한두 뼘의 충실도보다 계단이 안 보이는 쪽이 중요하다.
-    final loops = traceSmooth(crop, blurR: 0, blurN: 1, round: 0,
-        preEps: 3.4, minLoopArea: 220); // 220셀² ≈ 20㎡
+    final loops = traceSmooth(
+      crop,
+      blurR: 0,
+      blurN: 1,
+      round: 0,
+      preEps: 3.4,
+      minLoopArea: 220,
+    ); // 220셀² ≈ 20㎡
     for (var k = 0; k < loops.length; k++) {
-      final w = deSpike(straighten([
-        for (final p in loops[k])
-          Pt(ox + (p.x + o[0]) * res, oy + (p.y + o[1]) * res)
-      ], mergeDeg: 40, maxOffset: 2.2, minEdge: 2.5));
+      final w = deSpike(
+        straighten(
+          [
+            for (final p in loops[k])
+              Pt(ox + (p.x + o[0]) * res, oy + (p.y + o[1]) * res),
+          ],
+          mergeDeg: 40,
+          maxOffset: 2.2,
+          minEdge: 2.5,
+        ),
+      );
       final thin = isSliver(w, maxWidth: 1.5, minLength: 12);
       if (k == 0 && thin) break;
       if (thin) continue;
@@ -820,9 +914,11 @@ void main() {
     }
   }
   fullOuters.sort((a, b) => polyArea(b).compareTo(polyArea(a)));
-  stdout.writeln('교내 포장면 전체 ${(full.count * res * res).round()}㎡ · '
-      '외곽 ${fullOuters.length} 구멍 ${fullHoles.length} 점 '
-      '${fullOuters.fold<int>(0, (a, r) => a + r.length) + fullHoles.fold<int>(0, (a, r) => a + r.length)}');
+  stdout.writeln(
+    '교내 포장면 전체 ${(full.count * res * res).round()}㎡ · '
+    '외곽 ${fullOuters.length} 구멍 ${fullHoles.length} 점 '
+    '${fullOuters.fold<int>(0, (a, r) => a + r.length) + fullHoles.fold<int>(0, (a, r) => a + r.length)}',
+  );
 
   // ── 5-3. 코트·운동장 ──────────────────────────────────────────
   // 캡처의 테니스 코트·풋살장·축구장은 **반듯한 초록 직사각형**에 선이 그어진
@@ -840,9 +936,11 @@ void main() {
       if (gl.area[id - 1] < 900) continue;
       final box = fitBox(gl, id);
       // 직사각형을 얼마나 채우나. 잔디밭·화단은 모양이 제멋대로라 낮다.
-      stdout.writeln('  초록 (${box.cx.round()}, ${box.cy.round()}) '
-          '${box.len.toStringAsFixed(1)}x${box.wid.toStringAsFixed(1)}m '
-          '${(box.ang * 180 / math.pi).round()}° 채움 ${(box.fill * 100).round()}%');
+      stdout.writeln(
+        '  초록 (${box.cx.round()}, ${box.cy.round()}) '
+        '${box.len.toStringAsFixed(1)}x${box.wid.toStringAsFixed(1)}m '
+        '${(box.ang * 180 / math.pi).round()}° 채움 ${(box.fill * 100).round()}%',
+      );
       // (가장자리 계단 때문에 반듯한 코트도 86~96%로 나온다.)
       if (box.fill < 0.84) continue;
       if (box.wid < 8 || box.len > 130) continue;
@@ -914,9 +1012,13 @@ void main() {
         // 운동시설 바닥(체육관 옆 코트의 선)이 사다리처럼 잡힌 것은 뺀다.
         if (facils.any((f) => pip(f, box.cx, box.cy))) continue;
         stripLen += box.len;
-        rawStrips.add(
-          (cx: box.cx, cy: box.cy, len: box.len, wid: box.wid, ang: box.ang),
-        );
+        rawStrips.add((
+          cx: box.cx,
+          cy: box.cy,
+          len: box.len,
+          wid: box.wid,
+          ang: box.ang,
+        ));
       }
     }
     // 코트 바닥의 선이 사다리처럼 잡힌 것은 뺀다(이름표에 가려 손으로 채운
@@ -945,8 +1047,10 @@ void main() {
       });
     }
   }
-  stdout.writeln('코트 ${courts.length}  주차 띠 ${strips.length} '
-      '(총 길이 ${stripLen.round()}m, 겹쳐서 합친 것 $stripsOnRoad)');
+  stdout.writeln(
+    '코트 ${courts.length}  주차 띠 ${strips.length} '
+    '(총 길이 ${stripLen.round()}m, 겹쳐서 합친 것 $stripsOnRoad)',
+  );
 
   // ── 5-5. 샛길 ─────────────────────────────────────────────────
   // 폭 2m 안팎의 가는 길은 포장면을 다듬을 때(열기·실오라기 제거) 사라진다.
@@ -966,7 +1070,8 @@ void main() {
     final osm = dilate(osmCorridor(), 2);
     final thinRaw = Mask(gw, gh);
     for (var i = 0; i < thinRaw.bits.length; i++) {
-      thinRaw.bits[i] = (base.bits[i] != 0 &&
+      thinRaw.bits[i] =
+          (base.bits[i] != 0 &&
               wide.bits[i] == 0 &&
               ladders.bits[i] == 0 &&
               osm.bits[i] == 0)
@@ -995,8 +1100,10 @@ void main() {
             .toList();
         var len = 0.0;
         for (var i = 0; i + 1 < world.length; i++) {
-          len += math.sqrt(math.pow(world[i + 1].x - world[i].x, 2) +
-              math.pow(world[i + 1].y - world[i].y, 2));
+          len += math.sqrt(
+            math.pow(world[i + 1].x - world[i].x, 2) +
+                math.pow(world[i + 1].y - world[i].y, 2),
+          );
         }
         if (len < 9) continue; // 곁가지·부스러기
         pathLen += len;
@@ -1012,7 +1119,11 @@ void main() {
     final anchor = dilate(full | osmCorridor(), 13);
     bool anchored(double x, double y) {
       final cx = ((x - ox) / res).round(), cy = ((y - oy) / res).round();
-      return cx >= 0 && cy >= 0 && cx < gw && cy < gh && anchor.bits[cy * gw + cx] != 0;
+      return cx >= 0 &&
+          cy >= 0 &&
+          cx < gw &&
+          cy < gh &&
+          anchor.bits[cy * gw + cx] != 0;
     }
 
     var lines = [
@@ -1028,13 +1139,19 @@ void main() {
       ]);
     pathLen = lines.fold(0.0, (a, l) => a + polylineLength(l));
   }
-  stdout.writeln('샛길 ${paths.length}줄 · ${pathLen.round()}m '
-      '(다듬기 전 $rawPathCount줄)');
+  stdout.writeln(
+    '샛길 ${paths.length}줄 · ${pathLen.round()}m '
+    '(다듬기 전 $rawPathCount줄)',
+  );
 
-  stdout.writeln('건물 ${blds.length}  운동시설 ${facils.length}  '
-      '주차장 ${parks.length}  녹지 ${greens.length}  수면 ${waters.length}');
-  stdout.writeln('포장면 외곽 ${outers.length}  구멍 ${holes.length}  '
-      '점 ${outers.fold<int>(0, (a, r) => a + r.length) + holes.fold<int>(0, (a, r) => a + r.length)}');
+  stdout.writeln(
+    '건물 ${blds.length}  운동시설 ${facils.length}  '
+    '주차장 ${parks.length}  녹지 ${greens.length}  수면 ${waters.length}',
+  );
+  stdout.writeln(
+    '포장면 외곽 ${outers.length}  구멍 ${holes.length}  '
+    '점 ${outers.fold<int>(0, (a, r) => a + r.length) + holes.fold<int>(0, (a, r) => a + r.length)}',
+  );
   for (var i = 0; i < facils.length; i++) {
     stdout.writeln('  시설$i ${desc(facils[i])}');
   }
@@ -1050,11 +1167,22 @@ void main() {
       if (ml.area[id - 1] < 2000) continue;
       final crop = ml.crop(id, pad: 10);
       final o = ml.cropOrigin(id, pad: 10);
-      final loops = traceSmooth(crop, blurR: 2, blurN: 2, round: 0, preEps: 1.6);
+      final loops = traceSmooth(
+        crop,
+        blurR: 2,
+        blurN: 2,
+        round: 0,
+        preEps: 1.6,
+      );
       for (final l in loops) {
-        majors.add(roundCorners(straighten([
-          for (final p in l) Pt(ox + (p.x + o[0]) * res, oy + (p.y + o[1]) * res)
-        ])));
+        majors.add(
+          roundCorners(
+            straighten([
+              for (final p in l)
+                Pt(ox + (p.x + o[0]) * res, oy + (p.y + o[1]) * res),
+            ]),
+          ),
+        );
       }
     }
   }
@@ -1132,9 +1260,8 @@ void main() {
     }
     final bars = Mask(gw, gh);
     for (var i = 0; i < bars.bits.length; i++) {
-      bars.bits[i] = (L.mark.bits[i] != 0 &&
-              onRoad.bits[i] != 0 &&
-              inPark.bits[i] == 0)
+      bars.bits[i] =
+          (L.mark.bits[i] != 0 && onRoad.bits[i] != 0 && inPark.bits[i] == 0)
           ? 1
           : 0;
     }
@@ -1203,9 +1330,11 @@ void main() {
   }
 
   final pois = extractPois();
-  stdout.writeln('국도 ${majors.length}  주차칸 ${stalls.length}구역  '
-      '횡단보도 ${crosswalks.length}(도로 밖 ${rawCrosswalks - crosswalks.length} 뺌)  '
-      'POI ${pois.length}');
+  stdout.writeln(
+    '국도 ${majors.length}  주차칸 ${stalls.length}구역  '
+    '횡단보도 ${crosswalks.length}(도로 밖 ${rawCrosswalks - crosswalks.length} 뺌)  '
+    'POI ${pois.length}',
+  );
 
   // ── 6.5 필드 라인 ─────────────────────────────────────────────
   // 잔디 폴리곤 **안쪽**의 초록 아닌 밝은 픽셀 = 축구장 선·트랙 레인·코트 라인.
@@ -1217,17 +1346,26 @@ void main() {
     // 지도에 가위로 오린 듯한 바늘이 남는다(실측 6개, 길이 15~77m).
     // 안쪽으로 4셀(1.2m) 깎고 나서 빼면 테두리가 걸리지 않는다.
     final greenMask = erode(
-        rasterize([
+      rasterize(
+        [
           for (final r in greens)
             [
-              for (final p in r) [p.x, p.y]
-            ]
-        ], gw, gh, ox, oy, res),
-        3);
+              for (final p in r) [p.x, p.y],
+            ],
+        ],
+        gw,
+        gh,
+        ox,
+        oy,
+        res,
+      ),
+      3,
+    );
     final lineRaw = Mask(gw, gh);
     for (var i = 0; i < lineRaw.bits.length; i++) {
-      lineRaw.bits[i] =
-          (greenMask.bits[i] != 0 && L.green.bits[i] == 0) ? 1 : 0;
+      lineRaw.bits[i] = (greenMask.bits[i] != 0 && L.green.bits[i] == 0)
+          ? 1
+          : 0;
     }
     final ll = label4(openM(lineRaw, 1), minArea: 30);
     for (var id = 1; id <= ll.count; id++) {
@@ -1235,10 +1373,17 @@ void main() {
       if (ll.area[k] < 30) continue;
       final crop = ll.crop(id, pad: 4);
       final o = ll.cropOrigin(id, pad: 4);
-      for (final l in traceSmooth(crop,
-          blurR: 1, blurN: 1, round: 0, preEps: 0.7, minLoopArea: 20)) {
+      for (final l in traceSmooth(
+        crop,
+        blurR: 1,
+        blurN: 1,
+        round: 0,
+        preEps: 0.7,
+        minLoopArea: 20,
+      )) {
         final ring = [
-          for (final p in l) Pt(ox + (p.x + o[0]) * res, oy + (p.y + o[1]) * res)
+          for (final p in l)
+            Pt(ox + (p.x + o[0]) * res, oy + (p.y + o[1]) * res),
         ];
         // 그래도 남는 실오라기는 버린다. 평균 폭(2·면적/둘레)이 1m도 안
         // 되면서 15m 넘게 뻗은 것은 운동장 선이 아니라 찌꺼기다.
@@ -1253,20 +1398,38 @@ void main() {
   // 뽑아낸 폴리곤을 같은 격자에 도로 찍어, 원본 픽셀 분류와 얼마나 겹치는지
   // 잰다(IoU). "사진과 얼마나 똑같나"에 숫자로 답하는 유일한 방법이고,
   // 임계값을 건드렸을 때 조용히 나빠지는 걸 잡아준다.
-  double iou(Mask src, List<List<Pt>> polys, {List<List<Pt>> minus = const []}) {
-    final rast = rasterize([
-      for (final r in polys)
-        [
-          for (final p in r) [p.x, p.y]
-        ]
-    ], gw, gh, ox, oy, res);
-    if (minus.isNotEmpty) {
-      final m = rasterize([
-        for (final r in minus)
+  double iou(
+    Mask src,
+    List<List<Pt>> polys, {
+    List<List<Pt>> minus = const [],
+  }) {
+    final rast = rasterize(
+      [
+        for (final r in polys)
           [
-            for (final p in r) [p.x, p.y]
-          ]
-      ], gw, gh, ox, oy, res);
+            for (final p in r) [p.x, p.y],
+          ],
+      ],
+      gw,
+      gh,
+      ox,
+      oy,
+      res,
+    );
+    if (minus.isNotEmpty) {
+      final m = rasterize(
+        [
+          for (final r in minus)
+            [
+              for (final p in r) [p.x, p.y],
+            ],
+        ],
+        gw,
+        gh,
+        ox,
+        oy,
+        res,
+      );
       for (var i = 0; i < rast.bits.length; i++) {
         if (m.bits[i] != 0) rast.bits[i] = 0;
       }
@@ -1282,24 +1445,49 @@ void main() {
 
   final bldSrc = Mask(gw, gh);
   for (var i = 0; i < bldSrc.bits.length; i++) {
-    bldSrc.bits[i] =
-        paleIn.bits[i] != 0 ? 1 : 0;
+    bldSrc.bits[i] = paleIn.bits[i] != 0 ? 1 : 0;
   }
   stdout.writeln('── 씽크로율(IoU, 원본 픽셀 분류 대비) ──');
   // 운동시설도 원본에서는 같은 '옅은 채움'이라 함께 비교해야 공평하다
-  stdout.writeln('  건물   ${(iou(bldSrc, [...blds, ...facils]) * 100).toStringAsFixed(1)}%');
-  stdout.writeln('  포장면 ${(iou(plaza, outers, minus: holes) * 100).toStringAsFixed(1)}%  (도로 뺀 광장·마당 대비)');
+  stdout.writeln(
+    '  건물   ${(iou(bldSrc, [...blds, ...facils]) * 100).toStringAsFixed(1)}%',
+  );
+  stdout.writeln(
+    '  포장면 ${(iou(plaza, outers, minus: holes) * 100).toStringAsFixed(1)}%  (도로 뺀 광장·마당 대비)',
+  );
   stdout.writeln('  녹지   ${(iou(L.green, greens) * 100).toStringAsFixed(1)}%');
-  stdout.writeln('  부지   ${(iou(closeM(coarse, 18).upscaleTo(gw, gh, cf), boundary) * 100).toStringAsFixed(1)}%');
+  stdout.writeln(
+    '  부지   ${(iou(closeM(coarse, 18).upscaleTo(gw, gh, cf), boundary) * 100).toStringAsFixed(1)}%',
+  );
   // 직각화·직선펴기가 포기하면 물결치는 원본이 그대로 나간다. 건물이
   // 흐물흐물해 보이면 여기부터 본다.
-  stdout.writeln('  직각화 시도 $regularizeTried '
-      '· 면적포기 $regularizeGaveUp · 꼭짓점실패 $regularizeNoCorners'
-      ' | 직선펴기 포기 $straightenGaveUp/$straightenTried');
+  stdout.writeln(
+    '  직각화 시도 $regularizeTried '
+    '· 면적포기 $regularizeGaveUp · 꼭짓점실패 $regularizeNoCorners'
+    ' | 직선펴기 포기 $straightenGaveUp/$straightenTried',
+  );
 
-  emit(boundary, greens, greenOutside, waters, facils, parks, blds, outers, holes, majors,
-      fieldLines, stalls, crosswalks, pois, fullOuters, fullHoles,
-      courts, strips, paths);
+  emit(
+    boundary,
+    greens,
+    greenOutside,
+    waters,
+    facils,
+    parks,
+    blds,
+    outers,
+    holes,
+    majors,
+    fieldLines,
+    stalls,
+    crosswalks,
+    pois,
+    fullOuters,
+    fullHoles,
+    courts,
+    strips,
+    paths,
+  );
   debugPng(L, road, parkMask, boundary, blds, facils, parks);
 }
 
@@ -1443,7 +1631,14 @@ List<List<Pt>> skeletonLines(Mask src) {
   final w = m.w, h = m.h;
   final alive = Uint8List.fromList(m.bits);
   const nb = [
-    [1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1], [-1, -1], [1, -1],
+    [1, 0],
+    [0, 1],
+    [-1, 0],
+    [0, -1],
+    [1, 1],
+    [-1, 1],
+    [-1, -1],
+    [1, -1],
   ];
   final out = <List<Pt>>[];
   final dist = Int32List(w * h);
@@ -1567,12 +1762,11 @@ void emit(
   List<List<Pt>> paths,
 ) {
   List<List<List<double>>> rings(List<List<Pt>> src) => [
-        for (final r in src)
-          [
-            for (final p in r)
-              [_r1(p.x), _r1(p.y)]
-          ]
-      ];
+    for (final r in src)
+      [
+        for (final p in r) [_r1(p.x), _r1(p.y)],
+      ],
+  ];
 
   final j = <String, dynamic>{
     'note': '네이버지도 캡처에서 뽑은 지형. tool/trace_map.dart가 생성한다.',
@@ -1597,23 +1791,29 @@ void emit(
   };
   File('tool/mapsrc/traced_raw.json').writeAsStringSync(jsonEncode(j));
   final kb = File('tool/mapsrc/traced_raw.json').lengthSync() ~/ 1024;
-  final pts = blds.fold<int>(0, (a, r) => a + r.length) +
+  final pts =
+      blds.fold<int>(0, (a, r) => a + r.length) +
       outers.fold<int>(0, (a, r) => a + r.length) +
       holes.fold<int>(0, (a, r) => a + r.length);
-  stdout.writeln('→ tool/mapsrc/traced_raw.json (${kb} KB, 건물+포장 ${pts}점)');
+  stdout.writeln('→ tool/mapsrc/traced_raw.json ($kb KB, 건물+포장 $pts점)');
 
-  File('tool/mapsrc/outline.json').writeAsStringSync(jsonEncode({
-    'buildings': rings(blds),
-    'outline': rings(boundary),
-  }));
+  File('tool/mapsrc/outline.json').writeAsStringSync(
+    jsonEncode({'buildings': rings(blds), 'outline': rings(boundary)}),
+  );
 }
 
 double _r1(double v) => (v * 10).roundToDouble() / 10;
 
-
 /// 분류 결과를 PNG로 떠서 눈으로 검증한다. (2배 축소)
-void debugPng(Layers l, Mask road, Mask park, List<List<Pt>> boundary,
-    List<List<Pt>> blds, List<List<Pt>> facils, List<List<Pt>> parks) {
+void debugPng(
+  Layers l,
+  Mask road,
+  Mask park,
+  List<List<Pt>> boundary,
+  List<List<Pt>> blds,
+  List<List<Pt>> facils,
+  List<List<Pt>> parks,
+) {
   const f = 2;
   final w = gw ~/ f, h = gh ~/ f;
   final im = img.Image(width: w, height: h);
@@ -1623,27 +1823,49 @@ void debugPng(Layers l, Mask road, Mask park, List<List<Pt>> boundary,
       final s = (j * f) * gw + (i * f);
       int r, g, b;
       if (l.water.bits[s] != 0) {
-        r = 60; g = 120; b = 190;
+        r = 60;
+        g = 120;
+        b = 190;
       } else if (l.green.bits[s] != 0) {
-        r = 70; g = 150; b = 80;
+        r = 70;
+        g = 150;
+        b = 80;
       } else if (park.bits[s] != 0) {
-        r = 190; g = 130; b = 60;
+        r = 190;
+        g = 130;
+        b = 60;
       } else if (l.pale.bits[s] != 0) {
-        r = 120; g = 120; b = 132;
+        r = 120;
+        g = 120;
+        b = 132;
       } else if (road.bits[s] != 0) {
-        r = 220; g = 210; b = 170;
+        r = 220;
+        g = 210;
+        b = 170;
       } else if (l.mark.bits[s] != 0) {
-        r = 150; g = 90; b = 40;
+        r = 150;
+        g = 90;
+        b = 40;
       } else if (l.campus.bits[s] != 0) {
-        r = 46; g = 56; b = 74;
+        r = 46;
+        g = 56;
+        b = 74;
       } else if (l.major.bits[s] != 0) {
-        r = 210; g = 190; b = 70;
+        r = 210;
+        g = 190;
+        b = 70;
       } else if (l.outBright.bits[s] != 0) {
-        r = 150; g = 150; b = 160;
+        r = 150;
+        g = 150;
+        b = 160;
       } else if (l.outGround.bits[s] != 0) {
-        r = 60; g = 58; b = 52;
+        r = 60;
+        g = 58;
+        b = 52;
       } else {
-        r = 26; g = 26; b = 30;
+        r = 26;
+        g = 26;
+        b = 30;
       }
       im.setPixelRgb(i, j, r, g, b);
     }
@@ -1651,12 +1873,14 @@ void debugPng(Layers l, Mask road, Mask park, List<List<Pt>> boundary,
   void ring(List<Pt> pts, int r, int g, int b) {
     for (var i = 0; i < pts.length; i++) {
       final a = pts[i], c = pts[(i + 1) % pts.length];
-      img.drawLine(im,
-          x1: ((a.x - ox) / res / f).round(),
-          y1: ((a.y - oy) / res / f).round(),
-          x2: ((c.x - ox) / res / f).round(),
-          y2: ((c.y - oy) / res / f).round(),
-          color: img.ColorRgb8(r, g, b));
+      img.drawLine(
+        im,
+        x1: ((a.x - ox) / res / f).round(),
+        y1: ((a.y - oy) / res / f).round(),
+        x2: ((c.x - ox) / res / f).round(),
+        y2: ((c.y - oy) / res / f).round(),
+        color: img.ColorRgb8(r, g, b),
+      );
     }
   }
 
@@ -1744,13 +1968,11 @@ List<Map<String, dynamic>> extractPois() {
         final bw = l.maxX[k] - l.minX[k] + 1, bh = l.maxY[k] - l.minY[k] + 1;
         // 마커는 동글동글하다. 길쭉하면 도로나 글자다.
         if (bw > 40 || bh > 40 || bw / bh > 2.2 || bh / bw > 2.2) continue;
-        final px = (l.minX[k] + l.maxX[k]) / 2, py = (l.minY[k] + l.maxY[k]) / 2;
+        final px = (l.minX[k] + l.maxX[k]) / 2,
+            py = (l.minY[k] + l.maxY[k]) / 2;
         out.add({
           'k': kind,
-          'p': [
-            _r1(px * kScale + c[0]),
-            _r1(py * kScale + c[1]),
-          ],
+          'p': [_r1(px * kScale + c[0]), _r1(py * kScale + c[1])],
         });
       }
     });
@@ -1785,13 +2007,10 @@ List<RoadLine> osmRoadLines(bool Function(String kind, double width) keep) {
   return [
     for (final r in (j['roads'] as List))
       if (keep(r['k'] as String, (r['w'] as num).toDouble()))
-        RoadLine(
-          [
-            for (final p in (r['pts'] as List))
-              ((p[0] as num).toDouble(), (p[1] as num).toDouble()),
-          ],
-          osmRoadDrawnHalfWidth(r['k'] as String, (r['w'] as num).toDouble()),
-        ),
+        RoadLine([
+          for (final p in (r['pts'] as List))
+            ((p[0] as num).toDouble(), (p[1] as num).toDouble()),
+        ], osmRoadDrawnHalfWidth(r['k'] as String, (r['w'] as num).toDouble())),
   ];
 }
 
@@ -1813,7 +2032,10 @@ Mask osmCorridor() {
     final ri = rad.ceil();
     final pts = [
       for (final p in (r['pts'] as List))
-        [((p[0] as num).toDouble() - ox) / res, ((p[1] as num).toDouble() - oy) / res]
+        [
+          ((p[0] as num).toDouble() - ox) / res,
+          ((p[1] as num).toDouble() - oy) / res,
+        ],
     ];
     for (var k = 0; k + 1 < pts.length; k++) {
       final ax = pts[k][0], ay = pts[k][1];

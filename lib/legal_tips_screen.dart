@@ -56,6 +56,7 @@ class _LegalTipsScreenState extends State<LegalTipsScreen> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      showDragHandle: false,
       backgroundColor: Colors.transparent,
       builder: (_) => _LegalTipSheet(tip: tip, color: themeColor.value),
     );
@@ -67,7 +68,7 @@ class _LegalTipsScreenState extends State<LegalTipsScreen> {
       valueListenable: themeColor,
       builder: (context, color, child) {
         final isDark = Theme.of(context).brightness == Brightness.dark;
-        final ink = color;
+        final ink = KnueTokens.accentForeground(color, isDark);
         // 묶음 칩은 검색어와 상관없이 그 주제의 묶음을 전부 보여 준다.
         final groups =
             groupLegalTips(filterLegalTips(kLegalTips, topic: _topic))

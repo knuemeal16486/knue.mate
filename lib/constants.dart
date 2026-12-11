@@ -30,6 +30,9 @@ final ValueNotifier<ThemeMode> themeModeNotifier = ValueNotifier(
   ThemeMode.system,
 );
 final ValueNotifier<Color> themeColor = ValueNotifier(const Color(0xFF2563EB));
+final ValueNotifier<KnueWeatherInfo?> currentWeatherNotifier = ValueNotifier(
+  null,
+);
 final ValueNotifier<MealSource> defaultSourceNotifier = ValueNotifier(
   MealSource.a,
 );
@@ -317,7 +320,48 @@ const Map<String, List<String>> kGreetings = {
     '새벽 안개가 자욱해요. 등굣길 발걸음 조심해요',
     '흐린 날엔 차분한 음악과 함께 집중해봐요 🎧',
   ],
+  'winter_vacation': [ // 겨울방학 전용 멘트 (12/10 ~ 2월 말)
+    '알차고 포근한 겨울방학 보내세요',
+    '방학엔 푹 쉬는 것도 중요한 일정이에요',
+    '계절학기 듣는 청람인도 파이팅!',
+    '따뜻한 이불 밖은 위험한 계절이에요',
+    '겨울방학, 나만의 속도로 채워가는 시간',
+    '올겨울 목표 하나씩 이뤄가는 중',
+    '추운 겨울, 몸도 마음도 따뜻하게 챙겨요',
+    '여유로운 방학, 하고 싶었던 일에 도전해봐요',
+  ],
+  'sunny_winter': [ // 겨울철 맑은 날 멘트
+    '겨울 햇살이 맑은 날, 잠깐 환기해볼까요? ☀️',
+    '공기는 차지만 햇살만큼은 포근해요 ✨',
+    '맑고 청명한 겨울 하늘, 기분 좋은 하루 되세요',
+    '따뜻한 겨울 햇볕 아래 잠시 쉬어가요',
+  ],
+  'thunderstorm': [ // 뇌우·번개 날씨 멘트
+    '천둥 번개가 쳐요! 안전하게 실내에 머무르세요 ⛈️',
+    '비바람과 번개가 거세요, 외출 시 각별히 조심하세요',
+    '강내면에 뇌우가 지나가고 있어요. 안전 제일!',
+  ],
+  'drizzle': [ // 보슬비 날씨 멘트
+    '강내면에 잔잔한 보슬비가 내려요 🌦️',
+    '촉촉한 보슬비, 가벼운 우산 챙기세요',
+    '보슬비가 내리는 날, 따뜻한 음료 한 잔 어때요? ☕',
+  ],
+  'christmas': [ // 성탄절 (12/24~25)
+    '메리 크리스마스! 따뜻하고 행복한 성탄절 보내세요 🎄',
+    '포근한 크리스마스, 소중한 사람들과 함께해요 ✨',
+  ],
+  'year_end': [ // 연말 (12/31)
+    '올 한 해도 정말 수고 많으셨어요 ✨',
+    '따뜻한 연말 보내고 기분 좋게 한 해 마무리해요',
+  ],
+  'new_year': [ // 새해 첫날 (1/1)
+    '새해 복 많이 받으세요! 올해도 청람인을 응원해요 🌅',
+    '희망찬 새해의 시작, 원하는 일 모두 이루세요 ✨',
+  ],
 };
+
+/// 강수/강설 강도 단계 (Open-Meteo WMO weatherCode 기반)
+enum WeatherPrecipIntensity { none, drizzle, light, moderate, heavy }
 
 /// 강내면 실시간 날씨 데이터 모델
 class KnueWeatherInfo {
@@ -330,6 +374,38 @@ class KnueWeatherInfo {
     required this.weatherCode,
     required this.windSpeed,
   });
+
+  bool get isThunderstorm => weatherCode >= 95 && weatherCode <= 99;
+
+  bool get isDrizzle => weatherCode >= 51 && weatherCode <= 57;
+
+  bool get isHeavyRain =>
+      weatherCode == 65 || weatherCode == 67 || weatherCode == 82 || isThunderstorm;
+
+  bool get isHeavySnow => weatherCode == 75 || weatherCode == 86;
+
+  bool get isBreezy => windSpeed >= 10.0 && windSpeed < 20.0;
+
+  bool get isStrongWind => windSpeed >= 20.0;
+
+  double get windFactor => ((windSpeed - 4.0) / 30.0).clamp(0.0, 1.0);
+
+  WeatherPrecipIntensity get precipIntensity {
+    if (isHeavyRain || isHeavySnow) return WeatherPrecipIntensity.heavy;
+    if (weatherCode == 63 || weatherCode == 73 || weatherCode == 81) {
+      return WeatherPrecipIntensity.moderate;
+    }
+    if (weatherCode == 61 ||
+        weatherCode == 66 ||
+        weatherCode == 71 ||
+        weatherCode == 77 ||
+        weatherCode == 80 ||
+        weatherCode == 85) {
+      return WeatherPrecipIntensity.light;
+    }
+    if (isDrizzle) return WeatherPrecipIntensity.drizzle;
+    return WeatherPrecipIntensity.none;
+  }
 
   bool get isRaining =>
       (weatherCode >= 51 && weatherCode <= 67) ||
@@ -408,6 +484,24 @@ String? parseRemoteHomeGreeting(Map<String, dynamic>? data, DateTime now) {
   return text;
 }
 
+/// 겨울방학 기간 여부 (매년 12월 10일 ~ 3월 1일, 3월 2일 개강 전까지).
+bool isWinterVacation(DateTime now) =>
+    (now.month == 12 && now.day >= 10) ||
+    now.month == 1 ||
+    now.month == 2 ||
+    (now.month == 3 && now.day == 1);
+
+const Set<String> _kWinterVacationExcludedGreetings = {
+  '오늘 1교시도 파이팅이에요',
+  '등굣길 발걸음 가볍게!',
+  '캠퍼스에 부는 싱그러운 바람',
+  '청람광장 벤치에서 커피 한 잔 어때요?',
+  '오후 수업도 집중력 발휘!',
+  '하굣길 발걸음 조심히 가세요',
+  '새벽 안개가 자욱해요. 등굣길 발걸음 조심해요',
+  '환절기 건강 유의하시고 따뜻한 하루 보내요',
+};
+
 /// [now]의 시간대, 요일, [weather] 날씨에 맞는 인사말 하나를 무작위로 고른다.
 /// [random]을 주면 결과가 고정되므로 테스트에서 쓸 수 있다.
 String pickGreeting(
@@ -415,17 +509,44 @@ String pickGreeting(
   KnueWeatherInfo? weather,
   Random? random,
 }) {
-  // 2026-11-28 ~ 2026-11-29 임용 1차 특별 응원 문구 (11/30 자동 해제)
-  if (now.year == 2026 && now.month == 11 && (now.day == 28 || now.day == 29)) {
-    return '임용 1차 모두 고생하셨어요';
-  }
   final rng = random ?? Random();
+
+  // 성탄절 · 연말 · 새해 시즌 특별 인사말
+  if (now.month == 12 && (now.day == 24 || now.day == 25)) {
+    final pool = kGreetings['christmas']!;
+    return pool[rng.nextInt(pool.length)];
+  }
+  if (now.month == 12 && now.day == 31) {
+    final pool = kGreetings['year_end']!;
+    return pool[rng.nextInt(pool.length)];
+  }
+  if (now.month == 1 && now.day == 1) {
+    final pool = kGreetings['new_year']!;
+    return pool[rng.nextInt(pool.length)];
+  }
+
   final hour = now.hour;
   final weekday = now.weekday; // 1: 월, ..., 5: 금, 6: 토, 7: 일
+  final winterVac = isWinterVacation(now);
+  final isWinter =
+      now.month == 12 ||
+      now.month == 1 ||
+      now.month == 2 ||
+      (now.month == 3 && now.day == 1);
 
-  // 1. 강한 날씨 조건(비, 눈, 강풍, 한파 등)일 때 높은 확률로 날씨 멘트 직접 반환
+  // 1. 강한 날씨 조건(뇌우, 보슬비, 비, 눈, 강풍, 한파 등)일 때 높은 확률로 날씨 멘트 직접 반환
   if (weather != null) {
-    if (weather.isRaining) {
+    if (weather.isThunderstorm) {
+      final storms = kGreetings['thunderstorm'] ?? [];
+      if (storms.isNotEmpty && rng.nextDouble() < 0.7) {
+        return storms[rng.nextInt(storms.length)];
+      }
+    } else if (weather.isDrizzle) {
+      final drizzles = kGreetings['drizzle'] ?? [];
+      if (drizzles.isNotEmpty && rng.nextDouble() < 0.55) {
+        return drizzles[rng.nextInt(drizzles.length)];
+      }
+    } else if (weather.isRaining) {
       final rains = kGreetings['rain'] ?? [];
       if (rains.isNotEmpty && rng.nextDouble() < 0.6) {
         return rains[rng.nextInt(rains.length)];
@@ -436,7 +557,12 @@ String pickGreeting(
         return snows[rng.nextInt(snows.length)];
       }
     } else if (weather.isColdOrWindy && hour >= 6 && hour <= 23) {
-      final colds = kGreetings['wind_cold'] ?? [];
+      final colds = (kGreetings['wind_cold'] ?? [])
+          .where(
+            (s) =>
+                !isWinter || s != '환절기 건강 유의하시고 따뜻한 하루 보내요',
+          )
+          .toList();
       if (colds.isNotEmpty && rng.nextDouble() < 0.45) {
         return colds[rng.nextInt(colds.length)];
       }
@@ -450,7 +576,7 @@ String pickGreeting(
 
   final List<String> candidates = [];
 
-  // 2. 시간대별 기본 멘트 풀 추가
+  // 2. 시간대별 기본 멘트 풀 추가 (겨울방학 중엔 학기·등하교 전용 문구 제외)
   final String slot;
   if (hour < 5) {
     slot = 'dawn';
@@ -465,9 +591,16 @@ String pickGreeting(
   } else {
     slot = 'night';
   }
-  candidates.addAll(kGreetings[slot] ?? []);
+  final slotPool = kGreetings[slot] ?? [];
+  if (winterVac) {
+    candidates.addAll(
+      slotPool.where((s) => !_kWinterVacationExcludedGreetings.contains(s)),
+    );
+  } else {
+    candidates.addAll(slotPool);
+  }
 
-  // 3. 요일별 특별 멘트 풀 가중치 추가
+  // 3. 요일별·겨울방학 특별 멘트 풀 가중치 추가
   if (weekday == DateTime.monday && hour >= 6 && hour <= 18) {
     candidates.addAll(kGreetings['monday'] ?? []);
   } else if (weekday == DateTime.friday && hour >= 10 && hour <= 22) {
@@ -477,13 +610,29 @@ String pickGreeting(
       hour <= 22) {
     candidates.addAll(kGreetings['weekend'] ?? []);
   }
+  if (winterVac && hour >= 7 && hour <= 23) {
+    candidates.addAll(kGreetings['winter_vacation'] ?? []);
+  }
 
   // 4. 온화한 날씨(맑음, 흐림) 멘트 믹스
   if (weather != null && hour >= 7 && hour <= 19) {
     if (weather.isSunny) {
-      candidates.addAll(kGreetings['sunny'] ?? []);
+      candidates.addAll(
+        isWinter
+            ? (kGreetings['sunny_winter'] ?? [])
+            : (kGreetings['sunny'] ?? []),
+      );
     } else if (weather.isFoggyOrCloudy) {
-      candidates.addAll(kGreetings['cloudy_fog'] ?? []);
+      final cloudyPool = kGreetings['cloudy_fog'] ?? [];
+      if (winterVac || hour >= 10) {
+        candidates.addAll(
+          cloudyPool.where(
+            (s) => s != '새벽 안개가 자욱해요. 등굣길 발걸음 조심해요',
+          ),
+        );
+      } else {
+        candidates.addAll(cloudyPool);
+      }
     }
   }
 
@@ -1290,11 +1439,13 @@ class PreferencesService {
       themeColor.value = colorOfDay(DateTime.now());
     }
     final int? modeIndex = prefs.getInt(keyThemeMode);
-    if (modeIndex != null)
+    if (modeIndex != null) {
       themeModeNotifier.value = ThemeMode.values[modeIndex];
+    }
     final int? sourceIndex = prefs.getInt(keyMealSource);
-    if (sourceIndex != null)
+    if (sourceIndex != null) {
       defaultSourceNotifier.value = MealSource.values[sourceIndex];
+    }
 
     widgetTransparency.value = prefs.getDouble(keyWidgetTrans) ?? 0.0;
     widgetBgStyle.value = prefs.getInt(keyWidgetBgStyle) ?? 0;
@@ -1620,11 +1771,27 @@ class NotificationService {
     return false;
   }
 
-  Future<void> cancelAll() async {
+  /// 식단 알림(ID 1~6)만 지운다. 버스 알람과 이미 뜬 공지 알림은 남긴다.
+  Future<void> cancelMealAlarms() async {
+    for (var id = 1; id <= 6; id++) {
+      await cancelAlarm(id);
+    }
+  }
+
+  /// 정확한 시각에 울릴 수 있는지. Android 14부터는 사용자가 따로 허용해야
+  /// 해서, 아니면 설정 화면을 열어 묻는다.
+  Future<bool> ensureExactAlarms() async {
+    if (kIsWeb || !Platform.isAndroid) return true;
     try {
-      await flutterLocalNotificationsPlugin.cancelAll();
+      final android = flutterLocalNotificationsPlugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      if (await android?.canScheduleExactNotifications() ?? true) return true;
+      return await android?.requestExactAlarmsPermission() ?? false;
     } catch (e) {
-      debugPrint("cancelAll error: $e");
+      debugPrint("정확한 알람 권한 확인 실패: $e");
+      return false;
     }
   }
 
@@ -1641,8 +1808,10 @@ class NotificationService {
     required String title,
     required String body,
     required DateTime scheduledTime,
+    required bool daily,
+    bool exact = false,
   }) async {
-    if (scheduledTime.isBefore(DateTime.now())) {
+    if (daily && scheduledTime.isBefore(DateTime.now())) {
       scheduledTime = scheduledTime.add(const Duration(days: 1));
     }
     try {
@@ -1660,8 +1829,10 @@ class NotificationService {
           ),
           iOS: DarwinNotificationDetails(),
         ),
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-        matchDateTimeComponents: DateTimeComponents.time,
+        androidScheduleMode: exact
+            ? AndroidScheduleMode.exactAllowWhileIdle
+            : AndroidScheduleMode.inexactAllowWhileIdle,
+        matchDateTimeComponents: daily ? DateTimeComponents.time : null,
       );
     } catch (e) {
       debugPrint("알림 예약 실패: $e");

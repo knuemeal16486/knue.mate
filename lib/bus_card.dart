@@ -78,10 +78,8 @@ class BusCard extends StatelessWidget {
       return;
     }
 
-    showModalBottomSheet(
+    showKnueSmoothSheet(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
       builder: (context) => _RouteDetailSheet(bus: bus, initialDirection: direction),
     );
   }
@@ -235,10 +233,14 @@ class BusCard extends StatelessWidget {
                     builder: (context, favorites, _) {
                       final isFav = favorites.contains(bus.number);
                       return IconButton(
-                        icon: Icon(
-                          isFav ? Icons.star : Icons.star_border,
-                          color: isFav ? Colors.amber : Colors.grey,
-                          size: 20,
+                        icon: KnueSpringScale(
+                          scale: isFav ? 1.15 : 1.0,
+                          motion: KnueMotion.bouncy,
+                          child: Icon(
+                            isFav ? Icons.star : Icons.star_border,
+                            color: isFav ? Colors.amber : Colors.grey,
+                            size: 20,
+                          ),
                         ),
                         onPressed: () async {
                           if (isFav) {
@@ -279,20 +281,35 @@ class BusCard extends StatelessWidget {
                             ),
                             const SizedBox(width: 4),
                             Flexible(
-                              child: Text(
-                                etaText,
-                                overflow: TextOverflow.ellipsis,
-                                maxLines: 1,
-                                style: TextStyle(
-                                  color: isArrived
-                                      ? Colors.redAccent
-                                      : (isDark
+                              child: (!isArrived &&
+                                      best.estimatedMinutes >= 1 &&
+                                      best.estimatedMinutes < 60)
+                                  ? KnueFlipNumber(
+                                      value: best.estimatedMinutes.round(),
+                                      prefix: best.etaFromApi ? "" : "약 ",
+                                      suffix: "분 후 도착",
+                                      textStyle: TextStyle(
+                                        color: isDark
                                             ? Colors.blueAccent
-                                            : Colors.blue[700]),
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 13,
-                                ),
-                              ),
+                                            : Colors.blue[700],
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 13,
+                                      ),
+                                    )
+                                  : Text(
+                                      etaText,
+                                      overflow: TextOverflow.ellipsis,
+                                      maxLines: 1,
+                                      style: TextStyle(
+                                        color: isArrived
+                                            ? Colors.redAccent
+                                            : (isDark
+                                                  ? Colors.blueAccent
+                                                  : Colors.blue[700]),
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 13,
+                                      ),
+                                    ),
                             ),
                           ],
                         ),
@@ -767,8 +784,9 @@ class _RouteDetailSheetState extends State<_RouteDetailSheet> {
       builder: (context, snapshot) {
         List<BusArrival> currentArrivals = widget.bus.arrivals;
         if (snapshot.hasData && snapshot.data!.exists) {
-          final data = snapshot.data!.data() as Map<String, dynamic>;
-          final List<dynamic>? summaries = data['summaries'];
+          final raw = snapshot.data!.data();
+          final data = raw is Map<String, dynamic> ? raw : null;
+          final List<dynamic>? summaries = data?['summaries'] as List<dynamic>?;
           if (summaries != null) {
             final match = summaries.firstWhere(
               (e) => e['number'] == widget.bus.number,

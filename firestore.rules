@@ -212,6 +212,12 @@ service cloud.firestore {
              && isOptionalTimestamp(data, 'ratedAt');
     }
 
+    function isOwnMealRating(doc, data) {
+      return doc == data.date + '_' + data.source + '_' + data.mealType
+                    + '_' + request.auth.uid
+             && data.fingerPrint == request.auth.uid;
+    }
+
     function isValidDailyMealCache(data) {
       return data.keys().size() <= 10
              && data.keys().hasOnly(['date', 'source', 'meals', 'lastUpdated', 'cacheVersion'])
@@ -227,66 +233,7 @@ service cloud.firestore {
              && isOptionalNumberInRange(data, 'cacheVersion', 1, 100);
     }
 
-    function isValidBusTimetableCache(data) {
-      return data.keys().size() <= 10
-             && data.keys().hasOnly([
-               'routeNumber',
-               'isOutgoing',
-               'isWeekday',
-               'departureTimes',
-               'lastUpdated'
-             ])
-             && data.keys().hasAll([
-               'routeNumber',
-               'isOutgoing',
-               'isWeekday',
-               'departureTimes',
-               'lastUpdated'
-             ])
-             && data.routeNumber is string
-             && data.routeNumber.size() > 0
-             && data.routeNumber.size() <= 30
-             && data.isOutgoing is bool
-             && data.isWeekday is bool
-             && data.departureTimes is list
-             && data.departureTimes.size() <= 300
-             && data.lastUpdated is timestamp;
-    }
 
-    function isValidBusStopCache(data) {
-      return data.keys().size() <= 15
-             && data.keys().hasOnly([
-               'nodeId',
-               'nodeName',
-               'nodeNo',
-               'latitude',
-               'longitude',
-               'nodeOrd',
-               'routeNumber',
-               'lastUpdated'
-             ])
-             && data.keys().hasAll([
-               'nodeId',
-               'nodeName',
-               'latitude',
-               'longitude',
-               'nodeOrd',
-               'routeNumber',
-               'lastUpdated'
-             ])
-             && data.nodeId is string
-             && data.nodeId.size() <= 100
-             && data.nodeName is string
-             && data.nodeName.size() <= 200
-             && isOptionalString(data, 'nodeNo', 50)
-             && data.latitude is number
-             && data.longitude is number
-             && data.nodeOrd is number
-             && data.routeNumber is string
-             && data.routeNumber.size() > 0
-             && data.routeNumber.size() <= 30
-             && data.lastUpdated is timestamp;
-    }
 
     function isValidRealtimeCache(data) {
       return data.keys().size() <= 10
@@ -431,10 +378,17 @@ service cloud.firestore {
     // 후자 때문에 update를 허용하되, 개인별 문서(fingerPrint 있음)의 변조는 막고
     // 레거시 문서만 핵심 키(date/source/mealType)를 유지한 채 갱신할 수 있게 한다.
     // 지우는 건 관리자만 — 남의 별점을 지울 이유가 학생에게는 없다.
-    match /meal_ratings/{doc=**} {
+    //
+    // 새 방식(1.6.8부터): 문서 번호가 {날짜}_{식당}_{끼니}_{uid}이고 fingerPrint가
+    // 로그인 uid다. 같은 끼니에 다시 쓰면 update가 되어 막힌다.
+    // 옛 방식(무작위 번호)은 구버전이 사라질 때까지 열어 둔다. 남의 새 방식 번호를
+    // 먼저 차지하지 못하게 그 모양의 번호만 막는다.
+    match /meal_ratings/{doc} {
       allow read: if true;
       allow create: if studentWrite()
-                    && isValidMealRating(request.resource.data);
+                    && isValidMealRating(request.resource.data)
+                    && (isOwnMealRating(doc, request.resource.data)
+                        || !doc.matches('^\\d{4}-\\d{2}-\\d{2}_[ab]_[a-z]+_.+$'));
       allow update: if (isAdmin() && isValidMealRating(request.resource.data))
                     || (studentWrite()
                         && !('fingerPrint' in resource.data)
@@ -446,49 +400,57 @@ service cloud.firestore {
     // ── 앱이 채우는 공용 캐시 ───────────────────────────────────
     // 한 기기가 받아온 걸 나눠 쓰는 용도라 익명 로그인된 앱이면 생성·갱신할 수 있다.
     // 삭제는 관리자만 허용하고, 각 컬렉션의 허용 필드·크기 한도를 검증한다.
-    match /daily_meals/{doc=**} {
+    match /daily_meals/{doc} {
       allow read: if true;
       allow create, update: if studentWrite()
-                            && isValidDailyMealCache(request.resource.data);
+                            && isValidDailyMealCache(request.resource.data)
+                            && doc == request.resource.data.date + '_' + request.resource.data.source
+                            && request.resource.data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+                            && request.resource.data.lastUpdated == request.time;
       allow delete: if isAdmin();
     }
 
-    match /bus_timetables/{doc=**} {
+    // 앱이 쓰지 않는 컬렉션이다. 학생 쓰기를 열어 둘 이유가 없다.
+    match /bus_timetables/{doc} {
       allow read: if true;
-      allow create, update: if studentWrite()
-                            && isValidBusTimetableCache(request.resource.data);
-      allow delete: if isAdmin();
+      allow write: if isAdmin();
     }
 
-    match /bus_stops/{doc=**} {
+    // 앱이 쓰지 않는 컬렉션이다. 학생 쓰기를 열어 둘 이유가 없다.
+    match /bus_stops/{doc} {
       allow read: if true;
-      allow create, update: if studentWrite()
-                            && isValidBusStopCache(request.resource.data);
-      allow delete: if isAdmin();
+      allow write: if isAdmin();
     }
 
-    match /realtime/{doc=**} {
+    match /realtime/{doc} {
       allow read: if true;
+      // 문서는 하나뿐이고, 15초 안에 다시 덮어쓰지 못한다.
       allow create, update: if studentWrite()
-                            && isValidRealtimeCache(request.resource.data);
+                            && doc == 'bus_locations'
+                            && isValidRealtimeCache(request.resource.data)
+                            && request.resource.data.lastUpdated == request.time
+                            && (resource == null
+                                || request.time > resource.data.lastUpdated + duration.value(15, 's'));
       allow delete: if isAdmin();
     }
 
     // 학사일정 학년도별 1년치(academic_calendar/{학년도}). 기기 한 대가 하루에
     // 한 번 학교에서 받아 모두가 나눠 쓴다 — 학교 서버 부담 때문(2026-09-28).
-    match /academic_calendar/{doc=**} {
+    match /academic_calendar/{doc} {
       allow read: if true;
       allow create, update: if studentWrite()
+                            && doc.matches('^20\\d{2}$')
                             && isValidAcademicCalendarCache(request.resource.data);
       allow delete: if isAdmin();
     }
 
     // Gemini 칼로리 추정 캐시. 규칙이 아예 없어서 기본 거부에 걸렸고,
     // 그래서 캐시가 한 번도 쌓이지 않아 매번 Gemini를 다시 불렀다.
-    match /calorie_cache/{doc=**} {
+    match /calorie_cache/{doc} {
       allow read: if true;
       allow create, update: if studentWrite()
-                            && isValidCalorieCache(request.resource.data);
+                            && isValidCalorieCache(request.resource.data)
+                            && request.resource.data.calories.matches('^\\d+~\\d+kcal$');
       allow delete: if isAdmin();
     }
 

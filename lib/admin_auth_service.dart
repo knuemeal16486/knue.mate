@@ -65,28 +65,29 @@ class AdminAuthService {
     try {
       final auth = _auth;
       if (auth == null) return;
-      _watchForLostAccount(auth);
-      if (auth.currentUser == null) {
-        await auth.signInAnonymously().timeout(
-          const Duration(seconds: 2),
-          onTimeout: () {
-            debugPrint('AdminAuthService: signInAnonymously 타임아웃');
-            return null as dynamic;
-          },
-        );
-      }
-      await refreshAdminStatus().timeout(
-        const Duration(seconds: 2),
-        onTimeout: () => false,
-      );
+      // 권한 확인은 로그인 알림에서 한다 — 로그인이 늦게 끝나도 빠지지 않는다.
+      _watchAccount(auth);
+      await ensureSignedIn();
     } catch (e) {
       debugPrint('AdminAuthService.initialize 실패(앱은 계속 동작): $e');
     }
   }
 
-  static bool _watching = false;
+  /// 익명 로그인만 한다(관리자 권한은 확인하지 않음). 백그라운드 작업용.
+  static Future<void> ensureSignedIn() async {
+    try {
+      final auth = _auth;
+      if (auth == null || auth.currentUser != null) return;
+      await auth.signInAnonymously().timeout(const Duration(seconds: 2));
+    } catch (e) {
+      debugPrint('AdminAuthService: 익명 로그인 실패: $e');
+    }
+  }
 
-  /// 계정이 사라지면 다시 익명 로그인한다.
+  static bool _watching = false;
+  static bool _hadUser = false;
+
+  /// 로그인되면 관리자 권한을 확인하고, 계정이 사라지면 다시 익명 로그인한다.
   ///
   /// Firebase 콘솔의 **익명 계정 자동 정리**를 켜 두면 오래된 익명 계정이
   /// 서버에서 지워진다. 그때 기기에는 로그인 상태가 남아 있는데 토큰은
@@ -96,12 +97,18 @@ class AdminAuthService {
   ///
   /// uid가 바뀌므로 기존 `admin_grants` 문서는 쓸모없어진다 — 관리자는
   /// 비밀번호를 한 번 더 넣으면 된다(새 기기에 권한을 여는 것과 같은 흐름).
-  static void _watchForLostAccount(FirebaseAuth auth) {
+  static void _watchAccount(FirebaseAuth auth) {
     if (_watching) return;
     _watching = true;
     auth.authStateChanges().listen((user) async {
-      if (user != null) return;
+      if (user != null) {
+        _hadUser = true;
+        await refreshAdminStatus();
+        return;
+      }
       isAdmin.value = false;
+      // 첫 알림의 null은 "아직 로그인 전"이다. initialize가 로그인한다.
+      if (!_hadUser) return;
       try {
         await auth.signInAnonymously();
       } catch (e) {

@@ -1,5 +1,6 @@
 /// 버스 노선별 시간표 데이터
 /// bus_screen.dart에서 공통으로 사용
+library;
 
 class BusTimetableData {
   /// 시간표 데이터 (노선번호 -> 방향(상행/하행) -> 요일(weekday/holiday) -> 시간 목록)

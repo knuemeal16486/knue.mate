@@ -76,11 +76,12 @@ class RootNavigationScreenState extends State<RootNavigationScreen>
 
     WidgetsBinding.instance.addObserver(this);
 
+    final launchedFromWidget = pendingWidgetTab != null;
     // 새 버전이 나왔으면 업데이트를 강제하고, 신규 설치 사용자는 15초 맞춤 설정을 안내한다.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       AppUpdateGate.check(context, force: true);
-      if (pendingWidgetTab == null) {
+      if (!launchedFromWidget) {
         unawaited(KnueOnboardingSheet.maybeShow(context));
       }
     });
@@ -170,8 +171,8 @@ class RootNavigationScreenState extends State<RootNavigationScreen>
     _pageController
         .animateToPage(
           index,
-          duration: const Duration(milliseconds: 400),
-          curve: Curves.easeInOut,
+          duration: const Duration(milliseconds: 320),
+          curve: const Cubic(0.22, 1.0, 0.36, 1.0),
         )
         .then((_) {
           if (!mounted) return;
@@ -326,10 +327,14 @@ class RootNavigationScreenState extends State<RootNavigationScreen>
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  tab.icon,
-                  size: 22,
-                  color: isSel ? accentFg : inactiveColor,
+                KnueSpringScale(
+                  scale: isSel ? 1.12 : 1.0,
+                  motion: KnueMotion.bouncy,
+                  child: Icon(
+                    tab.icon,
+                    size: 22,
+                    color: isSel ? accentFg : inactiveColor,
+                  ),
                 ),
                 const SizedBox(height: 2),
                 Text(

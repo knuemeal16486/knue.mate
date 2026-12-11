@@ -199,13 +199,12 @@ class BusService {
         firebaseUpdatedAt =
             lastUpdated is Timestamp ? lastUpdated.toDate() : null;
 
-        if (firebaseUpdatedAt != null &&
-            now.difference(firebaseUpdatedAt).inSeconds < threshold) {
+        if (isSharedBusFresh(firebaseUpdatedAt, now, threshold)) {
           _cache[cacheKey] = firebaseCached;
           _cacheTimestamps[cacheKey] = now;
           debugPrint(
             "BusService: 공용 문서 히트(${source.name}, "
-            "${now.difference(firebaseUpdatedAt).inSeconds}초 전)",
+            "${now.difference(firebaseUpdatedAt!).inSeconds}초 전)",
           );
           return firebaseCached;
         }
@@ -232,11 +231,15 @@ class BusService {
         _kRoutes.map(
           (cfg) => _fetchRouteRemaining(cfg, etasFuture).timeout(
             const Duration(seconds: 12), // 전체 병렬 작업에 대한 약간 긴 타임아웃
-            onTimeout: () =>
-                RouteRemaining(routeNumber: cfg.routeNumber, arrivals: []),
+            onTimeout: () => RouteRemaining.failed(cfg.routeNumber),
           ),
         ),
       );
+
+      // 하나도 못 받았으면 공용 문서를 건드리지 않고 가진 값을 보여 준다(아래 catch).
+      if (results.every((r) => r.failed)) {
+        throw StateError('모든 노선 조회 실패');
+      }
 
       final List<Map<String, dynamic>> summariesJson = [];
       int totalArrivals = 0;
@@ -250,15 +253,24 @@ class BusService {
             .where((s) => s.number == '${raw.routeNumber}')
             .expand((s) => s.arrivals)
             .toList();
+        final prevFetchedAt = previous
+                .where((s) => s.number == '${raw.routeNumber}')
+                .firstOrNull
+                ?.fetchedAt ??
+            previousAt;
+        final keepPrevious =
+            raw.failed && canKeepFailedRoute(prevFetchedAt, now);
         final r = RouteRemaining(
           routeNumber: raw.routeNumber,
-          arrivals: carryTerminalApproach(
-            routeNumber: '${raw.routeNumber}',
-            previous: prevArrivals,
-            previousAt: previousAt,
-            current: raw.arrivals,
-            now: now,
-          ),
+          arrivals: keepPrevious
+              ? prevArrivals
+              : carryTerminalApproach(
+                  routeNumber: '${raw.routeNumber}',
+                  previous: prevArrivals,
+                  previousAt: previousAt,
+                  current: raw.arrivals,
+                  now: now,
+                ),
         );
         final config = _kRoutes.firstWhere(
           (e) => e.routeNumber == r.routeNumber,
@@ -281,6 +293,7 @@ class BusService {
           congestion: realCongestion ?? _calculateCongestion(now, r.routeNumber),
           isDirect: config.isDirect,
           isCongestionEstimated: realCongestion == null,
+          fetchedAt: raw.failed ? prevFetchedAt : now,
         );
         totalArrivals += r.arrivals.length;
         summariesJson.add(summary.toJson());
@@ -342,7 +355,7 @@ class BusService {
     Future<Map<String, List<StopArrival>>> etasFuture,
   ) async {
     if (_serviceKey.isEmpty) {
-      return RouteRemaining(routeNumber: cfg.routeNumber, arrivals: []);
+      return RouteRemaining.failed(cfg.routeNumber);
     }
 
     final uri = Uri.parse(
@@ -355,28 +368,31 @@ class BusService {
           .timeout(const Duration(seconds: 10)); // 개별 API 타임아웃 연장
 
       if (res.statusCode != 200) {
-        return RouteRemaining(routeNumber: cfg.routeNumber, arrivals: []);
+        return RouteRemaining.failed(cfg.routeNumber);
       }
 
       final decoded = jsonDecode(utf8.decode(res.bodyBytes));
-      if (decoded is! Map) return RouteRemaining(routeNumber: cfg.routeNumber, arrivals: []);
+      if (decoded is! Map) return RouteRemaining.failed(cfg.routeNumber);
       
       final dynamic response = decoded["response"];
       if (response == null || response is! Map) {
-        return RouteRemaining(routeNumber: cfg.routeNumber, arrivals: []);
+        return RouteRemaining.failed(cfg.routeNumber);
       }
       
+      // 한도 초과 같은 오류도 HTTP 200으로 온다 — "버스 0대"로 읽으면 안 된다.
+      final dynamic header = response["header"];
+      if (header is Map && header["resultCode"] != "00") {
+        return RouteRemaining.failed(cfg.routeNumber);
+      }
+
       final dynamic bodyObj = response["body"];
       if (bodyObj == null || bodyObj is! Map) {
-        return RouteRemaining(routeNumber: cfg.routeNumber, arrivals: []);
+        return RouteRemaining.failed(cfg.routeNumber);
       }
       
       final dynamic itemsObj = bodyObj["items"];
-      if (itemsObj == null || itemsObj is! Map) {
-        return RouteRemaining(routeNumber: cfg.routeNumber, arrivals: []);
-      }
-      
-      final dynamic items = itemsObj["item"];
+      // 운행 중인 차가 없으면 items가 빈 문자열로 온다(정상 응답).
+      final dynamic items = itemsObj is Map ? itemsObj["item"] : null;
 
       List<dynamic> list;
       if (items == null) {
@@ -441,7 +457,7 @@ class BusService {
       return RouteRemaining(routeNumber: cfg.routeNumber, arrivals: arrivals);
     } catch (e) {
       debugPrint("BusService: 버스 ${cfg.routeNumber} 조회 오류: $e");
-      return RouteRemaining(routeNumber: cfg.routeNumber, arrivals: []);
+      return RouteRemaining.failed(cfg.routeNumber);
     }
   }
 

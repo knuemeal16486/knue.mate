@@ -45,8 +45,9 @@ class _ClubEventsScreenState extends State<ClubEventsScreen> {
     final list = await ClubEventCache.load();
     final ts = await ClubEventCache.lastUpdated();
     if (mounted && list != null) {
+      final now = DateTime.now();
       setState(() {
-        _events = list;
+        _events = list.where((e) => !e.hasEnded(now)).toList();
         _lastUpdated = ts;
       });
     }
@@ -110,15 +111,18 @@ class _ClubEventsScreenState extends State<ClubEventsScreen> {
       valueListenable: themeColor,
       builder: (context, color, child) {
         final isDark = Theme.of(context).brightness == Brightness.dark;
+        final onBrand = KnueTokens.onAccent(color);
         return Scaffold(
           appBar: AppBar(
-            title: const Text("공연·행사"),
+            centerTitle: false,
+            titleSpacing: 16,
+            title: Text("공연·행사", style: KnueTokens.appBarTitleStyle(color)),
             backgroundColor: Colors.transparent,
             flexibleSpace: AppleAppBarFlexibleSpace(
               themeColor: color,
               isDark: isDark,
             ),
-            iconTheme: const IconThemeData(color: Colors.white),
+            iconTheme: IconThemeData(color: onBrand, size: 22),
             actions: [
               IconButton(
                 onPressed: () => _load(force: true),
@@ -604,6 +608,7 @@ class _ClubEventsScreenState extends State<ClubEventsScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      showDragHandle: false,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) {
         return Container(
@@ -611,7 +616,7 @@ class _ClubEventsScreenState extends State<ClubEventsScreen> {
             maxHeight: MediaQuery.of(sheetContext).size.height * 0.9,
           ),
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+            color: KnueTokens.surface(isDark),
             borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
           ),
           child: Column(

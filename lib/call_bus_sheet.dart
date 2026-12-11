@@ -319,7 +319,7 @@ class _CallBusBottomSheetState extends State<CallBusBottomSheet>
             // 시각 형식이 틀리면 0분으로 둔다(그 줄만 어긋난다).
           }
 
-          final bool isPassed = nextIndex != -1 && index < nextIndex;
+          final bool isPassed = nextIndex == -1 || index < nextIndex;
 
           return AnimatedContainer(
             duration: const Duration(milliseconds: 300),

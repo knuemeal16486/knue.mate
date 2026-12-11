@@ -75,6 +75,7 @@ class _CampusRunScreenState extends State<CampusRunScreen>
   double _distanceRemaining = 0.0;
   int _estimatedSeconds = 0;
   bool _isRunning = false;
+  bool _togglingTracking = false;
   String _statusMessage = "목표 강의실을 선택하세요";
   DateTime _currentTime = DateTime.now();
   DateTime? _runStartTime;
@@ -94,7 +95,7 @@ class _CampusRunScreenState extends State<CampusRunScreen>
     _animationController = AnimationController(
       duration: const Duration(milliseconds: 1000),
       vsync: this,
-    )..repeat(reverse: true);
+    );
 
     _pulseAnimation = Tween<double>(begin: 1.0, end: 1.1).animate(
       CurvedAnimation(parent: _animationController, curve: Curves.easeInOut),
@@ -145,13 +146,14 @@ class _CampusRunScreenState extends State<CampusRunScreen>
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
+      showDragHandle: false,
       isScrollControlled: true,
       builder: (context) {
         final isDark = Theme.of(context).brightness == Brightness.dark;
         return Container(
           height: MediaQuery.of(context).size.height * 0.8,
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+            color: KnueTokens.surface(isDark),
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
             boxShadow: [
               BoxShadow(
@@ -317,8 +319,12 @@ class _CampusRunScreenState extends State<CampusRunScreen>
       return;
     }
 
+    if (_togglingTracking) return;
     if (_isRunning) {
       _positionStream?.cancel();
+      _positionStream = null;
+      _animationController.stop();
+      _animationController.reset();
       setState(() {
         _isRunning = false;
         _currentSpeedKmh = 0;
@@ -326,59 +332,67 @@ class _CampusRunScreenState extends State<CampusRunScreen>
         _recentSpeeds.clear();
       });
     } else {
-      LocationPermission permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
+      _togglingTracking = true;
+      try {
+        LocationPermission permission = await Geolocator.checkPermission();
+        if (!mounted) return;
         if (permission == LocationPermission.denied) {
+          permission = await Geolocator.requestPermission();
           if (!mounted) return;
-          showToast(context, "위치 권한이 필요합니다.");
+          if (permission == LocationPermission.denied) {
+            showToast(context, "위치 권한이 필요합니다.");
+            return;
+          }
+        }
+        if (permission == LocationPermission.deniedForever) {
+          showToast(context, "위치 권한이 거부되어 있습니다. 설정에서 허용해주세요.");
+          await Geolocator.openAppSettings();
           return;
         }
-      }
-      if (permission == LocationPermission.deniedForever) {
+
+        final serviceEnabled = await Geolocator.isLocationServiceEnabled();
         if (!mounted) return;
-        showToast(context, "위치 권한이 거부되어 있습니다. 설정에서 허용해주세요.");
-        await Geolocator.openAppSettings();
-        return;
-      }
+        if (!serviceEnabled) {
+          showToast(context, "위치 서비스를 활성화해주세요.");
+          return;
+        }
 
-      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      if (!serviceEnabled) {
+        await _positionStream?.cancel();
         if (!mounted) return;
-        showToast(context, "위치 서비스를 활성화해주세요.");
-        return;
+        _animationController.repeat(reverse: true);
+        setState(() {
+          _isRunning = true;
+          _statusMessage = "GPS 신호 수신 중...";
+          _runStartTime = DateTime.now();
+          _elapsedDuration = Duration.zero;
+          _requiredSpeedKmh = 0.0;
+          _recentSpeeds.clear();
+        });
+
+        const LocationSettings locationSettings = LocationSettings(
+          accuracy: LocationAccuracy.high,
+          distanceFilter: 1, // 1m 이상 이동 시에만 업데이트하여 UI 멈춤 방지
+        );
+
+        _positionStream =
+            Geolocator.getPositionStream(
+              locationSettings: locationSettings,
+            ).listen(
+              (Position position) {
+                if (mounted) _updateMetrics(position);
+              },
+              onError: (error) {
+                debugPrint("위치 오류: $error");
+                if (mounted) {
+                  setState(() {
+                    _statusMessage = "위치 정보를 가져올 수 없습니다";
+                  });
+                }
+              },
+            );
+      } finally {
+        _togglingTracking = false;
       }
-
-      setState(() {
-        _isRunning = true;
-        _statusMessage = "GPS 신호 수신 중...";
-        _runStartTime = DateTime.now();
-        _elapsedDuration = Duration.zero;
-        _requiredSpeedKmh = 0.0;
-        _recentSpeeds.clear();
-      });
-
-      const LocationSettings locationSettings = LocationSettings(
-        accuracy: LocationAccuracy.high,
-        distanceFilter: 1, // 1m 이상 이동 시에만 업데이트하여 UI 멈춤 방지
-      );
-
-      _positionStream =
-          Geolocator.getPositionStream(
-            locationSettings: locationSettings,
-          ).listen(
-            (Position position) {
-              _updateMetrics(position);
-            },
-            onError: (error) {
-              debugPrint("위치 오류: $error");
-              if (mounted) {
-                setState(() {
-                  _statusMessage = "위치 정보를 가져올 수 없습니다";
-                });
-              }
-            },
-          );
     }
   }
 
@@ -489,15 +503,13 @@ class _CampusRunScreenState extends State<CampusRunScreen>
               themeColor: primaryColor,
               isDark: isDark,
             ),
-            iconTheme: IconThemeData(color: onBrand),
+            iconTheme: IconThemeData(color: onBrand, size: 22),
             elevation: 0,
+            centerTitle: false,
+            titleSpacing: 16,
             title: Text(
               "캠퍼스런",
-              style: TextStyle(
-                color: onBrand,
-                fontWeight: FontWeight.w800,
-                shadows: KnueTokens.headerShadows(primaryColor),
-              ),
+              style: KnueTokens.appBarTitleStyle(primaryColor),
             ),
           ),
           body: Padding(
@@ -782,7 +794,9 @@ class _CampusRunScreenState extends State<CampusRunScreen>
                       child: Icon(
                         _isRunning ? Icons.stop : Icons.play_arrow,
                         size: 45,
-                        color: _isRunning ? Colors.white : Colors.black,
+                        color: _isRunning
+                            ? Colors.white
+                            : KnueTokens.onAccent(neonColor),
                       ),
                     ),
                   ),
@@ -935,7 +949,7 @@ class _ClassroomListState extends State<_ClassroomList> {
           child: ListView.separated(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             itemCount: filteredList.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 8),
+            separatorBuilder: (_, _) => const SizedBox(height: 8),
             itemBuilder: (context, index) {
               final room = filteredList[index];
               final isFav = widget.favoriteNames.contains(room.name);

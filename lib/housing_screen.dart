@@ -56,9 +56,10 @@ class HousingFocusRequest {
   final double? lat, lon;
   final int seq;
   const HousingFocusRequest.building(this.buildingName, this.seq)
-      : lat = null,
-        lon = null;
-  const HousingFocusRequest.at(this.lat, this.lon, this.seq) : buildingName = null;
+    : lat = null,
+      lon = null;
+  const HousingFocusRequest.at(this.lat, this.lon, this.seq)
+    : buildingName = null;
 }
 
 class HousingScreen extends StatefulWidget {
@@ -139,11 +140,13 @@ class _HousingScreenState extends State<HousingScreen>
   Path? _shadowPath;
 
   SunPosition get _sun => sunPositionAt(
-        kstToUtc(_shadowDay.year, _shadowDay.month, _shadowDay.day, _shadowMinute),
-      );
+    kstToUtc(_shadowDay.year, _shadowDay.month, _shadowDay.day, _shadowMinute),
+  );
 
   void _rebuildShadows() {
-    _shadowPath = _showShadows ? buildShadowPath(_effectiveBuildings, _proj, _sun) : null;
+    _shadowPath = _showShadows
+        ? buildShadowPath(_effectiveBuildings, _proj, _sun)
+        : null;
   }
 
   void _toggleShadows() {
@@ -190,7 +193,6 @@ class _HousingScreenState extends State<HousingScreen>
     });
   }
 
-
   /// OSM 도로 중심선(ODbL). 화면 하단에 출처를 표기한다.
   List<OsmRoad> _osmRoads = const [];
   IsoOsmRoads _isoOsmRoads = IsoOsmRoads.empty;
@@ -212,6 +214,7 @@ class _HousingScreenState extends State<HousingScreen>
   BaseBuilding? _peekBuilding;
   HousingZone? _selectedZone;
   String _searchQuery = '';
+
   /// 건물별 요약 — 학생 제보([_reports])와 시세 조사([kHousingSurvey])를
   /// 합친 것. 시세 조사는 이름으로 건물을 찾으므로, 제보나 건물 이름이
   /// 바뀌면 [_rebuild]가 다시 만든다.
@@ -313,7 +316,10 @@ class _HousingScreenState extends State<HousingScreen>
         _compareBuildingIds.remove(buildingId);
       } else if (_compareBuildingIds.length < 3) {
         _compareBuildingIds.add(buildingId);
-        showOverlayToast(context, '비교함에 담겼습니다 (${_compareBuildingIds.length}/3)');
+        showOverlayToast(
+          context,
+          '비교함에 담겼습니다 (${_compareBuildingIds.length}/3)',
+        );
       } else {
         showOverlayToast(context, '최대 3개까지 비교할 수 있어요. 먼저 하나를 빼주세요.');
       }
@@ -322,35 +328,37 @@ class _HousingScreenState extends State<HousingScreen>
 
   void _showCompareSheet(bool isDark) {
     if (_compareBuildingIds.isEmpty) return;
-    showModalBottomSheet(
+    showKnueSmoothSheet(
       context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
       // 하나를 빼도 창은 그대로 두고 그 열만 없앤다. 예전엔 빼는 순간 창이
       // 닫혀 남은 두 곳을 보려면 [비교 보기]를 다시 눌러야 했다.
       builder: (sheetCtx) => StatefulBuilder(
         builder: (sheetCtx, setSheet) => HousingCompareSheet(
-        buildings: _effectiveBuildings.where((b) => _compareBuildingIds.contains(b.id)).toList(),
-        summaries: _summaries,
-        knowns: {for (final id in _compareBuildingIds) id: _resolvedKnown(id)},
-        overrides: {for (final id in _compareBuildingIds) id: _overrides[id]},
-        isDark: isDark,
-        onRemove: (id) {
-          setState(() => _compareBuildingIds.remove(id));
-          if (_compareBuildingIds.isEmpty) {
+          buildings: _effectiveBuildings
+              .where((b) => _compareBuildingIds.contains(b.id))
+              .toList(),
+          summaries: _summaries,
+          knowns: {
+            for (final id in _compareBuildingIds) id: _resolvedKnown(id),
+          },
+          overrides: {for (final id in _compareBuildingIds) id: _overrides[id]},
+          isDark: isDark,
+          onRemove: (id) {
+            setState(() => _compareBuildingIds.remove(id));
+            if (_compareBuildingIds.isEmpty) {
+              Navigator.pop(sheetCtx);
+            } else {
+              setSheet(() {});
+            }
+          },
+          onClearAll: () {
             Navigator.pop(sheetCtx);
-          } else {
-            setSheet(() {});
-          }
-        },
-        onClearAll: () {
-          Navigator.pop(sheetCtx);
-          setState(() => _compareBuildingIds.clear());
-        },
-        onShowOnMap: (b) {
-          setState(() => _isListView = false);
-          _focusBuilding(b, openDetail: false);
-        },
+            setState(() => _compareBuildingIds.clear());
+          },
+          onShowOnMap: (b) {
+            setState(() => _isListView = false);
+            _focusBuilding(b, openDetail: false);
+          },
         ),
       ),
     );
@@ -376,15 +384,19 @@ class _HousingScreenState extends State<HousingScreen>
 
   void _toggleQuickRoomTypes() {
     setState(() {
-      _filter = _filter.copyWith(roomTypes: _quickRoomTypes ? {} : _quickRoomTypeSet);
+      _filter = _filter.copyWith(
+        roomTypes: _quickRoomTypes ? {} : _quickRoomTypeSet,
+      );
       _rebuild();
     });
   }
 
   /// "내 조건 찾기" 판정을 원룸 후보 건물마다. 후보: 교내가 아니고 원룸으로
   /// 보이거나(3층 이상 등) 제보·확인 시세가 있는 건물.
-  Map<String, ({HousingFilterVerdict verdict, HousingPricePoint? best})> _filterVerdicts(HousingFilter f) {
-    final out = <String, ({HousingFilterVerdict verdict, HousingPricePoint? best})>{};
+  Map<String, ({HousingFilterVerdict verdict, HousingPricePoint? best})>
+  _filterVerdicts(HousingFilter f) {
+    final out =
+        <String, ({HousingFilterVerdict verdict, HousingPricePoint? best})>{};
     for (final b in _effectiveBuildings) {
       if (b.isCampus) continue;
       final o = _overrides[b.id];
@@ -414,7 +426,9 @@ class _HousingScreenState extends State<HousingScreen>
 
   void _onViewChanged() {
     final visible = _transformController.value.getMaxScaleOnAxis() >= 0.7;
-    if (visible != _windowsVisible && mounted) setState(() => _windowsVisible = visible);
+    if (visible != _windowsVisible && mounted) {
+      setState(() => _windowsVisible = visible);
+    }
   }
 
   @override
@@ -458,10 +472,12 @@ class _HousingScreenState extends State<HousingScreen>
   /// 3D 지도 교내 건물 id → 캠퍼스맵 건물 정보(설명·층별 호실·위도경도).
   /// 이름으로 먼저, 안 되면 캠퍼스맵 좌표로 잇는다(matchCampusInfo).
   Map<String, BuildingData> get _campusInfoById => matchCampusInfo(
-        _effectiveBuildings,
-        kBuildings,
-        nameOf: (b) => (_overrides[b.id]?.isNamed ?? false) ? _overrides[b.id]!.name : b.officialName,
-      );
+    _effectiveBuildings,
+    kBuildings,
+    nameOf: (b) => (_overrides[b.id]?.isNamed ?? false)
+        ? _overrides[b.id]!.name
+        : b.officialName,
+  );
 
   /// 캠퍼스맵이 보낸 위도·경도 자리의 건물: 그 좌표를 가진 캠퍼스맵 건물에
   /// 이어진 3D 건물, 없으면 그 점을 품은 건물.
@@ -581,7 +597,10 @@ class _HousingScreenState extends State<HousingScreen>
       // 오래 붙잡지 않고 먼저 보여준다.
       _watchAdminEdits();
       final waitedTooLong = Completer<void>();
-      _revealTimer = Timer(const Duration(milliseconds: 2500), () => _markFirst(waitedTooLong));
+      _revealTimer = Timer(
+        const Duration(milliseconds: 2500),
+        () => _markFirst(waitedTooLong),
+      );
       await Future.any([
         Future.wait([_firstOverrides.future, _firstCustom.future]),
         waitedTooLong.future,
@@ -608,7 +627,8 @@ class _HousingScreenState extends State<HousingScreen>
         ]);
         if (!mounted) return;
         setState(() {
-          _reports = (results[0] as Map<String, List<HousingReport>>?) ?? _reports;
+          _reports =
+              (results[0] as Map<String, List<HousingReport>>?) ?? _reports;
           _favoriteIds = results[1] as Set<String>;
           _rebuild();
         });
@@ -667,10 +687,11 @@ class _HousingScreenState extends State<HousingScreen>
       targetPt = proj.project(280, 150) + _origin;
     }
 
-    final currentScale = (scale ?? _transformController.value.getMaxScaleOnAxis()).clamp(
-      0.45,
-      3.5,
-    );
+    final currentScale =
+        (scale ?? _transformController.value.getMaxScaleOnAxis()).clamp(
+          0.45,
+          3.5,
+        );
     final tx = (_viewportSize.width / 2) - (targetPt.dx * currentScale);
     final ty = (_viewportSize.height * 0.48) - (targetPt.dy * currentScale);
 
@@ -725,7 +746,9 @@ class _HousingScreenState extends State<HousingScreen>
 
     // 관리자 수정 반영: 삭제·병합 제외, 고친 외곽선, 고친 층수(=높이)
     final applied = _appliedInput;
-    if (applied == null || !identical(applied.$1, _base) || !identical(applied.$2, _overrides)) {
+    if (applied == null ||
+        !identical(applied.$1, _base) ||
+        !identical(applied.$2, _overrides)) {
       _appliedInput = (_base, _overrides);
       _appliedBuildings = applyBuildingOverrides(
         inheritMergedCampus(_base.buildings, _overrides),
@@ -744,9 +767,14 @@ class _HousingScreenState extends State<HousingScreen>
     // 시세 조사는 이름으로 붙으므로, 이름이 바뀌었을 때만 요약을 다시 만든다.
     final nameById = {
       for (final b in effectiveBuildings)
-        b.id: (_overrides[b.id]?.isNamed ?? false) ? _overrides[b.id]!.name : (b.officialName ?? ''),
+        b.id: (_overrides[b.id]?.isNamed ?? false)
+            ? _overrides[b.id]!.name
+            : (b.officialName ?? ''),
     };
-    final input = (_reports, [for (final e in nameById.entries) '${e.key}=${e.value}'].join('|'));
+    final input = (
+      _reports,
+      [for (final e in nameById.entries) '${e.key}=${e.value}'].join('|'),
+    );
     if (_summaryInput?.$1 != input.$1 || _summaryInput?.$2 != input.$2) {
       _summaryInput = input;
       _summaries = summarizeWithSurvey(_reports, nameById);
@@ -760,7 +788,10 @@ class _HousingScreenState extends State<HousingScreen>
     final byFilter = !_campusMode && !_filter.isEmpty;
     final byFavorites = !_campusMode && _onlyFavorites;
     final matches = <String>{
-      if (byFilter) ..._matchingBuildingIds else if (byFavorites) ..._favoriteIds,
+      if (byFilter)
+        ..._matchingBuildingIds
+      else if (byFavorites)
+        ..._favoriteIds,
     };
     // 조건과 찜을 같이 걸면 둘 다 맞는 곳만. 예전엔 조건에 맞는 곳이 0곳이면
     // 찜한 곳 전부를 조건과 상관없이 칠했다.
@@ -794,7 +825,8 @@ class _HousingScreenState extends State<HousingScreen>
       displayNames: _campusMode
           ? {
               for (final b in effectiveBuildings)
-                if (b.isCampus && style.displayNames[b.id] != null) b.id: style.displayNames[b.id]!,
+                if (b.isCampus && style.displayNames[b.id] != null)
+                  b.id: style.displayNames[b.id]!,
             }
           : style.displayNames,
       windowIds: style.windowIds,
@@ -889,6 +921,9 @@ class _HousingScreenState extends State<HousingScreen>
   }
 
   void _listenAdminEdits() {
+    _overrideSub?.cancel();
+    _customSub?.cancel();
+    _landmarkSub?.cancel();
     _overrideSub = HousingService.watchOverrides().listen(
       (overrides) {
         _markFirst(_firstOverrides);
@@ -922,15 +957,12 @@ class _HousingScreenState extends State<HousingScreen>
         _markFirst(_firstCustom);
       },
     );
-    _landmarkSub = HousingLandmarkService.watch().listen(
-      (list) {
-        // 도보 거리·등시선이 찍은 정문·탑연 정류장을 쓰게 한다.
-        kPlacedLandmarkPositions.value = campusLandmarkOverrides(list);
-        if (!mounted) return;
-        setState(() => _landmarks = list);
-      },
-      onError: (Object e) => debugPrint('watchLandmarks error: $e'),
-    );
+    _landmarkSub = HousingLandmarkService.watch().listen((list) {
+      // 도보 거리·등시선이 찍은 정문·탑연 정류장을 쓰게 한다.
+      kPlacedLandmarkPositions.value = campusLandmarkOverrides(list);
+      if (!mounted) return;
+      setState(() => _landmarks = list);
+    }, onError: (Object e) => debugPrint('watchLandmarks error: $e'));
   }
 
   /// 3D 둘러보기를 연다. 지금 보고 있던 자리·방향에서 시작하고, 건물을
@@ -984,7 +1016,9 @@ class _HousingScreenState extends State<HousingScreen>
   }
 
   void _pushUndoSnapshot() {
-    _undoStack.add(_EditUndoSnapshot(Map.from(_overrides), List.from(_base.buildings)));
+    _undoStack.add(
+      _EditUndoSnapshot(Map.from(_overrides), List.from(_base.buildings)),
+    );
     if (_undoStack.length > 20) _undoStack.removeAt(0);
   }
 
@@ -1033,7 +1067,9 @@ class _HousingScreenState extends State<HousingScreen>
       _rebuild();
     });
 
-    final label = updated.isNamed ? updated.name : (b.officialName ?? b.buildingNo ?? '건물');
+    final label = updated.isNamed
+        ? updated.name
+        : (b.officialName ?? b.buildingNo ?? '건물');
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('🎨 [$label] 색상이 변경되었습니다.'),
@@ -1062,24 +1098,36 @@ class _HousingScreenState extends State<HousingScreen>
 
   Future<void> _promptMergeSelectedBuildings() async {
     if (_mergeSelectedBuildingIds.length < 2) return;
-    final selected = _base.buildings.where((b) => _mergeSelectedBuildingIds.contains(b.id)).toList();
+    final selected = _base.buildings
+        .where((b) => _mergeSelectedBuildingIds.contains(b.id))
+        .toList();
     if (selected.length < 2) return;
 
     final defaultName = '${selected.first.officialName ?? "건물"} (통합)';
     final nameCtrl = TextEditingController(text: defaultName);
-    HousingZone selectedZone = _overrides[selected.first.id]?.zone ?? HousingZone.values.first;
-    Color selectedColor = _overrides[selected.first.id]?.customColor ?? const Color(0xFF03C75A);
+    HousingZone selectedZone =
+        _overrides[selected.first.id]?.zone ?? HousingZone.values.first;
+    Color selectedColor =
+        _overrides[selected.first.id]?.customColor ?? const Color(0xFF03C75A);
 
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDlgState) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
           title: Row(
             children: [
               const Icon(Icons.merge_type_rounded, color: Color(0xFF007AFF)),
               const SizedBox(width: 8),
-              Text('${selected.length}개 건물 합치기', style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold)),
+              Text(
+                '${selected.length}개 건물 합치기',
+                style: const TextStyle(
+                  fontSize: 16.5,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
             ],
           ),
           content: Column(
@@ -1093,14 +1141,27 @@ class _HousingScreenState extends State<HousingScreen>
               const SizedBox(height: 14),
               TextField(
                 controller: nameCtrl,
-                decoration: const InputDecoration(labelText: '새 건물 이름', border: OutlineInputBorder(), isDense: true),
+                decoration: const InputDecoration(
+                  labelText: '새 건물 이름',
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                ),
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<HousingZone>(
                 initialValue: selectedZone,
-                decoration: const InputDecoration(labelText: '구역', border: OutlineInputBorder(), isDense: true),
-                items: HousingZone.values.map((z) => DropdownMenuItem(value: z, child: Text(z.label))).toList(),
-                onChanged: (v) => setDlgState(() => selectedZone = v ?? selectedZone),
+                decoration: const InputDecoration(
+                  labelText: '구역',
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                ),
+                items: HousingZone.values
+                    .map(
+                      (z) => DropdownMenuItem(value: z, child: Text(z.label)),
+                    )
+                    .toList(),
+                onChanged: (v) =>
+                    setDlgState(() => selectedZone = v ?? selectedZone),
               ),
             ],
           ),
@@ -1132,12 +1193,15 @@ class _HousingScreenState extends State<HousingScreen>
     final mergedRing = computeConvexHull(allPoints);
 
     final mergedId = 'merged_${DateTime.now().millisecondsSinceEpoch}';
-    final mergedName = nameCtrl.text.trim().isEmpty ? defaultName : nameCtrl.text.trim();
+    final mergedName = nameCtrl.text.trim().isEmpty
+        ? defaultName
+        : nameCtrl.text.trim();
     // 층수를 고쳐 둔 동이 있으면 그 값으로 — 합친 뒤 도로 낮아지지 않게.
     final maxFloors = selected
         .map((b) => _overrides[b.id]?.floors ?? b.floors)
         .reduce(math.max);
-    final hex = '#${selectedColor.toARGB32().toRadixString(16).padLeft(8, '0').substring(2).toUpperCase()}';
+    final hex =
+        '#${selectedColor.toARGB32().toRadixString(16).padLeft(8, '0').substring(2).toUpperCase()}';
 
     // 교내 건물을 합치면 결과도 교내 건물이고 용도(기숙사·강의동…)를 이어받는다.
     final traits = mergedCampusTraits(selected);
@@ -1162,15 +1226,21 @@ class _HousingScreenState extends State<HousingScreen>
     );
 
     try {
-      await HousingService.saveCustomBuilding(building: newBuilding, override: newOverride);
+      await HousingService.saveCustomBuilding(
+        building: newBuilding,
+        override: newOverride,
+      );
 
       // 기존 건물들은 병합되어 숨김 처리
       for (final oldB in selected) {
-        final oldO = (_overrides[oldB.id] ?? HousingBuildingOverride(
-          buildingId: oldB.id,
-          name: oldB.officialName ?? '',
-          zone: selectedZone,
-        )).copyWith(mergedWith: mergedId, isDeleted: true);
+        final oldO =
+            (_overrides[oldB.id] ??
+                    HousingBuildingOverride(
+                      buildingId: oldB.id,
+                      name: oldB.officialName ?? '',
+                      zone: selectedZone,
+                    ))
+                .copyWith(mergedWith: mergedId, isDeleted: true);
         await HousingService.setOverride(oldO);
         _overrides = {..._overrides, oldB.id: oldO};
       }
@@ -1195,9 +1265,9 @@ class _HousingScreenState extends State<HousingScreen>
     });
 
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('🔗 [ $mergedName ] 건물로 병합되었습니다.')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('🔗 [ $mergedName ] 건물로 병합되었습니다.')));
   }
 
   Future<void> _promptAddBlockAt(Offset worldPt) async {
@@ -1212,12 +1282,17 @@ class _HousingScreenState extends State<HousingScreen>
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDlgState) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
           title: const Row(
             children: [
               Icon(Icons.add_box_rounded, color: Color(0xFF03C75A)),
               SizedBox(width: 8),
-              Text('새 건물 블록 배치', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold)),
+              Text(
+                '새 건물 블록 배치',
+                style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold),
+              ),
             ],
           ),
           content: SingleChildScrollView(
@@ -1232,7 +1307,11 @@ class _HousingScreenState extends State<HousingScreen>
                 const SizedBox(height: 12),
                 TextField(
                   controller: nameCtrl,
-                  decoration: const InputDecoration(labelText: '건물 이름', border: OutlineInputBorder(), isDense: true),
+                  decoration: const InputDecoration(
+                    labelText: '건물 이름',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
                 ),
                 const SizedBox(height: 10),
                 Row(
@@ -1241,7 +1320,11 @@ class _HousingScreenState extends State<HousingScreen>
                       child: TextField(
                         controller: floorCtrl,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(labelText: '층수', border: OutlineInputBorder(), isDense: true),
+                        decoration: const InputDecoration(
+                          labelText: '층수',
+                          border: OutlineInputBorder(),
+                          isDense: true,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -1249,15 +1332,30 @@ class _HousingScreenState extends State<HousingScreen>
                       flex: 2,
                       child: DropdownButtonFormField<HousingZone>(
                         initialValue: selectedZone,
-                        decoration: const InputDecoration(labelText: '구역', border: OutlineInputBorder(), isDense: true),
-                        items: HousingZone.values.map((z) => DropdownMenuItem(value: z, child: Text(z.label))).toList(),
-                        onChanged: (v) => setDlgState(() => selectedZone = v ?? selectedZone),
+                        decoration: const InputDecoration(
+                          labelText: '구역',
+                          border: OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                        items: HousingZone.values
+                            .map(
+                              (z) => DropdownMenuItem(
+                                value: z,
+                                child: Text(z.label),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (v) =>
+                            setDlgState(() => selectedZone = v ?? selectedZone),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 12),
-                const Text('건물 색상', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                const Text(
+                  '건물 색상',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                ),
                 const SizedBox(height: 6),
                 Wrap(
                   spacing: 8,
@@ -1272,9 +1370,18 @@ class _HousingScreenState extends State<HousingScreen>
                         decoration: BoxDecoration(
                           color: clr,
                           shape: BoxShape.circle,
-                          border: Border.all(color: isSel ? Colors.black87 : Colors.black12, width: isSel ? 2.5 : 1),
+                          border: Border.all(
+                            color: isSel ? Colors.black87 : Colors.black12,
+                            width: isSel ? 2.5 : 1,
+                          ),
                         ),
-                        child: isSel ? Icon(Icons.check, color: paletteCheckColor(clr), size: 14) : null,
+                        child: isSel
+                            ? Icon(
+                                Icons.check,
+                                color: paletteCheckColor(clr),
+                                size: 14,
+                              )
+                            : null,
                       ),
                     );
                   }).toList(),
@@ -1314,7 +1421,8 @@ class _HousingScreenState extends State<HousingScreen>
     final newId = 'custom_${DateTime.now().millisecondsSinceEpoch}';
     final name = nameCtrl.text.trim().isEmpty ? '신규 원룸' : nameCtrl.text.trim();
     final floors = int.tryParse(floorCtrl.text) ?? 3;
-    final hex = '#${selectedColor.toARGB32().toRadixString(16).padLeft(8, '0').substring(2).toUpperCase()}';
+    final hex =
+        '#${selectedColor.toARGB32().toRadixString(16).padLeft(8, '0').substring(2).toUpperCase()}';
 
     final newBuilding = BaseBuilding(
       id: newId,
@@ -1334,7 +1442,10 @@ class _HousingScreenState extends State<HousingScreen>
     );
 
     try {
-      await HousingService.saveCustomBuilding(building: newBuilding, override: override);
+      await HousingService.saveCustomBuilding(
+        building: newBuilding,
+        override: override,
+      );
     } catch (e) {
       debugPrint('add block save error: $e');
       if (mounted) showToast(context, adminWriteErrorMessage(e));
@@ -1356,9 +1467,9 @@ class _HousingScreenState extends State<HousingScreen>
     });
 
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('➕ [ $name ] 새 건물 블록이 생성되었습니다.')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('➕ [ $name ] 새 건물 블록이 생성되었습니다.')));
   }
 
   Future<void> _confirmDeleteBuilding(BaseBuilding b) async {
@@ -1372,7 +1483,10 @@ class _HousingScreenState extends State<HousingScreen>
           children: [
             Icon(Icons.delete_forever_rounded, color: Colors.red),
             SizedBox(width: 8),
-            Text('건물 블록 삭제', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold)),
+            Text(
+              '건물 블록 삭제',
+              style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold),
+            ),
           ],
         ),
         content: Text(
@@ -1399,11 +1513,14 @@ class _HousingScreenState extends State<HousingScreen>
 
     final isCustom = b.id.startsWith('custom_') || b.id.startsWith('merged_');
     // 지도 데이터에 구워진 건물은 지울 수 없으니 "삭제됨" 표시를 단다.
-    final hidden = (_overrides[b.id] ?? HousingBuildingOverride(
-      buildingId: b.id,
-      name: '',
-      zone: HousingZone.values.first,
-    )).copyWith(isDeleted: true);
+    final hidden =
+        (_overrides[b.id] ??
+                HousingBuildingOverride(
+                  buildingId: b.id,
+                  name: '',
+                  zone: HousingZone.values.first,
+                ))
+            .copyWith(isDeleted: true);
     try {
       if (isCustom) {
         await HousingService.deleteCustomBuilding(b.id);
@@ -1436,9 +1553,9 @@ class _HousingScreenState extends State<HousingScreen>
     });
 
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('🗑️ [ $name ] 건물이 삭제되었습니다.')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('🗑️ [ $name ] 건물이 삭제되었습니다.')));
   }
 
   /// 지도에 뜨는 이름(관리자가 붙인 이름 > 지도 데이터 이름).
@@ -1448,13 +1565,14 @@ class _HousingScreenState extends State<HousingScreen>
 
   /// 시세 제보를 받는 건물인지(상세 창의 자취방 부분을 그릴지).
   bool _isRentable(BaseBuilding b) => isHousingReportable(
-        b,
-        mapColor: _baseColors[b.id],
-        name: _mapName(b),
-        override: _overrides[b.id],
-        hasRent: _summaries.containsKey(b.id) ||
-            (_overrides[b.id]?.prices.isNotEmpty ?? false),
-      );
+    b,
+    mapColor: _baseColors[b.id],
+    name: _mapName(b),
+    override: _overrides[b.id],
+    hasRent:
+        _summaries.containsKey(b.id) ||
+        (_overrides[b.id]?.prices.isNotEmpty ?? false),
+  );
 
   void _onTapMap(Offset local) {
     final localWithoutOrigin = local - _origin;
@@ -1478,12 +1596,18 @@ class _HousingScreenState extends State<HousingScreen>
         return;
       } else if (_editTool == HousingEditTool.landmark) {
         // 빈 곳을 탭하면 새 위치. 이미 찍은 마커는 마커 쪽에서 받는다.
-        final world = _proj.unproject(localWithoutOrigin.dx, localWithoutOrigin.dy);
+        final world = _proj.unproject(
+          localWithoutOrigin.dx,
+          localWithoutOrigin.dy,
+        );
         _promptLandmark(world: world);
         return;
       } else if (_editTool == HousingEditTool.addBlock) {
         final proj = _proj;
-        final worldPt = proj.unproject(localWithoutOrigin.dx, localWithoutOrigin.dy);
+        final worldPt = proj.unproject(
+          localWithoutOrigin.dx,
+          localWithoutOrigin.dy,
+        );
         _promptAddBlockAt(worldPt);
         return;
       }
@@ -1547,29 +1671,47 @@ class _HousingScreenState extends State<HousingScreen>
         // 중간에 뜨고 안내 배너는 반투명 상단바 뒤에 가려진다. 그래서 본문 전체를
         // 상단바 아래에서 시작시키고, 안쪽 오프셋은 단독 화면과 같게 둔다.
         const topBase = 10.0;
-        final embeddedTop = widget.isEmbedded ? MediaQuery.of(context).padding.top : 0.0;
+        final embeddedTop = widget.isEmbedded
+            ? MediaQuery.of(context).padding.top
+            : 0.0;
 
         // 아래쪽에 뜨는 막대들. 예전엔 비교함·그림자 막대와 오른쪽 지도
         // 도구가 같은 높이(아래 66~72)에 놓여, 막대가 도구의 축소·중심·더보기
         // 버튼을 덮었다. 막대끼리도 겹쳤다. 막대를 아래부터 쌓고 도구는 그 위로.
-        final showCompareBar = _compareBuildingIds.isNotEmpty && (_isListView || _peekBuilding == null);
-        final showShadowBar = !_isListView &&
+        final showCompareBar =
+            _compareBuildingIds.isNotEmpty &&
+            (_isListView || _peekBuilding == null);
+        final showShadowBar =
+            !_isListView &&
             _showShadows &&
             _peekBuilding == null &&
             _shapeDraft == null &&
             _mergeSelectedBuildingIds.length < 2;
-        final showEditBar = !_isListView && (_shapeDraft != null || _mergeSelectedBuildingIds.length >= 2);
+        final showEditBar =
+            !_isListView &&
+            (_shapeDraft != null || _mergeSelectedBuildingIds.length >= 2);
         const barBase = 66.0, barGap = 8.0;
         const compareBarH = 64.0, shadowBarH = 92.0, editBarH = 72.0;
         final compareBottom = barBase;
-        final shadowBottom = showCompareBar ? compareBottom + compareBarH + barGap : barBase + 6;
+        final shadowBottom = showCompareBar
+            ? compareBottom + compareBarH + barGap
+            : barBase + 6;
         // 카드에 가게 줄이 붙으면 그만큼(약 26) 카드가 높아진다.
-        final peekHasShops = _peekBuilding != null &&
+        final peekHasShops =
+            _peekBuilding != null &&
             (_overrides[_peekBuilding!.id]?.shops.isNotEmpty ?? false);
-        var hudBottom = _peekBuilding != null ? (peekHasShops ? 180.0 : 150.0) : barBase;
-        if (showCompareBar) hudBottom = math.max(hudBottom, compareBottom + compareBarH + barGap);
-        if (showShadowBar) hudBottom = math.max(hudBottom, shadowBottom + shadowBarH + barGap);
-        if (showEditBar) hudBottom = math.max(hudBottom, 76 + editBarH + barGap);
+        var hudBottom = _peekBuilding != null
+            ? (peekHasShops ? 180.0 : 150.0)
+            : barBase;
+        if (showCompareBar) {
+          hudBottom = math.max(hudBottom, compareBottom + compareBarH + barGap);
+        }
+        if (showShadowBar) {
+          hudBottom = math.max(hudBottom, shadowBottom + shadowBarH + barGap);
+        }
+        if (showEditBar) {
+          hudBottom = math.max(hudBottom, 76 + editBarH + barGap);
+        }
 
         // 뒤로가기는 카드부터 닫는다. 예전엔 카드가 떠 있어도 화면째 나갔다.
         // 캠퍼스맵 안에 끼운 경우는 빼는데, 그땐 앱 루트의 종료 팝업
@@ -1580,209 +1722,246 @@ class _HousingScreenState extends State<HousingScreen>
             if (!didPop) _closePeek();
           },
           child: Scaffold(
-          appBar: widget.isEmbedded
-              ? null
-              : AppBar(
-                  title: GestureDetector(
-                    onLongPress: () => _promptDeveloperMode(isDark, color),
-                    child: const Text("자취방 구하기"),
-                  ),
-                  backgroundColor: Colors.transparent,
-                  flexibleSpace: AppleAppBarFlexibleSpace(
-                    themeColor: color,
-                    isDark: isDark,
-                  ),
-                  iconTheme: IconThemeData(color: KnueTokens.onAccent(color)),
-                  actions: [
-                    ValueListenableBuilder<bool>(
-                      valueListenable: AdminAuthService.isAdmin,
-                      builder: (context, isAdmin, _) {
-                        if (!isAdmin) return const SizedBox.shrink();
-                        return Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconButton(
-                              onPressed: () => _openAddBuildingDialog(isDark, color),
-                              icon: const Icon(Icons.add_business_rounded),
-                              tooltip: "새 건물 추가 (개발자)",
-                            ),
-                            IconButton(
-                              onPressed: () => Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => const HousingAdminScreen(),
-                                ),
-                              ).then((_) => _load()),
-                              icon: const Icon(Icons.admin_panel_settings_rounded),
-                              tooltip: "자취방 관리 대시보드",
-                            ),
-                          ],
-                        );
-                      },
-                    ),
-                    IconButton(
-                      onPressed: () => _openFilterSheet(isDark),
-                      icon: Icon(
-                        _filter.isEmpty
-                            ? Icons.tune_rounded
-                            : Icons.filter_alt_rounded,
+            appBar: widget.isEmbedded
+                ? null
+                : AppBar(
+                    centerTitle: false,
+                    titleSpacing: 16,
+                    title: GestureDetector(
+                      onLongPress: () => _promptDeveloperMode(isDark, color),
+                      child: Text(
+                        "자취방 구하기",
+                        style: KnueTokens.appBarTitleStyle(color),
                       ),
-                      tooltip: "내 조건 찾기",
                     ),
-                    IconButton(
-                      onPressed: () => _showHelp(isDark),
-                      icon: const Icon(Icons.help_outline_rounded),
-                      tooltip: "지도 안내",
+                    backgroundColor: Colors.transparent,
+                    flexibleSpace: AppleAppBarFlexibleSpace(
+                      themeColor: color,
+                      isDark: isDark,
                     ),
-                  ],
-                ),
-          body: Padding(
-            padding: EdgeInsets.only(top: embeddedTop),
-            child: MediaQuery.removePadding(
-            context: context,
-            removeTop: widget.isEmbedded,
-            child: _loading
-              ? Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      CircularProgressIndicator(color: color),
-                      const SizedBox(height: 14),
-                      Text(
-                        '자취방 3D 지도를 준비하고 있어요...',
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w600,
-                          color: isDark ? Colors.white70 : Colors.black87,
+                    iconTheme: IconThemeData(
+                      color: KnueTokens.onAccent(color),
+                      size: 22,
+                    ),
+                    actions: [
+                      ValueListenableBuilder<bool>(
+                        valueListenable: AdminAuthService.isAdmin,
+                        builder: (context, isAdmin, _) {
+                          if (!isAdmin) return const SizedBox.shrink();
+                          return Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                onPressed: () =>
+                                    _openAddBuildingDialog(isDark, color),
+                                icon: const Icon(Icons.add_business_rounded),
+                                tooltip: "새 건물 추가 (개발자)",
+                              ),
+                              IconButton(
+                                onPressed: () =>
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) =>
+                                            const HousingAdminScreen(),
+                                      ),
+                                    ).then((_) {
+                                      if (mounted) _load();
+                                    }),
+                                icon: const Icon(
+                                  Icons.admin_panel_settings_rounded,
+                                ),
+                                tooltip: "자취방 관리 대시보드",
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                      IconButton(
+                        onPressed: () => _openFilterSheet(isDark),
+                        icon: Icon(
+                          _filter.isEmpty
+                              ? Icons.tune_rounded
+                              : Icons.filter_alt_rounded,
                         ),
+                        tooltip: "내 조건 찾기",
+                      ),
+                      IconButton(
+                        onPressed: () => _showHelp(isDark),
+                        icon: const Icon(Icons.help_outline_rounded),
+                        tooltip: "지도 안내",
                       ),
                     ],
                   ),
-                )
-              : Column(
-                  children: [
-                    _buildDevNoticeBanner(isDark),
-                    Expanded(
-                      child: Stack(
+            body: Padding(
+              padding: EdgeInsets.only(top: embeddedTop),
+              child: MediaQuery.removePadding(
+                context: context,
+                removeTop: widget.isEmbedded,
+                child: _loading
+                    ? Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            CircularProgressIndicator(color: color),
+                            const SizedBox(height: 14),
+                            Text(
+                              '자취방 3D 지도를 준비하고 있어요...',
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w600,
+                                color: isDark ? Colors.white70 : Colors.black87,
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    : Column(
                         children: [
-                          // 메인 뷰 (지도 또는 목록)
-                          Positioned.fill(
-                            child: _isListView
-                                ? HousingListView(
-                                    // 지도와 같은 목록 — 삭제·병합한 건물은 뺀다.
-                                    // (예전엔 에셋 목록을 그대로 넘겨 지운 건물
-                                    // 38곳·합친 조각 32곳이 목록에 남았다.)
-                                    buildings: _effectiveBuildings,
-                                    summaries: _summaries,
-                                    overrides: _overrides,
-                                    favoriteIds: _favoriteIds,
-                                    filter: _filter,
-                                    selectedZone: _selectedZone,
-                                    onlyFavorites: _onlyFavorites,
-                                    searchQuery: _searchQuery,
-                                    sortType: _sortType,
-                                    isDark: isDark,
-                                    themeColor: color,
-                                    onSortChanged: (st) =>
-                                        setState(() => _sortType = st),
-                                    onTapBuilding: (b) =>
-                                        _showDetail(b),
-                                    onToggleFavorite: (id) =>
-                                        _toggleFavorite(id),
-                                    onShowOnMap: (b) {
-                                      setState(() {
-                                        _isListView = false;
-                                        _peekBuilding = b;
-                                      });
-                                      _focusBuilding(b, openDetail: false);
-                                    },
-                                  )
-                                : _buildMap(isDark),
+                          _buildDevNoticeBanner(isDark),
+                          Expanded(
+                            child: Stack(
+                              children: [
+                                // 메인 뷰 (지도 또는 목록)
+                                Positioned.fill(
+                                  child: _isListView
+                                      ? HousingListView(
+                                          // 지도와 같은 목록 — 삭제·병합한 건물은 뺀다.
+                                          // (예전엔 에셋 목록을 그대로 넘겨 지운 건물
+                                          // 38곳·합친 조각 32곳이 목록에 남았다.)
+                                          buildings: _effectiveBuildings,
+                                          summaries: _summaries,
+                                          overrides: _overrides,
+                                          favoriteIds: _favoriteIds,
+                                          filter: _filter,
+                                          selectedZone: _selectedZone,
+                                          onlyFavorites: _onlyFavorites,
+                                          searchQuery: _searchQuery,
+                                          sortType: _sortType,
+                                          isDark: isDark,
+                                          themeColor: color,
+                                          onSortChanged: (st) =>
+                                              setState(() => _sortType = st),
+                                          onTapBuilding: (b) => _showDetail(b),
+                                          onToggleFavorite: (id) =>
+                                              _toggleFavorite(id),
+                                          onShowOnMap: (b) {
+                                            setState(() {
+                                              _isListView = false;
+                                              _peekBuilding = b;
+                                            });
+                                            _focusBuilding(
+                                              b,
+                                              openDetail: false,
+                                            );
+                                          },
+                                        )
+                                      : _buildMap(isDark),
+                                ),
+
+                                // 상단 검색 & 구역 필터 바
+                                Positioned(
+                                  top: topBase,
+                                  left: 12,
+                                  right: 12,
+                                  child: _buildSearchBar(isDark),
+                                ),
+
+                                // 건물 블록 병합 모드 플로팅 바 (2개 이상 선택 시)
+                                if (!_isListView && _shapeDraft != null)
+                                  Positioned(
+                                    bottom: 76,
+                                    left: 20,
+                                    right: 20,
+                                    child: _buildShapeEditBar(isDark),
+                                  ),
+
+                                if (!_isListView &&
+                                    _mergeSelectedBuildingIds.length >= 2)
+                                  Positioned(
+                                    bottom: 76,
+                                    left: 20,
+                                    right: 20,
+                                    child: _buildMergeFloatingBar(
+                                      isDark,
+                                      color,
+                                    ),
+                                  ),
+
+                                // 360도 회전 나침반 & 방위각 컨트롤러 HUD (지도 모드일 때만, 스니크픽 카드 높이에 따라 부드럽게 조정)
+                                if (!_isListView)
+                                  AnimatedPositioned(
+                                    duration: const Duration(milliseconds: 250),
+                                    curve: Curves.easeOutCubic,
+                                    bottom: hudBottom,
+                                    right: 14,
+                                    child: _buildRotationControls(
+                                      isDark,
+                                      color,
+                                    ),
+                                  ),
+
+                                // 하단 스니크픽 미니 요약 카드 (건물 선택 시)
+                                if (!_isListView && _peekBuilding != null)
+                                  Positioned(
+                                    bottom: 16,
+                                    left: 12,
+                                    right: 12,
+                                    // 아래로 밀어 닫는다(바텀시트처럼).
+                                    child: GestureDetector(
+                                      onVerticalDragEnd: (d) {
+                                        if ((d.primaryVelocity ?? 0) > 250) {
+                                          _closePeek();
+                                        }
+                                      },
+                                      child: _buildPeekCard(
+                                        _peekBuilding!,
+                                        isDark,
+                                        color,
+                                      ),
+                                    ),
+                                  ),
+
+                                // 비교함 플로팅 바 (1개 이상 담겼을 때)
+                                if (showCompareBar)
+                                  Positioned(
+                                    bottom: compareBottom,
+                                    left: 24,
+                                    right: 24,
+                                    child: _buildCompareFloatingBar(
+                                      isDark,
+                                      color,
+                                    ),
+                                  ),
+                                if (showShadowBar)
+                                  Positioned(
+                                    bottom: shadowBottom,
+                                    left: 16,
+                                    right: 16,
+                                    child: _buildShadowTimeBar(isDark, color),
+                                  ),
+                                // 지도/목록 모드 전환 플로팅 토글 버튼 (하단 중앙). 목록은 자취방
+                                // 목록이라 캠퍼스 모드에선 숨긴다.
+                                if (!_campusMode &&
+                                    (_isListView || _peekBuilding == null))
+                                  Positioned(
+                                    bottom: 16,
+                                    left: 0,
+                                    right: 0,
+                                    child: Center(
+                                      child: _buildViewModeToggle(
+                                        isDark,
+                                        color,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
                           ),
-
-                          // 상단 검색 & 구역 필터 바
-                          Positioned(
-                            top: topBase,
-                            left: 12,
-                            right: 12,
-                            child: _buildSearchBar(isDark),
-                          ),
-
-                          // 건물 블록 병합 모드 플로팅 바 (2개 이상 선택 시)
-                          if (!_isListView && _shapeDraft != null)
-                            Positioned(
-                              bottom: 76,
-                              left: 20,
-                              right: 20,
-                              child: _buildShapeEditBar(isDark),
-                            ),
-
-                          if (!_isListView && _mergeSelectedBuildingIds.length >= 2)
-                            Positioned(
-                              bottom: 76,
-                              left: 20,
-                              right: 20,
-                              child: _buildMergeFloatingBar(isDark, color),
-                            ),
-
-                          // 360도 회전 나침반 & 방위각 컨트롤러 HUD (지도 모드일 때만, 스니크픽 카드 높이에 따라 부드럽게 조정)
-                          if (!_isListView)
-                            AnimatedPositioned(
-                              duration: const Duration(milliseconds: 250),
-                              curve: Curves.easeOutCubic,
-                              bottom: hudBottom,
-                              right: 14,
-                              child: _buildRotationControls(isDark, color),
-                            ),
-
-                          // 하단 스니크픽 미니 요약 카드 (건물 선택 시)
-                          if (!_isListView && _peekBuilding != null)
-                            Positioned(
-                              bottom: 16,
-                              left: 12,
-                              right: 12,
-                              // 아래로 밀어 닫는다(바텀시트처럼).
-                              child: GestureDetector(
-                                onVerticalDragEnd: (d) {
-                                  if ((d.primaryVelocity ?? 0) > 250) _closePeek();
-                                },
-                                child: _buildPeekCard(_peekBuilding!, isDark, color),
-                              ),
-                            ),
-
-                                                    // 비교함 플로팅 바 (1개 이상 담겼을 때)
-                          if (showCompareBar)
-                            Positioned(
-                              bottom: compareBottom,
-                              left: 24,
-                              right: 24,
-                              child: _buildCompareFloatingBar(isDark, color),
-                            ),
-                          if (showShadowBar)
-                            Positioned(
-                              bottom: shadowBottom,
-                              left: 16,
-                              right: 16,
-                              child: _buildShadowTimeBar(isDark, color),
-                            ),
-// 지도/목록 모드 전환 플로팅 토글 버튼 (하단 중앙). 목록은 자취방
-                          // 목록이라 캠퍼스 모드에선 숨긴다.
-                          if (!_campusMode && (_isListView || _peekBuilding == null))
-                            Positioned(
-                              bottom: 16,
-                              left: 0,
-                              right: 0,
-                              child: Center(
-                                child: _buildViewModeToggle(isDark, color),
-                              ),
-                            ),
                         ],
                       ),
-                    ),
-                  ],
-                ),
+              ),
             ),
-          ),
           ),
         );
       },
@@ -1796,11 +1975,17 @@ class _HousingScreenState extends State<HousingScreen>
         if (isAdmin) {
           return Container(
             width: double.infinity,
-            color: const Color(0xFF03C75A).withValues(alpha: isDark ? 0.22 : 0.15),
+            color: const Color(
+              0xFF03C75A,
+            ).withValues(alpha: isDark ? 0.22 : 0.15),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             child: Row(
               children: [
-                const Icon(Icons.build_circle_rounded, color: Color(0xFF03C75A), size: 18),
+                const Icon(
+                  Icons.build_circle_rounded,
+                  color: Color(0xFF03C75A),
+                  size: 18,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -1821,12 +2006,21 @@ class _HousingScreenState extends State<HousingScreen>
                     showToast(context, "개발자 모드가 종료되었습니다.");
                   },
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.black12,
                       borderRadius: BorderRadius.circular(6),
                     ),
-                    child: const Text("종료", style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                    child: const Text(
+                      "종료",
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                   ),
                 ),
               ],
@@ -1841,16 +2035,27 @@ class _HousingScreenState extends State<HousingScreen>
           padding: const EdgeInsets.fromLTRB(16, 6, 4, 6),
           child: Row(
             children: [
-              const Icon(Icons.construction_rounded, color: Colors.blue, size: 18),
+              const Icon(
+                Icons.construction_rounded,
+                color: Colors.blue,
+                size: 18,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   "자취방 구하기는 지속적으로 개발 중이에요. 건물 정보가 정확하지 않을 수 있어요",
-                  style: TextStyle(color: Colors.blue, fontSize: _compact ? 12 : 13),
+                  style: TextStyle(
+                    color: Colors.blue,
+                    fontSize: _compact ? 12 : 13,
+                  ),
                 ),
               ),
               IconButton(
-                icon: const Icon(Icons.close_rounded, size: 18, color: Colors.blue),
+                icon: const Icon(
+                  Icons.close_rounded,
+                  size: 18,
+                  color: Colors.blue,
+                ),
                 tooltip: '안내 닫기',
                 visualDensity: VisualDensity.compact,
                 onPressed: _dismissNotice,
@@ -1951,7 +2156,9 @@ class _HousingScreenState extends State<HousingScreen>
                 ),
               ],
               border: Border.all(
-                color: isDark ? Colors.white12 : Colors.black.withValues(alpha: 0.08),
+                color: isDark
+                    ? Colors.white12
+                    : Colors.black.withValues(alpha: 0.08),
                 width: 0.8,
               ),
             ),
@@ -1959,66 +2166,71 @@ class _HousingScreenState extends State<HousingScreen>
             child: Material(
               type: MaterialType.transparency,
               child: ListView(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              shrinkWrap: true,
-              children: _getMatchingSearchResults().map((item) {
-                return ListTile(
-                  dense: true,
-                  leading: Container(
-                    width: 10,
-                    height: 10,
-                    decoration: BoxDecoration(
-                      color: item.color,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  title: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          item.name,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                shrinkWrap: true,
+                children: _getMatchingSearchResults().map((item) {
+                  return ListTile(
+                    dense: true,
+                    leading: Container(
+                      width: 10,
+                      height: 10,
+                      decoration: BoxDecoration(
+                        color: item.color,
+                        shape: BoxShape.circle,
                       ),
-                      const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF007AFF).withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: const Text(
-                          "상세보기 ›",
-                          style: TextStyle(
-                            fontSize: 10,
-                            color: Color(0xFF007AFF),
-                            fontWeight: FontWeight.w700,
+                    ),
+                    title: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            item.name,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                  subtitle: Text(
-                    item.subtitle,
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: isDark ? Colors.white54 : Colors.black54,
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 5,
+                            vertical: 1.5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(
+                              0xFF007AFF,
+                            ).withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: const Text(
+                            "상세보기 ›",
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: Color(0xFF007AFF),
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  onTap: () {
-                    _searchController.clear();
-                    setState(() => _searchQuery = '');
-                    _focusBuilding(item.building, openDetail: true);
-                  },
-                );
-              }).toList(),
+                    subtitle: Text(
+                      item.subtitle,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: isDark ? Colors.white54 : Colors.black54,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    onTap: () {
+                      _searchController.clear();
+                      setState(() => _searchQuery = '');
+                      _focusBuilding(item.building, openDetail: true);
+                    },
+                  );
+                }).toList(),
               ),
             ),
           ),
@@ -2032,25 +2244,56 @@ class _HousingScreenState extends State<HousingScreen>
             children: [
               // 캠퍼스맵에서 열었으면 캠퍼스/자취방을 오간다.
               if (widget.campusMode) ...[
-                _buildModeChip('캠퍼스', Icons.school_rounded, _campusMode, isDark, () => _setCampusMode(true)),
-                _buildModeChip('자취방', Icons.apartment_rounded, !_campusMode, isDark, () => _setCampusMode(false)),
+                _buildModeChip(
+                  '캠퍼스',
+                  Icons.school_rounded,
+                  _campusMode,
+                  isDark,
+                  () => _setCampusMode(true),
+                ),
+                _buildModeChip(
+                  '자취방',
+                  Icons.apartment_rounded,
+                  !_campusMode,
+                  isDark,
+                  () => _setCampusMode(false),
+                ),
               ],
               if (!_campusMode) ...[
                 if (_hasActiveFilters) _buildResetFilterChip(isDark),
                 // 캠퍼스맵 안에 끼우면 상단바가 없어서 "내 조건 찾기"로 갈 길이
                 // 없었다. 칩으로 둔다.
                 if (widget.isEmbedded)
-                  _buildQuickFilterChip('내 조건 찾기', !_filter.isEmpty, isDark,
-                      onTap: () => _openFilterSheet(isDark)),
+                  _buildQuickFilterChip(
+                    '내 조건 찾기',
+                    !_filter.isEmpty,
+                    isDark,
+                    onTap: () => _openFilterSheet(isDark),
+                  ),
                 _buildPriceTagToggleChip(isDark),
               ],
               _buildLabelToggleChip(isDark),
               if (!_campusMode) ...[
                 _buildFavoriteChip(isDark),
-                _buildQuickFilterChip('월 35 이하', _quickMaxRent35, isDark, onTap: _toggleQuickMaxRent35),
-                _buildQuickFilterChip('원룸/1.5룸', _quickRoomTypes, isDark, onTap: _toggleQuickRoomTypes),
+                _buildQuickFilterChip(
+                  '월 35 이하',
+                  _quickMaxRent35,
+                  isDark,
+                  onTap: _toggleQuickMaxRent35,
+                ),
+                _buildQuickFilterChip(
+                  '원룸/1.5룸',
+                  _quickRoomTypes,
+                  isDark,
+                  onTap: _toggleQuickRoomTypes,
+                ),
                 if (widget.isEmbedded)
-                  _buildQuickFilterChip('지도 안내', false, isDark, onTap: () => _showHelp(isDark)),
+                  _buildQuickFilterChip(
+                    '지도 안내',
+                    false,
+                    isDark,
+                    onTap: () => _showHelp(isDark),
+                  ),
               ],
             ],
           ),
@@ -2080,7 +2323,8 @@ class _HousingScreenState extends State<HousingScreen>
     final sub = isDark ? Colors.white60 : Colors.black54;
     const amber = Color(0xFFFFA000);
     final now = nowInKst();
-    final isToday = now.year == _shadowDay.year &&
+    final isToday =
+        now.year == _shadowDay.year &&
         now.month == _shadowDay.month &&
         now.day == _shadowDay.day;
     return Material(
@@ -2122,13 +2366,20 @@ class _HousingScreenState extends State<HousingScreen>
                   child: Text(
                     '해 높이 ${sun.altitude.round()}° · ${_sunDirectionLabel(sun.azimuth)}',
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 11.5, color: sub, fontFamily: KnueTokens.fontFamily),
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: sub,
+                      fontFamily: KnueTokens.fontFamily,
+                    ),
                   ),
                 ),
                 if (isToday)
                   TextButton(
-                    onPressed: () => _setShadowMinute(_clampToDaylight(nowInKst().minute)),
-                    style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                    onPressed: () =>
+                        _setShadowMinute(_clampToDaylight(nowInKst().minute)),
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                    ),
                     child: const Text('지금', style: TextStyle(fontSize: 12)),
                   ),
                 IconButton(
@@ -2156,7 +2407,9 @@ class _HousingScreenState extends State<HousingScreen>
                     child: Slider(
                       min: _sunTimes.sunrise.toDouble(),
                       max: _sunTimes.sunset.toDouble(),
-                      divisions: ((_sunTimes.sunset - _sunTimes.sunrise) / 5).round().clamp(1, 1000),
+                      divisions: ((_sunTimes.sunset - _sunTimes.sunrise) / 5)
+                          .round()
+                          .clamp(1, 1000),
                       value: _shadowMinute
                           .clamp(_sunTimes.sunrise, _sunTimes.sunset)
                           .toDouble(),
@@ -2234,8 +2487,8 @@ class _HousingScreenState extends State<HousingScreen>
             color: isSelected
                 ? const Color(0xFF007AFF)
                 : (isDark
-                    ? const Color(0xFF2C2C2E).withValues(alpha: 0.88)
-                    : Colors.white.withValues(alpha: 0.92)),
+                      ? const Color(0xFF2C2C2E).withValues(alpha: 0.88)
+                      : Colors.white.withValues(alpha: 0.92)),
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: isSelected
@@ -2248,11 +2501,7 @@ class _HousingScreenState extends State<HousingScreen>
             mainAxisSize: MainAxisSize.min,
             children: [
               if (isSelected) ...[
-                const Icon(
-                  Icons.check_rounded,
-                  size: 13,
-                  color: Colors.white,
-                ),
+                const Icon(Icons.check_rounded, size: 13, color: Colors.white),
                 const SizedBox(width: 3),
               ],
               Text(
@@ -2276,7 +2525,9 @@ class _HousingScreenState extends State<HousingScreen>
     final isSelected = _onlyFavorites;
     // 지도에 있는 건물만 센다. 찜한 뒤 지워지거나 합쳐진 건물까지 세면
     // "찜 3"인데 찜만 보기엔 2곳만 뜬다.
-    final count = _effectiveBuildings.where((b) => _favoriteIds.contains(b.id)).length;
+    final count = _effectiveBuildings
+        .where((b) => _favoriteIds.contains(b.id))
+        .length;
     return Padding(
       padding: const EdgeInsets.only(right: 6),
       child: GestureDetector(
@@ -2295,8 +2546,8 @@ class _HousingScreenState extends State<HousingScreen>
             color: isSelected
                 ? Colors.redAccent
                 : (isDark
-                    ? const Color(0xFF2C2C2E).withValues(alpha: 0.88)
-                    : Colors.white.withValues(alpha: 0.92)),
+                      ? const Color(0xFF2C2C2E).withValues(alpha: 0.88)
+                      : Colors.white.withValues(alpha: 0.92)),
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: isSelected
@@ -2334,7 +2585,13 @@ class _HousingScreenState extends State<HousingScreen>
     );
   }
 
-  Widget _buildModeChip(String label, IconData icon, bool selected, bool isDark, VoidCallback onTap) {
+  Widget _buildModeChip(
+    String label,
+    IconData icon,
+    bool selected,
+    bool isDark,
+    VoidCallback onTap,
+  ) {
     const green = Color(0xFF03C75A);
     return Padding(
       padding: const EdgeInsets.only(right: 6),
@@ -2345,21 +2602,36 @@ class _HousingScreenState extends State<HousingScreen>
           decoration: BoxDecoration(
             color: selected
                 ? green
-                : (isDark ? const Color(0xFF2C2C2E).withValues(alpha: 0.88) : Colors.white.withValues(alpha: 0.92)),
+                : (isDark
+                      ? const Color(0xFF2C2C2E).withValues(alpha: 0.88)
+                      : Colors.white.withValues(alpha: 0.92)),
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: selected ? Colors.transparent : (isDark ? Colors.white12 : Colors.black12), width: 0.6),
+            border: Border.all(
+              color: selected
+                  ? Colors.transparent
+                  : (isDark ? Colors.white12 : Colors.black12),
+              width: 0.6,
+            ),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 13, color: selected ? Colors.white : (isDark ? Colors.white70 : green)),
+              Icon(
+                icon,
+                size: 13,
+                color: selected
+                    ? Colors.white
+                    : (isDark ? Colors.white70 : green),
+              ),
               const SizedBox(width: 4),
               Text(
                 label,
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                  color: selected ? Colors.white : (isDark ? Colors.white70 : Colors.black87),
+                  color: selected
+                      ? Colors.white
+                      : (isDark ? Colors.white70 : Colors.black87),
                 ),
               ),
             ],
@@ -2387,10 +2659,14 @@ class _HousingScreenState extends State<HousingScreen>
           decoration: BoxDecoration(
             color: on
                 ? const Color(0xFF007AFF)
-                : (isDark ? const Color(0xFF2C2C2E).withValues(alpha: 0.88) : Colors.white.withValues(alpha: 0.92)),
+                : (isDark
+                      ? const Color(0xFF2C2C2E).withValues(alpha: 0.88)
+                      : Colors.white.withValues(alpha: 0.92)),
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: on ? Colors.transparent : (isDark ? Colors.white12 : Colors.black12),
+              color: on
+                  ? Colors.transparent
+                  : (isDark ? Colors.white12 : Colors.black12),
               width: 0.6,
             ),
           ),
@@ -2400,7 +2676,9 @@ class _HousingScreenState extends State<HousingScreen>
               Icon(
                 on ? Icons.label_rounded : Icons.label_off_outlined,
                 size: 13,
-                color: on ? Colors.white : (isDark ? Colors.white70 : const Color(0xFF007AFF)),
+                color: on
+                    ? Colors.white
+                    : (isDark ? Colors.white70 : const Color(0xFF007AFF)),
               ),
               const SizedBox(width: 4),
               Text(
@@ -2408,7 +2686,9 @@ class _HousingScreenState extends State<HousingScreen>
                 style: TextStyle(
                   fontSize: 11.5,
                   fontWeight: on ? FontWeight.w700 : FontWeight.w500,
-                  color: on ? Colors.white : (isDark ? Colors.white70 : Colors.black87),
+                  color: on
+                      ? Colors.white
+                      : (isDark ? Colors.white70 : Colors.black87),
                 ),
               ),
             ],
@@ -2434,8 +2714,8 @@ class _HousingScreenState extends State<HousingScreen>
             color: isSelected
                 ? const Color(0xFF007AFF)
                 : (isDark
-                    ? const Color(0xFF2C2C2E).withValues(alpha: 0.88)
-                    : Colors.white.withValues(alpha: 0.92)),
+                      ? const Color(0xFF2C2C2E).withValues(alpha: 0.88)
+                      : Colors.white.withValues(alpha: 0.92)),
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: isSelected
@@ -2450,7 +2730,9 @@ class _HousingScreenState extends State<HousingScreen>
               Icon(
                 isSelected ? Icons.sell_rounded : Icons.sell_outlined,
                 size: 13,
-                color: isSelected ? Colors.white : (isDark ? Colors.white70 : const Color(0xFF007AFF)),
+                color: isSelected
+                    ? Colors.white
+                    : (isDark ? Colors.white70 : const Color(0xFF007AFF)),
               ),
               const SizedBox(width: 4),
               Text(
@@ -2493,7 +2775,11 @@ class _HousingScreenState extends State<HousingScreen>
     final matchedIds = <String>{};
 
     // 0. 가게 이름·업종 — 그 가게가 든 건물로 옮겨 간다.
-    for (final (id, shop) in findShops(_overrides, q, matchesKoreanHousingSearch)) {
+    for (final (id, shop) in findShops(
+      _overrides,
+      q,
+      matchesKoreanHousingSearch,
+    )) {
       BaseBuilding? b;
       for (final elem in _effectiveBuildings) {
         if (elem.id == id) {
@@ -2507,7 +2793,10 @@ class _HousingScreenState extends State<HousingScreen>
       results.add(
         _SearchResultItem(
           name: shop.name,
-          subtitle: ['🏪 $bName', if (shop.detail.isNotEmpty) shop.detail].join(' · '),
+          subtitle: [
+            '🏪 $bName',
+            if (shop.detail.isNotEmpty) shop.detail,
+          ].join(' · '),
           color: const Color(0xFFFF9800),
           building: b,
         ),
@@ -2556,7 +2845,9 @@ class _HousingScreenState extends State<HousingScreen>
           item,
           _effectiveBuildings,
           linkedOneRoomId: (id) => _summaries[id]?.oneRoomId,
-          nameOf: (x) => (_overrides[x.id]?.isNamed ?? false) ? _overrides[x.id]!.name : x.officialName,
+          nameOf: (x) => (_overrides[x.id]?.isNamed ?? false)
+              ? _overrides[x.id]!.name
+              : x.officialName,
         );
         if (b == null || matchedIds.contains(b.id)) continue;
         matchedIds.add(b.id);
@@ -2730,72 +3021,80 @@ class _HousingScreenState extends State<HousingScreen>
 
           // 여기부터는 폰에서 [더보기]를 눌러야 보인다.
           if (showAll) ...[
-          // 원룸 시세 뱃지 토글 (기본 끈 상태, 터치 시 켜짐)
-          _hudIconButton(
-            icon: _showPriceTags ? Icons.sell_rounded : Icons.sell_outlined,
-            tooltip: _showPriceTags ? "원룸 시세 뱃지 끄기" : "원룸 시세 뱃지 켜기",
-            onTap: () => setState(() => _showPriceTags = !_showPriceTags),
-            isDark: isDark,
-            active: _showPriceTags,
-            activeColor: themeClr,
-          ),
-          const SizedBox(height: 4),
+            // 원룸 시세 뱃지 토글 (기본 끈 상태, 터치 시 켜짐)
+            _hudIconButton(
+              icon: _showPriceTags ? Icons.sell_rounded : Icons.sell_outlined,
+              tooltip: _showPriceTags ? "원룸 시세 뱃지 끄기" : "원룸 시세 뱃지 켜기",
+              onTap: () => setState(() => _showPriceTags = !_showPriceTags),
+              isDark: isDark,
+              active: _showPriceTags,
+              activeColor: themeClr,
+            ),
+            const SizedBox(height: 4),
 
-          // 건물 이름표 토글
-          _hudIconButton(
-            icon: _showLabels ? Icons.label_rounded : Icons.label_off_outlined,
-            tooltip: _showLabels ? "건물 이름표 끄기" : "건물 이름표 켜기",
-            onTap: _toggleLabels,
-            isDark: isDark,
-            active: _showLabels,
-            activeColor: themeClr,
-          ),
-          const SizedBox(height: 4),
+            // 건물 이름표 토글
+            _hudIconButton(
+              icon: _showLabels
+                  ? Icons.label_rounded
+                  : Icons.label_off_outlined,
+              tooltip: _showLabels ? "건물 이름표 끄기" : "건물 이름표 켜기",
+              onTap: _toggleLabels,
+              isDark: isDark,
+              active: _showLabels,
+              activeColor: themeClr,
+            ),
+            const SizedBox(height: 4),
 
-          // 도보 등시선: 누른 건물 기준, 켰을 때만
-          _hudIconButton(
-            icon: _showIsochrone ? Icons.radar_rounded : Icons.radar_outlined,
-            tooltip: _showIsochrone ? "도보 등시선 끄기" : "도보 등시선 켜기(누른 건물 기준)",
-            onTap: () {
-              setState(() => _showIsochrone = !_showIsochrone);
-              if (_showIsochrone && _peekBuilding == null && _selectedId == null) {
-                showToast(context, '건물을 누르면 그 건물에서 걸어서 3·5·10분 거리가 보여요.');
-              }
-            },
-            isDark: isDark,
-            active: _showIsochrone,
-            activeColor: themeClr,
-          ),
-          const SizedBox(height: 4),
+            // 도보 등시선: 누른 건물 기준, 켰을 때만
+            _hudIconButton(
+              icon: _showIsochrone ? Icons.radar_rounded : Icons.radar_outlined,
+              tooltip: _showIsochrone ? "도보 등시선 끄기" : "도보 등시선 켜기(누른 건물 기준)",
+              onTap: () {
+                setState(() => _showIsochrone = !_showIsochrone);
+                if (_showIsochrone &&
+                    _peekBuilding == null &&
+                    _selectedId == null) {
+                  showToast(context, '건물을 누르면 그 건물에서 걸어서 3·5·10분 거리가 보여요.');
+                }
+              },
+              isDark: isDark,
+              active: _showIsochrone,
+              activeColor: themeClr,
+            ),
+            const SizedBox(height: 4),
 
-          // 시간별 그림자
-          _hudIconButton(
-            icon: _showShadows ? Icons.wb_sunny_rounded : Icons.wb_sunny_outlined,
-            tooltip: _showShadows ? "그림자 끄기" : "시간별 그림자 보기",
-            onTap: _toggleShadows,
-            isDark: isDark,
-            active: _showShadows,
-            activeColor: themeClr,
-          ),
-          const SizedBox(height: 4),
+            // 시간별 그림자
+            _hudIconButton(
+              icon: _showShadows
+                  ? Icons.wb_sunny_rounded
+                  : Icons.wb_sunny_outlined,
+              tooltip: _showShadows ? "그림자 끄기" : "시간별 그림자 보기",
+              onTap: _toggleShadows,
+              isDark: isDark,
+              active: _showShadows,
+              activeColor: themeClr,
+            ),
+            const SizedBox(height: 4),
 
-          // 위에서 보기(평면) ↔ 3D. 켜진 표시가 "위에서 보기"를 가리키도록
-          // 아이콘은 지도 하나로 둔다(3D 아이콘이 칠해지면 3D가 켜진 걸로 읽힌다).
-          _hudIconButton(
-            icon: _topDown ? Icons.map_rounded : Icons.map_outlined,
-            tooltip: _topDown ? "3D로 보기" : "위에서 보기",
-            onTap: _toggleTopDown,
-            isDark: isDark,
-            active: _topDown,
-            activeColor: themeClr,
-          ),
+            // 위에서 보기(평면) ↔ 3D. 켜진 표시가 "위에서 보기"를 가리키도록
+            // 아이콘은 지도 하나로 둔다(3D 아이콘이 칠해지면 3D가 켜진 걸로 읽힌다).
+            _hudIconButton(
+              icon: _topDown ? Icons.map_rounded : Icons.map_outlined,
+              tooltip: _topDown ? "3D로 보기" : "위에서 보기",
+              onTap: _toggleTopDown,
+              isDark: isDark,
+              active: _topDown,
+              activeColor: themeClr,
+            ),
           ],
 
           // 폰: 지도 도구 펼치기/접기
           if (_compact) ...[
             const SizedBox(height: 4),
             _hudIconButton(
-              icon: _hudExpanded ? Icons.expand_less_rounded : Icons.more_horiz_rounded,
+              icon: _hudExpanded
+                  ? Icons.expand_less_rounded
+                  : Icons.more_horiz_rounded,
               tooltip: _hudExpanded ? "지도 도구 접기" : "지도 도구 더보기",
               onTap: () => setState(() => _hudExpanded = !_hudExpanded),
               isDark: isDark,
@@ -2812,16 +3111,19 @@ class _HousingScreenState extends State<HousingScreen>
     required Color color,
     required String label,
     required VoidCallback onTap,
-  }) =>
-      Semantics(
-        button: true,
-        label: label,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: onTap,
-          child: SizedBox(width: 44, height: 44, child: Icon(icon, color: color, size: 22)),
-        ),
-      );
+  }) => Semantics(
+    button: true,
+    label: label,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: SizedBox(
+        width: 44,
+        height: 44,
+        child: Icon(icon, color: color, size: 22),
+      ),
+    ),
+  );
 
   /// 미리보기 카드를 닫고 고른 건물도 푼다. X·아래로 밀기·뒤로가기가 다 이걸 쓴다.
   void _closePeek() {
@@ -2837,14 +3139,17 @@ class _HousingScreenState extends State<HousingScreen>
     final s = _summaries[b.id] ?? HousingSummary.empty;
     final known = _resolvedKnown(b.id);
     final isFav = _favoriteIds.contains(b.id);
-    final name = known?.name ?? b.officialName ?? (b.isCampus ? '캠퍼스 건물' : '이름 미확인 건물');
+    final name =
+        known?.name ?? b.officialName ?? (b.isCampus ? '캠퍼스 건물' : '이름 미확인 건물');
     final monthly = s.avgMonthlyTotal ?? s.avgRent;
 
     return Material(
       color: Colors.transparent,
       child: Container(
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1C1C1E).withValues(alpha: 0.96) : Colors.white.withValues(alpha: 0.98),
+          color: isDark
+              ? const Color(0xFF1C1C1E).withValues(alpha: 0.96)
+              : Colors.white.withValues(alpha: 0.98),
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
@@ -2854,7 +3159,9 @@ class _HousingScreenState extends State<HousingScreen>
             ),
           ],
           border: Border.all(
-            color: isDark ? Colors.white12 : Colors.black.withValues(alpha: 0.08),
+            color: isDark
+                ? Colors.white12
+                : Colors.black.withValues(alpha: 0.08),
             width: 0.8,
           ),
         ),
@@ -2874,9 +3181,15 @@ class _HousingScreenState extends State<HousingScreen>
                     // 구역 딱지는 "캠퍼스 시설"만 — 원룸 구역 태그는 뺐다.
                     if (known != null && b.isCampus) ...[
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
-                          color: badgeZone(b, known).color.withValues(alpha: isDark ? 0.22 : 0.12),
+                          color: badgeZone(
+                            b,
+                            known,
+                          ).color.withValues(alpha: isDark ? 0.22 : 0.12),
                           borderRadius: BorderRadius.circular(5),
                         ),
                         child: Row(
@@ -2906,7 +3219,10 @@ class _HousingScreenState extends State<HousingScreen>
                     ],
                     Expanded(
                       child: Text(
-                        displayAddress(b, _overrides[b.id]), // 관리자가 고친 주소까지(상세 창과 같게)
+                        displayAddress(
+                          b,
+                          _overrides[b.id],
+                        ), // 관리자가 고친 주소까지(상세 창과 같게)
                         style: TextStyle(
                           fontSize: 11,
                           color: isDark ? Colors.white54 : Colors.black54,
@@ -2921,8 +3237,12 @@ class _HousingScreenState extends State<HousingScreen>
                     // 여백 4)이라 빗나가면 카드 전체가 눌려 상세 창이 열렸다.
                     if (!b.isCampus)
                       _peekIconButton(
-                        icon: isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                        color: isFav ? Colors.redAccent : (isDark ? Colors.white54 : Colors.black38),
+                        icon: isFav
+                            ? Icons.favorite_rounded
+                            : Icons.favorite_border_rounded,
+                        color: isFav
+                            ? Colors.redAccent
+                            : (isDark ? Colors.white54 : Colors.black38),
                         label: isFav ? '찜 해제' : '찜하기',
                         onTap: () => _toggleFavorite(b.id),
                       ),
@@ -2994,18 +3314,26 @@ class _HousingScreenState extends State<HousingScreen>
                 const SizedBox(height: 8),
 
                 // 상가: 든 가게들. 누르면 상세에서 전체 목록을 본다.
-                if (_overrides[b.id]?.shops case final shops? when shops.isNotEmpty) ...[
+                if (_overrides[b.id]?.shops case final shops?
+                    when shops.isNotEmpty) ...[
                   const SizedBox(height: 6),
                   Row(
                     children: [
-                      const Icon(Icons.storefront_rounded, size: 14, color: Color(0xFFFF9800)),
+                      const Icon(
+                        Icons.storefront_rounded,
+                        size: 14,
+                        color: Color(0xFFFF9800),
+                      ),
                       const SizedBox(width: 4),
                       Expanded(
                         child: Text(
                           '가게 ${shops.length}곳 · ${shops.take(4).map((x) => x.name).join(', ')}${shops.length > 4 ? ' 외' : ''}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 12, color: isDark ? Colors.white70 : Colors.black87),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: isDark ? Colors.white70 : Colors.black87,
+                          ),
                         ),
                       ),
                     ],
@@ -3032,19 +3360,32 @@ class _HousingScreenState extends State<HousingScreen>
                           children: [
                             if (isAdmin) ...[
                               GestureDetector(
-                                onTap: () => _openEditBuildingSheet(b, isDark, themeClr),
+                                onTap: () =>
+                                    _openEditBuildingSheet(b, isDark, themeClr),
                                 child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 9,
+                                    vertical: 4,
+                                  ),
                                   margin: const EdgeInsets.only(right: 8),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFF03C75A).withValues(alpha: isDark ? 0.25 : 0.12),
+                                    color: const Color(
+                                      0xFF03C75A,
+                                    ).withValues(alpha: isDark ? 0.25 : 0.12),
                                     borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(color: const Color(0xFF03C75A), width: 0.8),
+                                    border: Border.all(
+                                      color: const Color(0xFF03C75A),
+                                      width: 0.8,
+                                    ),
                                   ),
                                   child: const Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Icon(Icons.edit_rounded, size: 13, color: Color(0xFF03C75A)),
+                                      Icon(
+                                        Icons.edit_rounded,
+                                        size: 13,
+                                        color: Color(0xFF03C75A),
+                                      ),
                                       SizedBox(width: 3),
                                       Text(
                                         '수정',
@@ -3095,12 +3436,20 @@ class _HousingScreenState extends State<HousingScreen>
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDlgState) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
           title: const Row(
             children: [
-              Icon(Icons.admin_panel_settings_rounded, color: Color(0xFF03C75A)),
+              Icon(
+                Icons.admin_panel_settings_rounded,
+                color: Color(0xFF03C75A),
+              ),
               SizedBox(width: 8),
-              Text("개발자 모드 활성화", style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+              Text(
+                "개발자 모드 활성화",
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+              ),
             ],
           ),
           content: Column(
@@ -3121,7 +3470,11 @@ class _HousingScreenState extends State<HousingScreen>
                   border: const OutlineInputBorder(),
                   isDense: true,
                   suffixIcon: IconButton(
-                    icon: Icon(obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                    icon: Icon(
+                      obscure
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                    ),
                     onPressed: () => setDlgState(() => obscure = !obscure),
                   ),
                 ),
@@ -3142,7 +3495,9 @@ class _HousingScreenState extends State<HousingScreen>
                   ? null
                   : () async {
                       setDlgState(() => verifying = true);
-                      final res = await AdminAuthService.unlock(controller.text);
+                      final res = await AdminAuthService.unlock(
+                        controller.text,
+                      );
                       if (!mounted) return;
                       if (res == AdminUnlockResult.ok) {
                         // 저장하는 사이 시트를 닫았으면 ctx가 이미 없다 — 닫힌 시트를 다시 닫으면 예외.
@@ -3155,7 +3510,14 @@ class _HousingScreenState extends State<HousingScreen>
                       }
                     },
               child: verifying
-                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
                   : const Text("확인"),
             ),
           ],
@@ -3189,13 +3551,21 @@ class _HousingScreenState extends State<HousingScreen>
             children: [
               Icon(icon, size: 16, color: Colors.grey),
               const SizedBox(width: 6),
-              Text('$title (${items.length})', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+              Text(
+                '$title (${items.length})',
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
               const Spacer(),
               TextButton.icon(
                 onPressed: onAdd,
                 icon: const Icon(Icons.add, size: 16),
                 label: const Text('추가', style: TextStyle(fontSize: 12)),
-                style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                ),
               ),
             ],
           ),
@@ -3210,9 +3580,18 @@ class _HousingScreenState extends State<HousingScreen>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(titleOf(items[i]), style: const TextStyle(fontSize: 13)),
+                          Text(
+                            titleOf(items[i]),
+                            style: const TextStyle(fontSize: 13),
+                          ),
                           if (subtitleOf(items[i]).isNotEmpty)
-                            Text(subtitleOf(items[i]), style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                            Text(
+                              subtitleOf(items[i]),
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: Colors.grey,
+                              ),
+                            ),
                         ],
                       ),
                     ),
@@ -3246,96 +3625,166 @@ class _HousingScreenState extends State<HousingScreen>
             TextField(
               controller: name,
               autofocus: true,
-              decoration: const InputDecoration(labelText: '가게 이름', border: OutlineInputBorder(), isDense: true),
+              decoration: const InputDecoration(
+                labelText: '가게 이름',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
             ),
             const SizedBox(height: 10),
             TextField(
               controller: category,
-              decoration: const InputDecoration(labelText: '업종 (예: 카페, 편의점)', border: OutlineInputBorder(), isDense: true),
+              decoration: const InputDecoration(
+                labelText: '업종 (예: 카페, 편의점)',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
             ),
             const SizedBox(height: 10),
             TextField(
               controller: floor,
-              decoration: const InputDecoration(labelText: '층 (예: 1층, 지하)', border: OutlineInputBorder(), isDense: true),
+              decoration: const InputDecoration(
+                labelText: '층 (예: 1층, 지하)',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
             ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('취소')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('확인')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('취소'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('확인'),
+          ),
         ],
       ),
     );
     final result = (ok == true && name.text.trim().isNotEmpty)
-        ? HousingShop(name: name.text.trim(), category: category.text.trim(), floor: floor.text.trim())
+        ? HousingShop(
+            name: name.text.trim(),
+            category: category.text.trim(),
+            floor: floor.text.trim(),
+          )
         : null;
     // 컨트롤러는 여기서 dispose하지 않는다. 대화상자가 닫히는 애니메이션
     // 동안 입력칸이 아직 그려져서, 바로 정리하면 disposed 컨트롤러 오류가 난다.
-    if (ok == true && result == null && mounted) showToast(context, '가게 이름을 입력해 주세요.');
+    if (ok == true && result == null && mounted) {
+      showToast(context, '가게 이름을 입력해 주세요.');
+    }
     return result;
   }
 
   /// 시세 한 건 넣기/고치기. 금액은 만원 단위. 취소하면 null.
-  Future<HousingPriceEntry?> _editPriceDialog(HousingPriceEntry? current) async {
-    final deposit = TextEditingController(text: current?.deposit.toString() ?? '');
-    final rent = TextEditingController(text: current?.monthlyRent.toString() ?? '');
-    final fee = TextEditingController(text: current?.maintenanceFee?.toString() ?? '');
+  Future<HousingPriceEntry?> _editPriceDialog(
+    HousingPriceEntry? current,
+  ) async {
+    final deposit = TextEditingController(
+      text: current?.deposit.toString() ?? '',
+    );
+    final rent = TextEditingController(
+      text: current?.monthlyRent.toString() ?? '',
+    );
+    final fee = TextEditingController(
+      text: current?.maintenanceFee?.toString() ?? '',
+    );
     // 방 구조는 칩으로 고른다 — 자유 입력이면 "원룸형"·"1룸"처럼 제각각 적혀
     // "내 조건 찾기"가 방 구조를 못 알아봤다.
     HousingRoomType? roomType = roomTypeFromText(current?.roomType);
     final asOf = TextEditingController(text: current?.asOf ?? '');
     final note = TextEditingController(text: current?.note ?? '');
-    InputDecoration deco(String label) =>
-        InputDecoration(labelText: label, border: const OutlineInputBorder(), isDense: true);
+    InputDecoration deco(String label) => InputDecoration(
+      labelText: label,
+      border: const OutlineInputBorder(),
+      isDense: true,
+    );
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => StatefulBuilder(builder: (ctx, setDlg) => AlertDialog(
-        title: Text(current == null ? '시세 추가' : '시세 고치기'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-                  Expanded(child: TextField(controller: deposit, keyboardType: TextInputType.number, decoration: deco('보증금(만원)'))),
-                  const SizedBox(width: 8),
-                  Expanded(child: TextField(controller: rent, keyboardType: TextInputType.number, decoration: deco('월세(만원)'))),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(child: TextField(controller: fee, keyboardType: TextInputType.number, decoration: deco('관리비(만원)'))),
-                  const SizedBox(width: 8),
-                  Expanded(child: TextField(controller: asOf, decoration: deco('기준 시기(예: 2026-09)'))),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlg) => AlertDialog(
+          title: Text(current == null ? '시세 추가' : '시세 고치기'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
                   children: [
-                    for (final t in HousingRoomType.values)
-                      ChoiceChip(
-                        label: Text(t.label, style: const TextStyle(fontSize: 12)),
-                        selected: roomType == t,
-                        onSelected: (sel) => setDlg(() => roomType = sel ? t : null),
+                    Expanded(
+                      child: TextField(
+                        controller: deposit,
+                        keyboardType: TextInputType.number,
+                        decoration: deco('보증금(만원)'),
                       ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextField(
+                        controller: rent,
+                        keyboardType: TextInputType.number,
+                        decoration: deco('월세(만원)'),
+                      ),
+                    ),
                   ],
                 ),
-              ),
-              const SizedBox(height: 10),
-              TextField(controller: note, decoration: deco('메모')),
-            ],
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: fee,
+                        keyboardType: TextInputType.number,
+                        decoration: deco('관리비(만원)'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextField(
+                        controller: asOf,
+                        decoration: deco('기준 시기(예: 2026-09)'),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final t in HousingRoomType.values)
+                        ChoiceChip(
+                          label: Text(
+                            t.label,
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                          selected: roomType == t,
+                          onSelected: (sel) =>
+                              setDlg(() => roomType = sel ? t : null),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(controller: note, decoration: deco('메모')),
+              ],
+            ),
           ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('취소'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('확인'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('취소')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('확인')),
-        ],
-      )),
+      ),
     );
     final d = int.tryParse(deposit.text.trim());
     final r = int.tryParse(rent.text.trim());
@@ -3351,34 +3800,55 @@ class _HousingScreenState extends State<HousingScreen>
         : null;
     // 컨트롤러는 여기서 dispose하지 않는다. 대화상자가 닫히는 애니메이션
     // 동안 입력칸이 아직 그려져서, 바로 정리하면 disposed 컨트롤러 오류가 난다.
-    if (ok == true && result == null && mounted) showToast(context, '보증금과 월세를 숫자로 입력해 주세요.');
+    if (ok == true && result == null && mounted) {
+      showToast(context, '보증금과 월세를 숫자로 입력해 주세요.');
+    }
     return result;
   }
 
   void _openEditBuildingSheet(BaseBuilding b, bool isDark, Color themeClr) {
     final existing = _overrides[b.id];
     final known = _resolvedKnown(b.id);
-    final nameCtrl = TextEditingController(text: known?.name ?? b.officialName ?? '');
+    final nameCtrl = TextEditingController(
+      text: known?.name ?? b.officialName ?? '',
+    );
     final addrCtrl = TextEditingController(text: displayAddress(b, existing));
-    final phoneCtrl = TextEditingController(text: existing?.landlordPhone ?? '');
-    final phone2Ctrl = TextEditingController(text: existing?.landlordPhone2 ?? '');
-    final floorCtrl = TextEditingController(text: (existing?.floors ?? b.floors).toString());
+    final phoneCtrl = TextEditingController(
+      text: existing?.landlordPhone ?? '',
+    );
+    final phone2Ctrl = TextEditingController(
+      text: existing?.landlordPhone2 ?? '',
+    );
+    final floorCtrl = TextEditingController(
+      text: (existing?.floors ?? b.floors).toString(),
+    );
     final yearCtrl = TextEditingController(
-      text: (existing?.builtYear ?? known?.builtYear ?? builtYearByName(b.officialName) ?? '').toString(),
+      text:
+          (existing?.builtYear ??
+                  known?.builtYear ??
+                  builtYearByName(b.officialName) ??
+                  '')
+              .toString(),
     );
     final noteCtrl = TextEditingController(text: existing?.note ?? '');
-    final mapFloorsCtrl = TextEditingController(text: existing?.mapFloors?.toString() ?? '');
+    final mapFloorsCtrl = TextEditingController(
+      text: existing?.mapFloors?.toString() ?? '',
+    );
 
     // 교내 건물은 원룸 구역이 아니라 "캠퍼스 시설"이 기본이다.
-    HousingZone selectedZone = existing?.zone ??
+    HousingZone selectedZone =
+        existing?.zone ??
         known?.zone ??
         (b.isCampus ? HousingZone.campus : HousingZone.values.first);
     Color? selectedColor = existing?.customColor;
     bool systemColor = existing?.usesSystemColor ?? false;
     // 창문은 지금 지도에 난 대로 시작한다(기본: 자취방 건물만).
     // (위에서 보기에선 창문을 안 그리니 그려진 창문이 아니라 원룸 여부로 본다.)
-    final windowsAtStart = existing?.showWindows ??
-        _buildings.any((x) => x.building.id == b.id && x.isOneRoom && !x.building.isCampus);
+    final windowsAtStart =
+        existing?.showWindows ??
+        _buildings.any(
+          (x) => x.building.id == b.id && x.isOneRoom && !x.building.isCampus,
+        );
     var windowsOn = windowsAtStart;
     var shops = [...?existing?.shops];
     var prices = [...?existing?.prices];
@@ -3419,9 +3889,19 @@ class _HousingScreenState extends State<HousingScreen>
                 const SizedBox(height: 12),
                 Row(
                   children: [
-                    const Icon(Icons.edit_rounded, color: Color(0xFF03C75A), size: 20),
+                    const Icon(
+                      Icons.edit_rounded,
+                      color: Color(0xFF03C75A),
+                      size: 20,
+                    ),
                     const SizedBox(width: 8),
-                    const Text("건물 정보 및 색상 편집", style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                    const Text(
+                      "건물 정보 및 색상 편집",
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                     const Spacer(),
                     IconButton(
                       icon: const Icon(Icons.close_rounded),
@@ -3429,7 +3909,10 @@ class _HousingScreenState extends State<HousingScreen>
                     ),
                   ],
                 ),
-                Text("건물 ID: ${b.id}", style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                Text(
+                  "건물 ID: ${b.id}",
+                  style: const TextStyle(fontSize: 11, color: Colors.grey),
+                ),
                 const SizedBox(height: 14),
 
                 TextField(
@@ -3442,7 +3925,10 @@ class _HousingScreenState extends State<HousingScreen>
                 ),
                 const SizedBox(height: 14),
 
-                const Text("건물 지도 색상 (옥상 및 입체 벽면)", style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+                const Text(
+                  "건물 지도 색상 (옥상 및 입체 벽면)",
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                ),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 10,
@@ -3454,14 +3940,21 @@ class _HousingScreenState extends State<HousingScreen>
                         systemColor = false;
                       }),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
                         decoration: BoxDecoration(
                           color: (selectedColor == null && !systemColor)
                               ? const Color(0xFF03C75A).withValues(alpha: 0.15)
-                              : (isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.05)),
+                              : (isDark
+                                    ? Colors.white10
+                                    : Colors.black.withValues(alpha: 0.05)),
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(
-                            color: (selectedColor == null && !systemColor) ? const Color(0xFF03C75A) : Colors.transparent,
+                            color: (selectedColor == null && !systemColor)
+                                ? const Color(0xFF03C75A)
+                                : Colors.transparent,
                             width: 1.5,
                           ),
                         ),
@@ -3469,8 +3962,12 @@ class _HousingScreenState extends State<HousingScreen>
                           "구역 색",
                           style: TextStyle(
                             fontSize: 12,
-                            fontWeight: (selectedColor == null && !systemColor) ? FontWeight.bold : FontWeight.normal,
-                            color: (selectedColor == null && !systemColor) ? const Color(0xFF03C75A) : (isDark ? Colors.white70 : Colors.black87),
+                            fontWeight: (selectedColor == null && !systemColor)
+                                ? FontWeight.bold
+                                : FontWeight.normal,
+                            color: (selectedColor == null && !systemColor)
+                                ? const Color(0xFF03C75A)
+                                : (isDark ? Colors.white70 : Colors.black87),
                           ),
                         ),
                       ),
@@ -3484,7 +3981,10 @@ class _HousingScreenState extends State<HousingScreen>
                       }),
                     ),
                     ...colorPresets.map((clr) {
-                      final isSel = !systemColor && selectedColor != null && selectedColor!.toARGB32() == clr.toARGB32();
+                      final isSel =
+                          !systemColor &&
+                          selectedColor != null &&
+                          selectedColor!.toARGB32() == clr.toARGB32();
                       return GestureDetector(
                         onTap: () => setSheetState(() {
                           selectedColor = clr;
@@ -3508,7 +4008,13 @@ class _HousingScreenState extends State<HousingScreen>
                               ),
                             ],
                           ),
-                          child: isSel ? Icon(Icons.check_rounded, color: paletteCheckColor(clr), size: 18) : null,
+                          child: isSel
+                              ? Icon(
+                                  Icons.check_rounded,
+                                  color: paletteCheckColor(clr),
+                                  size: 18,
+                                )
+                              : null,
                         ),
                       );
                     }),
@@ -3518,9 +4024,19 @@ class _HousingScreenState extends State<HousingScreen>
 
                 DropdownButtonFormField<HousingZone>(
                   initialValue: selectedZone,
-                  decoration: const InputDecoration(labelText: "원룸 구역", border: OutlineInputBorder(), isDense: true),
-                  items: HousingZone.values.map((z) => DropdownMenuItem(value: z, child: Text(z.label))).toList(),
-                  onChanged: (v) => setSheetState(() => selectedZone = v ?? HousingZone.values.first),
+                  decoration: const InputDecoration(
+                    labelText: "원룸 구역",
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                  items: HousingZone.values
+                      .map(
+                        (z) => DropdownMenuItem(value: z, child: Text(z.label)),
+                      )
+                      .toList(),
+                  onChanged: (v) => setSheetState(
+                    () => selectedZone = v ?? HousingZone.values.first,
+                  ),
                 ),
                 const SizedBox(height: 12),
 
@@ -3530,7 +4046,11 @@ class _HousingScreenState extends State<HousingScreen>
                       child: TextField(
                         controller: floorCtrl,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(labelText: "층수", border: OutlineInputBorder(), isDense: true),
+                        decoration: const InputDecoration(
+                          labelText: "층수",
+                          border: OutlineInputBorder(),
+                          isDense: true,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -3538,7 +4058,11 @@ class _HousingScreenState extends State<HousingScreen>
                       child: TextField(
                         controller: yearCtrl,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(labelText: "준공연도", border: OutlineInputBorder(), isDense: true),
+                        decoration: const InputDecoration(
+                          labelText: "준공연도",
+                          border: OutlineInputBorder(),
+                          isDense: true,
+                        ),
                       ),
                     ),
                   ],
@@ -3558,34 +4082,59 @@ class _HousingScreenState extends State<HousingScreen>
 
                 TextField(
                   controller: addrCtrl,
-                  decoration: const InputDecoration(labelText: "도로명 주소", border: OutlineInputBorder(), isDense: true),
+                  decoration: const InputDecoration(
+                    labelText: "도로명 주소",
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
                 ),
                 const SizedBox(height: 12),
 
                 TextField(
                   controller: phoneCtrl,
                   keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(labelText: "임대인/관리실 연락처", border: OutlineInputBorder(), isDense: true),
+                  decoration: const InputDecoration(
+                    labelText: "임대인/관리실 연락처",
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
                 ),
                 const SizedBox(height: 12),
 
                 TextField(
                   controller: phone2Ctrl,
                   keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(labelText: "2번째 연락처", border: OutlineInputBorder(), isDense: true),
+                  decoration: const InputDecoration(
+                    labelText: "2번째 연락처",
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
                 ),
                 const SizedBox(height: 12),
 
                 TextField(
                   controller: noteCtrl,
-                  decoration: const InputDecoration(labelText: "개발자/관리자 메모", border: OutlineInputBorder(), isDense: true),
+                  decoration: const InputDecoration(
+                    labelText: "개발자/관리자 메모",
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
                 ),
                 const SizedBox(height: 4),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   dense: true,
-                  title: const Text('창문 표시', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
-                  subtitle: const Text('벽에 창문을 그려요. 기본은 자취방 건물만 켜져 있어요.', style: TextStyle(fontSize: 11.5)),
+                  title: const Text(
+                    '창문 표시',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  subtitle: const Text(
+                    '벽에 창문을 그려요. 기본은 자취방 건물만 켜져 있어요.',
+                    style: TextStyle(fontSize: 11.5),
+                  ),
                   value: windowsOn,
                   onChanged: (v) => setSheetState(() => windowsOn = v),
                 ),
@@ -3604,9 +4153,12 @@ class _HousingScreenState extends State<HousingScreen>
                   },
                   onEdit: (i) async {
                     final x = await _editShopDialog(shops[i]);
-                    if (x != null) setSheetState(() => shops = [...shops]..[i] = x);
+                    if (x != null) {
+                      setSheetState(() => shops = [...shops]..[i] = x);
+                    }
                   },
-                  onRemove: (i) => setSheetState(() => shops = [...shops]..removeAt(i)),
+                  onRemove: (i) =>
+                      setSheetState(() => shops = [...shops]..removeAt(i)),
                 ),
                 const SizedBox(height: 12),
 
@@ -3623,9 +4175,12 @@ class _HousingScreenState extends State<HousingScreen>
                   },
                   onEdit: (i) async {
                     final x = await _editPriceDialog(prices[i]);
-                    if (x != null) setSheetState(() => prices = [...prices]..[i] = x);
+                    if (x != null) {
+                      setSheetState(() => prices = [...prices]..[i] = x);
+                    }
                   },
-                  onRemove: (i) => setSheetState(() => prices = [...prices]..removeAt(i)),
+                  onRemove: (i) =>
+                      setSheetState(() => prices = [...prices]..removeAt(i)),
                 ),
                 const SizedBox(height: 18),
 
@@ -3636,16 +4191,27 @@ class _HousingScreenState extends State<HousingScreen>
                         style: OutlinedButton.styleFrom(
                           foregroundColor: Colors.redAccent,
                           side: const BorderSide(color: Colors.redAccent),
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
                         ),
-                        icon: const Icon(Icons.delete_forever_rounded, size: 18),
+                        icon: const Icon(
+                          Icons.delete_forever_rounded,
+                          size: 18,
+                        ),
                         label: const Text("삭제"),
                         onPressed: () async {
                           try {
                             await HousingService.deleteCustomBuilding(b.id);
                           } catch (e) {
                             debugPrint('delete custom building error: $e');
-                            if (mounted) showToast(context, adminWriteErrorMessage(e, what: '삭제'));
+                            if (mounted) {
+                              showToast(
+                                context,
+                                adminWriteErrorMessage(e, what: '삭제'),
+                              );
+                            }
                             return;
                           }
                           if (!mounted) return;
@@ -3653,7 +4219,9 @@ class _HousingScreenState extends State<HousingScreen>
                           if (ctx.mounted) Navigator.pop(ctx);
                           setState(() {
                             _base = CampusBase(
-                              buildings: _base.buildings.where((x) => x.id != b.id).toList(),
+                              buildings: _base.buildings
+                                  .where((x) => x.id != b.id)
+                                  .toList(),
                               roads: _base.roads,
                               terrain: _base.terrain,
                               landuse: _base.landuse,
@@ -3674,10 +4242,15 @@ class _HousingScreenState extends State<HousingScreen>
                           backgroundColor: const Color(0xFF03C75A),
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(vertical: 13),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
                         ),
                         icon: const Icon(Icons.check_rounded),
-                        label: const Text("저장 및 즉시 반영", style: TextStyle(fontWeight: FontWeight.bold)),
+                        label: const Text(
+                          "저장 및 즉시 반영",
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
                         onPressed: () async {
                           final name = nameCtrl.text.trim();
                           if (name.isEmpty) {
@@ -3687,21 +4260,32 @@ class _HousingScreenState extends State<HousingScreen>
                           final colorHex = systemColor
                               ? HousingBuildingOverride.systemColor
                               : selectedColor != null
-                                  ? '#${selectedColor!.toARGB32().toRadixString(16).padLeft(8, '0').substring(2)}'
-                                  : null;
+                              ? '#${selectedColor!.toARGB32().toRadixString(16).padLeft(8, '0').substring(2)}'
+                              : null;
                           final override = HousingBuildingOverride(
                             buildingId: b.id,
                             name: name,
                             zone: selectedZone,
-                            address: addrCtrl.text.trim().isNotEmpty ? addrCtrl.text.trim() : null,
-                            landlordPhone: phoneCtrl.text.trim().isNotEmpty ? phoneCtrl.text.trim() : null,
-                            landlordPhone2: phone2Ctrl.text.trim().isNotEmpty ? phone2Ctrl.text.trim() : null,
+                            address: addrCtrl.text.trim().isNotEmpty
+                                ? addrCtrl.text.trim()
+                                : null,
+                            landlordPhone: phoneCtrl.text.trim().isNotEmpty
+                                ? phoneCtrl.text.trim()
+                                : null,
+                            landlordPhone2: phone2Ctrl.text.trim().isNotEmpty
+                                ? phone2Ctrl.text.trim()
+                                : null,
                             // b는 지도에 그려진 건물이라 floors가 지도 높이일 수 있다 —
                             // 표시 층수는 기존 값에서 가져온다.
-                            floors: int.tryParse(floorCtrl.text.trim()) ?? existing?.floors ?? b.floors,
+                            floors:
+                                int.tryParse(floorCtrl.text.trim()) ??
+                                existing?.floors ??
+                                b.floors,
                             mapFloors: int.tryParse(mapFloorsCtrl.text.trim()),
                             builtYear: int.tryParse(yearCtrl.text.trim()),
-                            note: noteCtrl.text.trim().isNotEmpty ? noteCtrl.text.trim() : null,
+                            note: noteCtrl.text.trim().isNotEmpty
+                                ? noteCtrl.text.trim()
+                                : null,
                             customColorHex: colorHex,
                             // 이 시트에 칸이 없는 값은 기존 것을 그대로 둔다.
                             // 안 옮기면 저장할 때마다 외곽선·병합·삭제 표시가 지워진다.
@@ -3712,7 +4296,9 @@ class _HousingScreenState extends State<HousingScreen>
                             mergedWith: existing?.mergedWith,
                             hideLabel: existing?.hideLabel,
                             // 처음 값에서 바꿨을 때만 따로 적는다(아니면 기본 규칙을 따른다).
-                            showWindows: windowsOn != windowsAtStart ? windowsOn : existing?.showWindows,
+                            showWindows: windowsOn != windowsAtStart
+                                ? windowsOn
+                                : existing?.showWindows,
                             shops: shops,
                             prices: prices,
                           );
@@ -3721,7 +4307,9 @@ class _HousingScreenState extends State<HousingScreen>
                             await HousingService.setOverride(override);
                           } catch (e) {
                             debugPrint('setOverride error: $e');
-                            if (mounted) showToast(context, adminWriteErrorMessage(e));
+                            if (mounted) {
+                              showToast(context, adminWriteErrorMessage(e));
+                            }
                             return;
                           }
                           if (!mounted) return;
@@ -3758,12 +4346,17 @@ class _HousingScreenState extends State<HousingScreen>
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDlgState) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
           title: const Row(
             children: [
               Icon(Icons.add_business_rounded, color: Color(0xFF03C75A)),
               SizedBox(width: 8),
-              Text("새 건물 추가 (개발자)", style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+              Text(
+                "새 건물 추가 (개발자)",
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+              ),
             ],
           ),
           content: SingleChildScrollView(
@@ -3773,17 +4366,35 @@ class _HousingScreenState extends State<HousingScreen>
               children: [
                 TextField(
                   controller: nameCtrl,
-                  decoration: const InputDecoration(labelText: "건물 이름", hintText: "예: 청람파크빌", border: OutlineInputBorder(), isDense: true),
+                  decoration: const InputDecoration(
+                    labelText: "건물 이름",
+                    hintText: "예: 청람파크빌",
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<HousingZone>(
                   initialValue: selectedZone,
-                  decoration: const InputDecoration(labelText: "원룸 구역", border: OutlineInputBorder(), isDense: true),
-                  items: HousingZone.values.map((z) => DropdownMenuItem(value: z, child: Text(z.label))).toList(),
-                  onChanged: (v) => setDlgState(() => selectedZone = v ?? HousingZone.values.first),
+                  decoration: const InputDecoration(
+                    labelText: "원룸 구역",
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                  items: HousingZone.values
+                      .map(
+                        (z) => DropdownMenuItem(value: z, child: Text(z.label)),
+                      )
+                      .toList(),
+                  onChanged: (v) => setDlgState(
+                    () => selectedZone = v ?? HousingZone.values.first,
+                  ),
                 ),
                 const SizedBox(height: 12),
-                const Text("건물 색상", style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                const Text(
+                  "건물 색상",
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                ),
                 const SizedBox(height: 6),
                 Wrap(
                   spacing: 8,
@@ -3798,9 +4409,18 @@ class _HousingScreenState extends State<HousingScreen>
                         decoration: BoxDecoration(
                           color: clr,
                           shape: BoxShape.circle,
-                          border: Border.all(color: isSel ? Colors.white : Colors.black12, width: isSel ? 2.5 : 1),
+                          border: Border.all(
+                            color: isSel ? Colors.white : Colors.black12,
+                            width: isSel ? 2.5 : 1,
+                          ),
                         ),
-                        child: isSel ? Icon(Icons.check, color: paletteCheckColor(clr), size: 16) : null,
+                        child: isSel
+                            ? Icon(
+                                Icons.check,
+                                color: paletteCheckColor(clr),
+                                size: 16,
+                              )
+                            : null,
                       ),
                     );
                   }).toList(),
@@ -3812,7 +4432,11 @@ class _HousingScreenState extends State<HousingScreen>
                       child: TextField(
                         controller: floorCtrl,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(labelText: "층수", border: OutlineInputBorder(), isDense: true),
+                        decoration: const InputDecoration(
+                          labelText: "층수",
+                          border: OutlineInputBorder(),
+                          isDense: true,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -3820,7 +4444,12 @@ class _HousingScreenState extends State<HousingScreen>
                       flex: 2,
                       child: TextField(
                         controller: addrCtrl,
-                        decoration: const InputDecoration(labelText: "주소(선택)", hintText: "월탄3길 10", border: OutlineInputBorder(), isDense: true),
+                        decoration: const InputDecoration(
+                          labelText: "주소(선택)",
+                          hintText: "월탄3길 10",
+                          border: OutlineInputBorder(),
+                          isDense: true,
+                        ),
                       ),
                     ),
                   ],
@@ -3834,7 +4463,10 @@ class _HousingScreenState extends State<HousingScreen>
               child: const Text("취소"),
             ),
             ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF03C75A), foregroundColor: Colors.white),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF03C75A),
+                foregroundColor: Colors.white,
+              ),
               onPressed: () async {
                 final name = nameCtrl.text.trim();
                 if (name.isEmpty) {
@@ -3859,18 +4491,24 @@ class _HousingScreenState extends State<HousingScreen>
                   ring: ring,
                   isCampus: false,
                 );
-                final colorHex = '#${selectedColor.toARGB32().toRadixString(16).padLeft(8, '0').substring(2)}';
+                final colorHex =
+                    '#${selectedColor.toARGB32().toRadixString(16).padLeft(8, '0').substring(2)}';
                 final override = HousingBuildingOverride(
                   buildingId: newId,
                   name: name,
                   zone: selectedZone,
-                  address: addrCtrl.text.trim().isNotEmpty ? addrCtrl.text.trim() : null,
+                  address: addrCtrl.text.trim().isNotEmpty
+                      ? addrCtrl.text.trim()
+                      : null,
                   floors: newBuilding.floors,
                   customColorHex: colorHex,
                 );
 
                 try {
-                  await HousingService.saveCustomBuilding(building: newBuilding, override: override);
+                  await HousingService.saveCustomBuilding(
+                    building: newBuilding,
+                    override: override,
+                  );
                 } catch (e) {
                   debugPrint('add building save error: $e');
                   if (mounted) showToast(context, adminWriteErrorMessage(e));
@@ -3949,11 +4587,20 @@ class _HousingScreenState extends State<HousingScreen>
         child: Container(
           padding: const EdgeInsets.fromLTRB(10, 2, 2, 2),
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF161920).withValues(alpha: 0.95) : Colors.white.withValues(alpha: 0.97),
+            color: isDark
+                ? const Color(0xFF161920).withValues(alpha: 0.95)
+                : Colors.white.withValues(alpha: 0.97),
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFF03C75A).withValues(alpha: 0.4), width: 1.2),
+            border: Border.all(
+              color: const Color(0xFF03C75A).withValues(alpha: 0.4),
+              width: 1.2,
+            ),
             boxShadow: [
-              BoxShadow(color: Colors.black.withValues(alpha: isDark ? 0.4 : 0.12), blurRadius: 10, offset: const Offset(0, 3)),
+              BoxShadow(
+                color: Colors.black.withValues(alpha: isDark ? 0.4 : 0.12),
+                blurRadius: 10,
+                offset: const Offset(0, 3),
+              ),
             ],
           ),
           child: Row(
@@ -3965,7 +4612,12 @@ class _HousingScreenState extends State<HousingScreen>
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   child: Text(
                     '🛠️ 편집: ${_toolNames[_editTool] ?? ''}',
-                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: fg, fontFamily: KnueTokens.fontFamily),
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w800,
+                      color: fg,
+                      fontFamily: KnueTokens.fontFamily,
+                    ),
                   ),
                 ),
               ),
@@ -3976,7 +4628,11 @@ class _HousingScreenState extends State<HousingScreen>
                 onPressed: _undoStack.isNotEmpty ? _undo : null,
               ),
               IconButton(
-                icon: const Icon(Icons.cloud_upload_rounded, size: 18, color: Color(0xFF03C75A)),
+                icon: const Icon(
+                  Icons.cloud_upload_rounded,
+                  size: 18,
+                  color: Color(0xFF03C75A),
+                ),
                 tooltip: '저장',
                 visualDensity: VisualDensity.compact,
                 onPressed: _saveAllEdits,
@@ -3995,7 +4651,9 @@ class _HousingScreenState extends State<HousingScreen>
   }
 
   Widget _buildDevEditorToolbar(bool isDark, Color themeClr) {
-    if (_compact && _devToolbarCollapsed) return _buildCollapsedDevToolbar(isDark);
+    if (_compact && _devToolbarCollapsed) {
+      return _buildCollapsedDevToolbar(isDark);
+    }
     const colorPresets = kHousingPalette;
 
     String toolHint = '';
@@ -4007,7 +4665,8 @@ class _HousingScreenState extends State<HousingScreen>
         toolHint = '➕ 지도의 빈 공간을 탭하여 새 건물 블록을 배치하세요.';
         break;
       case HousingEditTool.merge:
-        toolHint = '🔗 합칠 건물들을 차례로 탭하세요 (${_mergeSelectedBuildingIds.length}개 선택됨)';
+        toolHint =
+            '🔗 합칠 건물들을 차례로 탭하세요 (${_mergeSelectedBuildingIds.length}개 선택됨)';
         break;
       case HousingEditTool.paint:
         toolHint = '🎨 아래 색상을 고른 뒤 건물을 탭하면 즉시 색상이 바뀝니다.';
@@ -4019,7 +4678,8 @@ class _HousingScreenState extends State<HousingScreen>
         toolHint = '🏷️ 건물을 탭하면 이름표를 숨기고, 숨긴 건물을 다시 탭하면 보여요.';
         break;
       case HousingEditTool.landmark:
-        toolHint = '📍 빈 곳을 탭해 버스정류장·정문·후문·쪽문을 찍으세요. 찍은 마커는 끌어서 옮기고, 탭하면 이름 바꾸기·삭제.';
+        toolHint =
+            '📍 빈 곳을 탭해 버스정류장·정문·후문·쪽문을 찍으세요. 찍은 마커는 끌어서 옮기고, 탭하면 이름 바꾸기·삭제.';
         break;
       case HousingEditTool.reshape:
         toolHint = _shapeDraft == null
@@ -4135,7 +4795,10 @@ class _HousingScreenState extends State<HousingScreen>
                     onTap: _undoStack.isNotEmpty ? _undo : null,
                     borderRadius: BorderRadius.circular(8),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 4,
+                      ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -4168,22 +4831,33 @@ class _HousingScreenState extends State<HousingScreen>
                     onTap: _saveAllEdits,
                     borderRadius: BorderRadius.circular(8),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF03C75A).withValues(alpha: isDark ? 0.25 : 0.12),
+                        color: const Color(
+                          0xFF03C75A,
+                        ).withValues(alpha: isDark ? 0.25 : 0.12),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.cloud_upload_rounded, size: 16, color: Color(0xFF03C75A)),
+                          const Icon(
+                            Icons.cloud_upload_rounded,
+                            size: 16,
+                            color: Color(0xFF03C75A),
+                          ),
                           const SizedBox(width: 3),
                           Text(
                             '저장',
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w800,
-                              color: isDark ? Colors.white : const Color(0xFF02A04A),
+                              color: isDark
+                                  ? Colors.white
+                                  : const Color(0xFF02A04A),
                               fontFamily: KnueTokens.fontFamily,
                             ),
                           ),
@@ -4197,7 +4871,8 @@ class _HousingScreenState extends State<HousingScreen>
                       icon: const Icon(Icons.expand_less_rounded, size: 20),
                       tooltip: '편집 도구 접기',
                       visualDensity: VisualDensity.compact,
-                      onPressed: () => setState(() => _devToolbarCollapsed = true),
+                      onPressed: () =>
+                          setState(() => _devToolbarCollapsed = true),
                     ),
                 ],
               ),
@@ -4228,7 +4903,9 @@ class _HousingScreenState extends State<HousingScreen>
                     ),
                     const SizedBox(width: 3),
                     ...colorPresets.map((clr) {
-                      final isSel = !_paintSystem && _paintColor.toARGB32() == clr.toARGB32();
+                      final isSel =
+                          !_paintSystem &&
+                          _paintColor.toARGB32() == clr.toARGB32();
                       return GestureDetector(
                         onTap: () => setState(() {
                           _paintColor = clr;
@@ -4334,7 +5011,9 @@ class _HousingScreenState extends State<HousingScreen>
             Icon(
               icon,
               size: 15,
-              color: isSel ? primary : (isDark ? Colors.white70 : Colors.black87),
+              color: isSel
+                  ? primary
+                  : (isDark ? Colors.white70 : Colors.black87),
             ),
             const SizedBox(width: 4),
             Text(
@@ -4342,7 +5021,9 @@ class _HousingScreenState extends State<HousingScreen>
               style: TextStyle(
                 fontSize: 11.5,
                 fontWeight: isSel ? FontWeight.w800 : FontWeight.w600,
-                color: isSel ? primary : (isDark ? Colors.white70 : Colors.black87),
+                color: isSel
+                    ? primary
+                    : (isDark ? Colors.white70 : Colors.black87),
                 fontFamily: KnueTokens.fontFamily,
               ),
             ),
@@ -4375,7 +5056,8 @@ class _HousingScreenState extends State<HousingScreen>
   Future<void> _toggleLabel(BaseBuilding b) async {
     final existing = _overrides[b.id];
     final hide = !(existing?.hideLabel ?? false);
-    final updated = existing?.copyWith(hideLabel: hide) ??
+    final updated =
+        existing?.copyWith(hideLabel: hide) ??
         HousingBuildingOverride(
           buildingId: b.id,
           name: '',
@@ -4388,7 +5070,10 @@ class _HousingScreenState extends State<HousingScreen>
       _rebuild();
     });
     final name = _resolvedKnown(b.id)?.name ?? b.officialName ?? '건물';
-    showToast(context, hide ? "🏷️ '$name' 이름표를 숨겼어요." : "🏷️ '$name' 이름표를 다시 보여요.");
+    showToast(
+      context,
+      hide ? "🏷️ '$name' 이름표를 숨겼어요." : "🏷️ '$name' 이름표를 다시 보여요.",
+    );
     try {
       await HousingService.setOverride(updated);
     } catch (e) {
@@ -4420,28 +5105,31 @@ class _HousingScreenState extends State<HousingScreen>
             children: [
               for (final l in _landmarks)
                 if (l.kind == HousingLandmarkKind.busStop || _landmarkToolOn)
-                () {
-                  final world = (_dragLandmarkId == l.id ? _dragLandmarkWorld : null) ?? l.world;
-                  final z = CampusElevation.elevationAt(world.dx, world.dy) * 0.45;
-                  final p = proj.project(world.dx, world.dy, z) + _origin;
-                  return Positioned(
-                    left: p.dx - w / zoom / 2,
-                    top: p.dy - h / zoom,
-                    width: w / zoom,
-                    height: h / zoom,
-                    child: FittedBox(
-                      alignment: Alignment.bottomCenter,
-                      child: SizedBox(
-                        width: w,
-                        height: h,
-                        child: Align(
-                          alignment: Alignment.bottomCenter,
-                          child: _landmarkMarker(l, isDark),
+                  () {
+                    final world =
+                        (_dragLandmarkId == l.id ? _dragLandmarkWorld : null) ??
+                        l.world;
+                    final z =
+                        CampusElevation.elevationAt(world.dx, world.dy) * 0.45;
+                    final p = proj.project(world.dx, world.dy, z) + _origin;
+                    return Positioned(
+                      left: p.dx - w / zoom / 2,
+                      top: p.dy - h / zoom,
+                      width: w / zoom,
+                      height: h / zoom,
+                      child: FittedBox(
+                        alignment: Alignment.bottomCenter,
+                        child: SizedBox(
+                          width: w,
+                          height: h,
+                          child: Align(
+                            alignment: Alignment.bottomCenter,
+                            child: _landmarkMarker(l, isDark),
+                          ),
                         ),
                       ),
-                    ),
-                  );
-                }(),
+                    );
+                  }(),
             ],
           );
         },
@@ -4461,7 +5149,11 @@ class _HousingScreenState extends State<HousingScreen>
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: Colors.white, width: dragging ? 2 : 1.2),
         boxShadow: [
-          BoxShadow(color: Colors.black.withValues(alpha: 0.25), blurRadius: 4, offset: const Offset(0, 1)),
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.25),
+            blurRadius: 4,
+            offset: const Offset(0, 1),
+          ),
         ],
       ),
       child: Row(
@@ -4511,7 +5203,12 @@ class _HousingScreenState extends State<HousingScreen>
   }
 
   /// 버스정류장은 정류장 표지판처럼: 파란 네모 판에 버스 그림, 기둥. 이름은 [showName]일 때만 위에.
-  Widget _busStopMarker(HousingLandmark l, bool isDark, bool dragging, {required bool showName}) {
+  Widget _busStopMarker(
+    HousingLandmark l,
+    bool isDark,
+    bool dragging, {
+    required bool showName,
+  }) {
     const blue = Color(0xFF1E6FD9);
     final sign = Container(
       width: 24,
@@ -4521,10 +5218,18 @@ class _HousingScreenState extends State<HousingScreen>
         borderRadius: BorderRadius.circular(6),
         border: Border.all(color: Colors.white, width: dragging ? 2.2 : 1.6),
         boxShadow: [
-          BoxShadow(color: Colors.black.withValues(alpha: 0.3), blurRadius: 4, offset: const Offset(0, 1)),
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.3),
+            blurRadius: 4,
+            offset: const Offset(0, 1),
+          ),
         ],
       ),
-      child: const Icon(Icons.directions_bus_filled_rounded, size: 16, color: Colors.white),
+      child: const Icon(
+        Icons.directions_bus_filled_rounded,
+        size: 16,
+        color: Colors.white,
+      ),
     );
     final name = Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -4563,10 +5268,7 @@ class _HousingScreenState extends State<HousingScreen>
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (showName) ...[
-            Flexible(child: name),
-            const SizedBox(height: 2),
-          ],
+          if (showName) ...[Flexible(child: name), const SizedBox(height: 2)],
           sign,
           Container(width: 2.5, height: 12, color: const Color(0xFF7A8699)),
         ],
@@ -4577,7 +5279,9 @@ class _HousingScreenState extends State<HousingScreen>
   void _dragLandmarkTo(Offset globalPos) {
     if (_dragLandmarkId == null) return;
     // 손가락이 살짝 떨린 건 탭으로 본다.
-    if (!_dragLandmarkMoved && (globalPos - _dragLandmarkDownAt).distance < 8) return;
+    if (!_dragLandmarkMoved && (globalPos - _dragLandmarkDownAt).distance < 8) {
+      return;
+    }
     final box = _mapCanvasKey.currentContext?.findRenderObject() as RenderBox?;
     if (box == null) return;
     final local = box.globalToLocal(globalPos) - _origin;
@@ -4615,7 +5319,10 @@ class _HousingScreenState extends State<HousingScreen>
   }
 
   /// 새 위치 찍기([world]) 또는 찍은 위치 고치기([existing]).
-  Future<void> _promptLandmark({Offset? world, HousingLandmark? existing}) async {
+  Future<void> _promptLandmark({
+    Offset? world,
+    HousingLandmark? existing,
+  }) async {
     var kind = existing?.kind ?? HousingLandmarkKind.busStop;
     final nameCtrl = TextEditingController(text: existing?.name ?? '');
     final result = await showDialog<String>(
@@ -4633,11 +5340,17 @@ class _HousingScreenState extends State<HousingScreen>
                 children: [
                   for (final k in HousingLandmarkKind.values)
                     ChoiceChip(
-                      avatar: Icon(k.icon, size: 16, color: kind == k ? Colors.white : k.color),
+                      avatar: Icon(
+                        k.icon,
+                        size: 16,
+                        color: kind == k ? Colors.white : k.color,
+                      ),
                       label: Text(k.label),
                       selected: kind == k,
                       selectedColor: k.color,
-                      labelStyle: TextStyle(color: kind == k ? Colors.white : null),
+                      labelStyle: TextStyle(
+                        color: kind == k ? Colors.white : null,
+                      ),
                       onSelected: (_) => setDlg(() => kind = k),
                     ),
                 ],
@@ -4647,7 +5360,9 @@ class _HousingScreenState extends State<HousingScreen>
                 controller: nameCtrl,
                 decoration: InputDecoration(
                   labelText: '이름',
-                  hintText: kind == HousingLandmarkKind.busStop ? '예: 탑연삼거리, 교원대 정문' : '비우면 "${kind.label}"',
+                  hintText: kind == HousingLandmarkKind.busStop
+                      ? '예: 탑연삼거리, 교원대 정문'
+                      : '비우면 "${kind.label}"',
                   border: const OutlineInputBorder(),
                   isDense: true,
                 ),
@@ -4669,8 +5384,14 @@ class _HousingScreenState extends State<HousingScreen>
                 style: TextButton.styleFrom(foregroundColor: Colors.red),
                 child: const Text('삭제'),
               ),
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('취소')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, 'save'), child: const Text('저장')),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('취소'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, 'save'),
+              child: const Text('저장'),
+            ),
           ],
         ),
       ),
@@ -4684,7 +5405,8 @@ class _HousingScreenState extends State<HousingScreen>
         await HousingLandmarkService.delete(existing.id);
         if (mounted) showToast(context, "'${existing.label}' 위치를 지웠어요.");
       } else if (result == 'save') {
-        final l = existing?.copyWith(kind: kind, name: name) ??
+        final l =
+            existing?.copyWith(kind: kind, name: name) ??
             HousingLandmark.atWorld(
               id: 'lm_${DateTime.now().millisecondsSinceEpoch}',
               kind: kind,
@@ -4696,7 +5418,12 @@ class _HousingScreenState extends State<HousingScreen>
       }
     } catch (e) {
       debugPrint('landmark save error: $e');
-      if (mounted) showToast(context, adminWriteErrorMessage(e, what: result == 'delete' ? '삭제' : '저장'));
+      if (mounted) {
+        showToast(
+          context,
+          adminWriteErrorMessage(e, what: result == 'delete' ? '삭제' : '저장'),
+        );
+      }
     }
   }
 
@@ -4735,7 +5462,8 @@ class _HousingScreenState extends State<HousingScreen>
     _shapeDirty = false;
     // 이름·구역을 정해 둔 적 없는 건물이면 이름을 비워 둔다 — 모양만 고친
     // 문서로 남아 색·이름표는 그대로다(HousingBuildingOverride.isNamed).
-    final override = _overrides[id]?.copyWith(customRing: draft) ??
+    final override =
+        _overrides[id]?.copyWith(customRing: draft) ??
         HousingBuildingOverride(
           buildingId: id,
           name: '',
@@ -4764,7 +5492,9 @@ class _HousingScreenState extends State<HousingScreen>
         showToast(context, '✅ 서버에 모두 저장했어요.');
       }
     } on TimeoutException {
-      if (mounted) showToast(context, '아직 서버에 올리는 중이에요. 네트워크를 확인해 주세요 — 연결되면 이어서 올라가요.');
+      if (mounted) {
+        showToast(context, '아직 서버에 올리는 중이에요. 네트워크를 확인해 주세요 — 연결되면 이어서 올라가요.');
+      }
     } catch (e) {
       debugPrint('waitForPendingWrites error: $e');
       if (mounted) showToast(context, '저장 상태를 확인하지 못했어요.');
@@ -4954,21 +5684,23 @@ class _HousingScreenState extends State<HousingScreen>
         final mids = [for (final p in ringMidpoints(draft)) _shapeToCanvas(p)];
         final touch = 40 / zoom;
         Widget dot(double d, Color fill, {IconData? icon}) => Container(
-              width: d,
-              height: d,
-              decoration: BoxDecoration(
-                color: fill,
-                shape: BoxShape.circle,
-                border: Border.all(color: accent, width: 2 / zoom),
-              ),
-              child: icon == null ? null : Icon(icon, size: d * 0.8, color: accent),
-            );
+          width: d,
+          height: d,
+          decoration: BoxDecoration(
+            color: fill,
+            shape: BoxShape.circle,
+            border: Border.all(color: accent, width: 2 / zoom),
+          ),
+          child: icon == null ? null : Icon(icon, size: d * 0.8, color: accent),
+        );
         return Stack(
           clipBehavior: Clip.none,
           children: [
             Positioned.fill(
               child: IgnorePointer(
-                child: CustomPaint(painter: _ShapeOutlinePainter(pts, accent, 2 / zoom)),
+                child: CustomPaint(
+                  painter: _ShapeOutlinePainter(pts, accent, 2 / zoom),
+                ),
               ),
             ),
             for (var i = 0; i < mids.length; i++)
@@ -4987,7 +5719,11 @@ class _HousingScreenState extends State<HousingScreen>
                   onPointerUp: (_) => _endShapeDrag(),
                   onPointerCancel: (_) => _endShapeDrag(),
                   child: Center(
-                    child: dot(14 / zoom, Colors.white.withValues(alpha: 0.85), icon: Icons.add_rounded),
+                    child: dot(
+                      14 / zoom,
+                      Colors.white.withValues(alpha: 0.85),
+                      icon: Icons.add_rounded,
+                    ),
                   ),
                 ),
               ),
@@ -5010,8 +5746,13 @@ class _HousingScreenState extends State<HousingScreen>
                   onPointerCancel: (_) => _endShapeDrag(),
                   child: Center(
                     child: dot(
-                      (_dragVertex == i ? 22 : (_selectedVertex == i ? 19 : 16)) / zoom,
-                      (_dragVertex == i || _selectedVertex == i) ? accent : Colors.white,
+                      (_dragVertex == i
+                              ? 22
+                              : (_selectedVertex == i ? 19 : 16)) /
+                          zoom,
+                      (_dragVertex == i || _selectedVertex == i)
+                          ? accent
+                          : Colors.white,
                     ),
                   ),
                 ),
@@ -5076,26 +5817,41 @@ class _HousingScreenState extends State<HousingScreen>
               children: [
                 OutlinedButton.icon(
                   // 고른 꼭짓점이 없거나 셋뿐이면 누를 수 없다.
-                  onPressed: (_selectedVertex != null && (_shapeDraft?.length ?? 0) > 3)
+                  onPressed:
+                      (_selectedVertex != null &&
+                          (_shapeDraft?.length ?? 0) > 3)
                       ? _removeSelectedVertex
                       : null,
                   style: OutlinedButton.styleFrom(
                     foregroundColor: Colors.redAccent,
                     side: BorderSide(
-                      color: (_selectedVertex != null && (_shapeDraft?.length ?? 0) > 3)
+                      color:
+                          (_selectedVertex != null &&
+                              (_shapeDraft?.length ?? 0) > 3)
                           ? Colors.redAccent
                           : Colors.grey.withValues(alpha: 0.4),
                     ),
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
                     visualDensity: VisualDensity.compact,
                   ),
-                  icon: const Icon(Icons.remove_circle_outline_rounded, size: 16),
-                  label: const Text('꼭짓점 삭제', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                  icon: const Icon(
+                    Icons.remove_circle_outline_rounded,
+                    size: 16,
+                  ),
+                  label: const Text(
+                    '꼭짓점 삭제',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                  ),
                 ),
                 const SizedBox(width: 4),
                 TextButton(
                   onPressed: _resetShapeDraft,
-                  style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                  ),
                   child: const Text('원래대로', style: TextStyle(fontSize: 12)),
                 ),
                 const Spacer(),
@@ -5103,11 +5859,22 @@ class _HousingScreenState extends State<HousingScreen>
                   onPressed: _saveShapeEdit,
                   style: FilledButton.styleFrom(
                     backgroundColor: accent,
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                   ),
                   icon: const Icon(Icons.check, size: 16),
-                  label: const Text('저장', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
+                  label: const Text(
+                    '저장',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12.5,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -5131,9 +5898,14 @@ class _HousingScreenState extends State<HousingScreen>
         decoration: BoxDecoration(
           color: selected
               ? green.withValues(alpha: 0.15)
-              : (isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.05)),
+              : (isDark
+                    ? Colors.white10
+                    : Colors.black.withValues(alpha: 0.05)),
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: selected ? green : Colors.transparent, width: 1.5),
+          border: Border.all(
+            color: selected ? green : Colors.transparent,
+            width: 1.5,
+          ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -5141,7 +5913,9 @@ class _HousingScreenState extends State<HousingScreen>
             Icon(
               Icons.brightness_6_rounded,
               size: 14,
-              color: selected ? green : (isDark ? Colors.white70 : Colors.black54),
+              color: selected
+                  ? green
+                  : (isDark ? Colors.white70 : Colors.black54),
             ),
             const SizedBox(width: 4),
             Text(
@@ -5149,7 +5923,9 @@ class _HousingScreenState extends State<HousingScreen>
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: selected ? FontWeight.bold : FontWeight.normal,
-                color: selected ? green : (isDark ? Colors.white70 : Colors.black87),
+                color: selected
+                    ? green
+                    : (isDark ? Colors.white70 : Colors.black87),
               ),
             ),
           ],
@@ -5182,7 +5958,11 @@ class _HousingScreenState extends State<HousingScreen>
         ),
         child: Row(
           children: [
-            const Icon(Icons.merge_type_rounded, color: Color(0xFF007AFF), size: 22),
+            const Icon(
+              Icons.merge_type_rounded,
+              color: Color(0xFF007AFF),
+              size: 22,
+            ),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
@@ -5199,11 +5979,19 @@ class _HousingScreenState extends State<HousingScreen>
               onPressed: _promptMergeSelectedBuildings,
               style: FilledButton.styleFrom(
                 backgroundColor: const Color(0xFF007AFF),
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
               ),
               icon: const Icon(Icons.check, size: 16),
-              label: const Text('하나로 합치기', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
+              label: const Text(
+                '하나로 합치기',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5),
+              ),
             ),
             const SizedBox(width: 6),
             IconButton(
@@ -5229,7 +6017,9 @@ class _HousingScreenState extends State<HousingScreen>
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1C1E26).withValues(alpha: 0.96) : Colors.white.withValues(alpha: 0.97),
+          color: isDark
+              ? const Color(0xFF1C1E26).withValues(alpha: 0.96)
+              : Colors.white.withValues(alpha: 0.97),
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
@@ -5251,7 +6041,11 @@ class _HousingScreenState extends State<HousingScreen>
                 color: const Color(0xFF007AFF).withValues(alpha: 0.12),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.compare_arrows_rounded, size: 18, color: Color(0xFF007AFF)),
+              child: const Icon(
+                Icons.compare_arrows_rounded,
+                size: 18,
+                color: Color(0xFF007AFF),
+              ),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -5281,10 +6075,18 @@ class _HousingScreenState extends State<HousingScreen>
               onPressed: () => _showCompareSheet(isDark),
               style: FilledButton.styleFrom(
                 backgroundColor: const Color(0xFF007AFF),
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 9,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
               ),
-              child: const Text('비교 보기', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
+              child: const Text(
+                '비교 보기',
+                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
+              ),
             ),
             const SizedBox(width: 6),
             IconButton(
@@ -5298,6 +6100,7 @@ class _HousingScreenState extends State<HousingScreen>
       ),
     );
   }
+
   Widget _hudIconButton({
     required IconData icon,
     required String tooltip,
@@ -5308,10 +6111,9 @@ class _HousingScreenState extends State<HousingScreen>
     Color? activeColor,
   }) {
     final fill = activeColor ?? const Color(0xFF007AFF);
-    final onFill =
-        ThemeData.estimateBrightnessForColor(fill) == Brightness.dark
-            ? Colors.white
-            : Colors.black87;
+    final onFill = ThemeData.estimateBrightnessForColor(fill) == Brightness.dark
+        ? Colors.white
+        : Colors.black87;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(14),
@@ -5327,15 +6129,13 @@ class _HousingScreenState extends State<HousingScreen>
             color: active
                 ? fill
                 : (isDark
-                    ? Colors.white.withValues(alpha: 0.06)
-                    : Colors.black.withValues(alpha: 0.04)),
+                      ? Colors.white.withValues(alpha: 0.06)
+                      : Colors.black.withValues(alpha: 0.04)),
           ),
           child: Icon(
             icon,
             size: 18,
-            color: active
-                ? onFill
-                : (isDark ? Colors.white70 : Colors.black87),
+            color: active ? onFill : (isDark ? Colors.white70 : Colors.black87),
           ),
         ),
       ),
@@ -5349,8 +6149,11 @@ class _HousingScreenState extends State<HousingScreen>
     return LayoutBuilder(
       builder: (context, constraints) {
         final newViewport = Size(constraints.maxWidth, constraints.maxHeight);
-        if (_viewportSize != newViewport || _transformController.value.isIdentity()) {
-          final isFirstLayout = _viewportSize == Size.zero || _transformController.value.isIdentity();
+        if (_viewportSize != newViewport ||
+            _transformController.value.isIdentity()) {
+          final isFirstLayout =
+              _viewportSize == Size.zero ||
+              _transformController.value.isIdentity();
           _viewportSize = newViewport;
           if (isFirstLayout) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -5405,7 +6208,8 @@ class _HousingScreenState extends State<HousingScreen>
     final priceTags = <String, String>{};
     for (final b in _effectiveBuildings) {
       if (b.isCampus || _campusMode) continue;
-      final isTarget = _showPriceTags || b.id == _selectedId || b.id == _peekBuilding?.id;
+      final isTarget =
+          _showPriceTags || b.id == _selectedId || b.id == _peekBuilding?.id;
       if (!isTarget) continue;
 
       // 제보된 시세 → 개발자가 적은 최근 시세 순. 둘 다 없으면 띄우지 않는다
@@ -5415,7 +6219,8 @@ class _HousingScreenState extends State<HousingScreen>
       if (p != null) {
         priceTags[b.id] = '${p.deposit}/${p.monthlyRent}';
       } else if (entered.isNotEmpty) {
-        priceTags[b.id] = '${entered.first.deposit}/${entered.first.monthlyRent}';
+        priceTags[b.id] =
+            '${entered.first.deposit}/${entered.first.monthlyRent}';
       }
     }
 
@@ -5444,76 +6249,78 @@ class _HousingScreenState extends State<HousingScreen>
       focusNode: _mapFocus,
       onKeyEvent: _onMapKey,
       child: InteractiveViewer(
-      transformationController: _transformController,
-      // 모양을 고치는 동안 한 손가락은 꼭짓점을 끄는 데 쓴다. 지도는 두
-      // 손가락으로 옮긴다.
-      panEnabled: _shapeDraft == null && _dragLandmarkId == null,
-      constrained: false,
-      // 너무 멀리 빠지면 지도가 점이 된다 — 원룸촌 전체가 보일 정도까지만.
-      minScale: 0.3,
-      maxScale: 8.0,
-      boundaryMargin: const EdgeInsets.all(4000),
-      clipBehavior: Clip.hardEdge,
-      child: Stack(
-        key: _mapCanvasKey,
-        clipBehavior: Clip.none,
-        children: [
-      GestureDetector(
-        onTapUp: (d) => _onTapMap(d.localPosition),
-        // 두 층으로 그린다(HousingMapLayer 참고). 바닥·도로·건물은 한 번 그려
-        // 캐시해 두고, 확대·축소 땐 이름표 층만 다시 그린다. 예전엔 옮기거나
-        // 확대할 때마다 매 프레임 지도 전체를 다시 그렸다.
-        child: SizedBox.fromSize(
-          size: _canvas,
-          child: Stack(
-            children: [
-              RepaintBoundary(
-                child: CustomPaint(
-                  size: _canvas,
-                  painter: HousingMapPainter(
-                    layer: HousingMapLayer.base,
-                    windowsVisible: _windowsVisible,
-                    buildings: _buildings,
-                    roads: _roadPaths,
-                    terrain: _isoTerrain,
-                    landuse: _landuse,
-                    isDark: isDark,
-                    origin: _origin,
-                    osmRoads: _isoOsmRoads,
-                    // 건물 번호 배지는 쓰지 않는다(숫자 마커가 지도를 어지럽혔다).
-                    showBuildingNumbers: false,
-                    shadows: _shadowPath,
-                    projection: _proj,
-                    isochroneCenter: isochrone,
-                  ),
+        transformationController: _transformController,
+        // 모양을 고치는 동안 한 손가락은 꼭짓점을 끄는 데 쓴다. 지도는 두
+        // 손가락으로 옮긴다.
+        panEnabled: _shapeDraft == null && _dragLandmarkId == null,
+        constrained: false,
+        // 너무 멀리 빠지면 지도가 점이 된다 — 원룸촌 전체가 보일 정도까지만.
+        minScale: 0.3,
+        maxScale: 8.0,
+        boundaryMargin: const EdgeInsets.all(4000),
+        clipBehavior: Clip.hardEdge,
+        child: Stack(
+          key: _mapCanvasKey,
+          clipBehavior: Clip.none,
+          children: [
+            GestureDetector(
+              onTapUp: (d) => _onTapMap(d.localPosition),
+              // 두 층으로 그린다(HousingMapLayer 참고). 바닥·도로·건물은 한 번 그려
+              // 캐시해 두고, 확대·축소 땐 이름표 층만 다시 그린다. 예전엔 옮기거나
+              // 확대할 때마다 매 프레임 지도 전체를 다시 그렸다.
+              child: SizedBox.fromSize(
+                size: _canvas,
+                child: Stack(
+                  children: [
+                    RepaintBoundary(
+                      child: CustomPaint(
+                        size: _canvas,
+                        painter: HousingMapPainter(
+                          layer: HousingMapLayer.base,
+                          windowsVisible: _windowsVisible,
+                          buildings: _buildings,
+                          roads: _roadPaths,
+                          terrain: _isoTerrain,
+                          landuse: _landuse,
+                          isDark: isDark,
+                          origin: _origin,
+                          osmRoads: _isoOsmRoads,
+                          // 건물 번호 배지는 쓰지 않는다(숫자 마커가 지도를 어지럽혔다).
+                          showBuildingNumbers: false,
+                          shadows: _shadowPath,
+                          projection: _proj,
+                          isochroneCenter: isochrone,
+                        ),
+                      ),
+                    ),
+                    RepaintBoundary(
+                      child: CustomPaint(
+                        size: _canvas,
+                        painter: HousingMapPainter(
+                          layer: HousingMapLayer.overlay,
+                          buildings: _buildings,
+                          roads: _roadPaths,
+                          terrain: _isoTerrain,
+                          isDark: isDark,
+                          origin: _origin,
+                          projection: _proj,
+                          // 이름표를 화면 고정 크기로 그리려면 지금 배율을 알아야 한다.
+                          view: _transformController,
+                          priceTags: priceTags,
+                          isochroneCenter: isochrone,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              RepaintBoundary(
-                child: CustomPaint(
-                  size: _canvas,
-                  painter: HousingMapPainter(
-                    layer: HousingMapLayer.overlay,
-                    buildings: _buildings,
-                    roads: _roadPaths,
-                    terrain: _isoTerrain,
-                    isDark: isDark,
-                    origin: _origin,
-                    projection: _proj,
-                    // 이름표를 화면 고정 크기로 그리려면 지금 배율을 알아야 한다.
-                    view: _transformController,
-                    priceTags: priceTags,
-                    isochroneCenter: isochrone,
-                  ),
-                ),
-              ),
-            ],
-          ),
+            ),
+            if (_landmarks.isNotEmpty)
+              Positioned.fill(child: _buildLandmarkOverlay(isDark)),
+            if (_shapeDraft != null)
+              Positioned.fill(child: _buildShapeOverlay(isDark)),
+          ],
         ),
-      ),
-          if (_landmarks.isNotEmpty) Positioned.fill(child: _buildLandmarkOverlay(isDark)),
-          if (_shapeDraft != null) Positioned.fill(child: _buildShapeOverlay(isDark)),
-        ],
-      ),
       ),
     );
   }
@@ -5561,8 +6368,11 @@ class _HousingScreenState extends State<HousingScreen>
       }
       return KeyEventResult.handled;
     }
-    if (e is! KeyDownEvent && e is! KeyRepeatEvent) return KeyEventResult.ignored;
-    if (k == LogicalKeyboardKey.bracketLeft || k == LogicalKeyboardKey.bracketRight) {
+    if (e is! KeyDownEvent && e is! KeyRepeatEvent) {
+      return KeyEventResult.ignored;
+    }
+    if (k == LogicalKeyboardKey.bracketLeft ||
+        k == LogicalKeyboardKey.bracketRight) {
       _rotateShapeDraft(k == LogicalKeyboardKey.bracketLeft ? -1 : 1);
       return KeyEventResult.handled;
     }
@@ -5580,14 +6390,11 @@ class _HousingScreenState extends State<HousingScreen>
     return KeyEventResult.handled;
   }
 
-
-
   void _showDetail(BaseBuilding b) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    showModalBottomSheet(
+    var keepSelection = false;
+    showKnueSmoothSheet(
       context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
       builder: (_) => StatefulBuilder(
         builder: (ctx, setSheetState) => HousingDetailSheet(
           building: b,
@@ -5601,10 +6408,12 @@ class _HousingScreenState extends State<HousingScreen>
           isFavorite: _favoriteIds.contains(b.id),
           isCompared: _compareBuildingIds.contains(b.id),
           onToggleFavorite: () => _toggleFavorite(b.id),
-          onToggleCompare: b.isCampus ? null : () {
-            _toggleCompare(b.id);
-            setSheetState(() {});
-          },
+          onToggleCompare: b.isCampus
+              ? null
+              : () {
+                  _toggleCompare(b.id);
+                  setSheetState(() {});
+                },
           onReported: () async {
             final r = await HousingService.fetchReportsByBuilding();
             if (!mounted) return;
@@ -5621,16 +6430,21 @@ class _HousingScreenState extends State<HousingScreen>
           },
           onShowOnMap: _isListView
               ? () {
+                  keepSelection = true;
                   Navigator.pop(context);
-                  setState(() => _isListView = false);
+                  setState(() {
+                    _isListView = false;
+                    _peekBuilding = b;
+                  });
                   _focusBuilding(b, openDetail: false);
                 }
               : null,
-          onEditBuilding: () => _openEditBuildingSheet(b, isDark, themeColor.value),
+          onEditBuilding: () =>
+              _openEditBuildingSheet(b, isDark, themeColor.value),
         ),
       ),
     ).whenComplete(() {
-      if (!mounted) return;
+      if (!mounted || keepSelection) return;
       setState(() {
         _selectedId = null;
         _rebuild();
@@ -5639,17 +6453,17 @@ class _HousingScreenState extends State<HousingScreen>
   }
 
   Future<void> _openFilterSheet(bool isDark) async {
-    final result = await showModalBottomSheet<HousingFilter>(
+    final result = await showKnueSmoothSheet<HousingFilter>(
       context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
       builder: (_) => HousingFilterSheet(
         initial: _filter,
         isDark: isDark,
-        countMatches: (f) =>
-            _filterVerdicts(f).values.where((r) => housingPassesFilter(r.verdict, f)).length,
-        countUnknown: (f) =>
-            _filterVerdicts(f).values.where((r) => r.verdict == HousingFilterVerdict.unknown).length,
+        countMatches: (f) => _filterVerdicts(
+          f,
+        ).values.where((r) => housingPassesFilter(r.verdict, f)).length,
+        countUnknown: (f) => _filterVerdicts(
+          f,
+        ).values.where((r) => r.verdict == HousingFilterVerdict.unknown).length,
       ),
     );
     if (result == null || !mounted) return;
@@ -5665,22 +6479,32 @@ class _HousingScreenState extends State<HousingScreen>
   void _showFilterResults(bool isDark) {
     final verdicts = _filterVerdicts(_filter);
     final byId = {for (final b in _effectiveBuildings) b.id: b};
-    List<({String name, BaseBuilding building, HousingPricePoint? best})> rowsOf(HousingFilterVerdict v) {
+    List<({String name, BaseBuilding building, HousingPricePoint? best})>
+    rowsOf(HousingFilterVerdict v) {
       final rows = [
         for (final e in verdicts.entries)
           if (e.value.verdict == v && byId[e.key] != null)
             (
-              name: _resolvedKnown(e.key)?.name ?? byId[e.key]!.officialName ?? '이름 미확인 건물',
+              name:
+                  _resolvedKnown(e.key)?.name ??
+                  byId[e.key]!.officialName ??
+                  '이름 미확인 건물',
               building: byId[e.key]!,
               best: e.value.best,
             ),
       ];
       // 맞는 방 월 부담이 싼 순, 같으면 보증금이 싼 순. 시세 없는 건 뒤로.
       rows.sort((x, y) {
-        final xm = x.best?.monthly(withMaintenance: _filter.includeMaintenance) ?? 1 << 30;
-        final ym = y.best?.monthly(withMaintenance: _filter.includeMaintenance) ?? 1 << 30;
+        final xm =
+            x.best?.monthly(withMaintenance: _filter.includeMaintenance) ??
+            1 << 30;
+        final ym =
+            y.best?.monthly(withMaintenance: _filter.includeMaintenance) ??
+            1 << 30;
         if (xm != ym) return xm.compareTo(ym);
-        return (x.best?.deposit ?? 1 << 30).compareTo(y.best?.deposit ?? 1 << 30);
+        return (x.best?.deposit ?? 1 << 30).compareTo(
+          y.best?.deposit ?? 1 << 30,
+        );
       });
       return rows;
     }
@@ -5703,111 +6527,145 @@ class _HousingScreenState extends State<HousingScreen>
             color: isDark ? const Color(0xFF161618) : Colors.white,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           ),
-          child: Material(type: MaterialType.transparency, child: ListView(
-            controller: controller,
-            padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
-            children: [
-              Center(
-                child: Container(
-                  width: 38,
-                  height: 4,
-                  margin: const EdgeInsets.only(bottom: 16),
-                  decoration: BoxDecoration(
-                    color: isDark ? Colors.white24 : Colors.black12,
-                    borderRadius: BorderRadius.circular(2),
+          child: Material(
+            type: MaterialType.transparency,
+            child: ListView(
+              controller: controller,
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
+              children: [
+                Center(
+                  child: Container(
+                    width: 38,
+                    height: 4,
+                    margin: const EdgeInsets.only(bottom: 16),
+                    decoration: BoxDecoration(
+                      color: isDark ? Colors.white24 : Colors.black12,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
                   ),
                 ),
-              ),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      "조건에 맞는 원룸 ${matched.length}곳",
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.4,
-                        color: isDark ? Colors.white : Colors.black87,
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        "조건에 맞는 원룸 ${matched.length}곳",
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.4,
+                          color: isDark ? Colors.white : Colors.black87,
+                        ),
                       ),
                     ),
-                  ),
-                  TextButton(
-                    onPressed: () {
-                      Navigator.pop(sheetCtx);
-                      _openFilterSheet(isDark);
-                    },
-                    child: const Text("조건 수정"),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                "학생 제보와 확인된 시세를 방마다 비교해요. 금액은 그 조건에 맞는 가장 싼 방이에요.",
-                style: TextStyle(fontSize: 11.5, color: sub),
-              ),
-              const SizedBox(height: 14),
-              // 아래 목록과 같은 금액(조건에 맞는 가장 싼 방)으로 견준다. 예전엔
-              // 건물 평균을 써서 목록의 "가장 싼 곳"과 숫자가 달랐고, 확인 시세만
-              // 있는 건물은 아예 빠졌다.
-              _buildDormComparison(
-                [
-                  for (final r in matched)
-                    if (r.best?.monthly(withMaintenance: _filter.includeMaintenance) case final m?) m,
-                ],
-                isDark,
-              ),
-              const SizedBox(height: 14),
-              if (matched.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 20),
-                  child: Text(
-                    // 시세가 아직 적어서 0곳인 경우가 많다 — 그땐 금액 탓이 아니다.
-                    unknown.isNotEmpty
-                        ? "시세가 등록된 원룸 중엔 맞는 곳이 없어요.\n아래 시세를 모르는 원룸 ${unknown.length}곳도 확인해 보세요."
-                        : "조건에 맞는 곳이 없어요.\n금액을 조금 올리거나 조건을 줄여보세요.",
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 13, height: 1.5, color: sub),
-                  ),
-                )
-              else
-                ...matched.map((r) => _buildFilterResultRow(r.name, r.building, r.best, isDark, sheetCtx)),
-
-              // 시세가 없어 판단할 수 없는 원룸
-              if (unknown.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                Divider(color: isDark ? Colors.white12 : Colors.black12),
-                if (_filter.includeUnknown) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    "시세를 몰라 확인이 필요한 원룸 ${unknown.length}곳",
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: isDark ? Colors.white70 : Colors.black87),
-                  ),
-                  const SizedBox(height: 2),
-                  Text("시세·정보가 아직 등록되지 않았어요. 직접 문의해 보세요.", style: TextStyle(fontSize: 11.5, color: sub)),
-                  ...unknown.map((r) => _buildFilterResultRow(r.name, r.building, null, isDark, sheetCtx)),
-                ] else
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(
-                      "시세를 몰라 뺀 원룸 ${unknown.length}곳",
-                      style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: isDark ? Colors.white70 : Colors.black87),
-                    ),
-                    subtitle: Text("시세가 등록되면 조건과 비교할 수 있어요.", style: TextStyle(fontSize: 11.5, color: sub)),
-                    trailing: TextButton(
+                    TextButton(
                       onPressed: () {
                         Navigator.pop(sheetCtx);
-                        setState(() {
-                          _filter = _filter.copyWith(includeUnknown: true);
-                          _rebuild();
-                        });
-                        _showFilterResults(isDark);
+                        _openFilterSheet(isDark);
                       },
-                      child: const Text("같이 보기"),
+                      child: const Text("조건 수정"),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  "학생 제보와 확인된 시세를 방마다 비교해요. 금액은 그 조건에 맞는 가장 싼 방이에요.",
+                  style: TextStyle(fontSize: 11.5, color: sub),
+                ),
+                const SizedBox(height: 14),
+                // 아래 목록과 같은 금액(조건에 맞는 가장 싼 방)으로 견준다. 예전엔
+                // 건물 평균을 써서 목록의 "가장 싼 곳"과 숫자가 달랐고, 확인 시세만
+                // 있는 건물은 아예 빠졌다.
+                _buildDormComparison([
+                  for (final r in matched)
+                    if (r.best?.monthly(
+                          withMaintenance: _filter.includeMaintenance,
+                        )
+                        case final m?)
+                      m,
+                ], isDark),
+                const SizedBox(height: 14),
+                if (matched.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 20),
+                    child: Text(
+                      // 시세가 아직 적어서 0곳인 경우가 많다 — 그땐 금액 탓이 아니다.
+                      unknown.isNotEmpty
+                          ? "시세가 등록된 원룸 중엔 맞는 곳이 없어요.\n아래 시세를 모르는 원룸 ${unknown.length}곳도 확인해 보세요."
+                          : "조건에 맞는 곳이 없어요.\n금액을 조금 올리거나 조건을 줄여보세요.",
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 13, height: 1.5, color: sub),
+                    ),
+                  )
+                else
+                  ...matched.map(
+                    (r) => _buildFilterResultRow(
+                      r.name,
+                      r.building,
+                      r.best,
+                      isDark,
+                      sheetCtx,
                     ),
                   ),
+
+                // 시세가 없어 판단할 수 없는 원룸
+                if (unknown.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Divider(color: isDark ? Colors.white12 : Colors.black12),
+                  if (_filter.includeUnknown) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      "시세를 몰라 확인이 필요한 원룸 ${unknown.length}곳",
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                        color: isDark ? Colors.white70 : Colors.black87,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      "시세·정보가 아직 등록되지 않았어요. 직접 문의해 보세요.",
+                      style: TextStyle(fontSize: 11.5, color: sub),
+                    ),
+                    ...unknown.map(
+                      (r) => _buildFilterResultRow(
+                        r.name,
+                        r.building,
+                        null,
+                        isDark,
+                        sheetCtx,
+                      ),
+                    ),
+                  ] else
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(
+                        "시세를 몰라 뺀 원룸 ${unknown.length}곳",
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: isDark ? Colors.white70 : Colors.black87,
+                        ),
+                      ),
+                      subtitle: Text(
+                        "시세가 등록되면 조건과 비교할 수 있어요.",
+                        style: TextStyle(fontSize: 11.5, color: sub),
+                      ),
+                      trailing: TextButton(
+                        onPressed: () {
+                          Navigator.pop(sheetCtx);
+                          setState(() {
+                            _filter = _filter.copyWith(includeUnknown: true);
+                            _rebuild();
+                          });
+                          _showFilterResults(isDark);
+                        },
+                        child: const Text("같이 보기"),
+                      ),
+                    ),
+                ],
               ],
-            ],
-          )),
+            ),
+          ),
         ),
       ),
     );
@@ -5842,7 +6700,11 @@ class _HousingScreenState extends State<HousingScreen>
                     name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: fg),
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: fg,
+                    ),
                   ),
                   const SizedBox(height: 2),
                   Text(
@@ -5850,8 +6712,12 @@ class _HousingScreenState extends State<HousingScreen>
                         ? displayAddress(building, _overrides[building.id])
                         : [
                             best.roomType?.label ?? '방 구조 모름',
-                            best.fromReports ? '학생 제보' : '확인 시세${best.asOf != null && best.asOf!.isNotEmpty ? ' ${best.asOf}' : ''}',
-                            if (_filter.includeMaintenance && !best.maintenanceKnown) '관리비 모름',
+                            best.fromReports
+                                ? '학생 제보'
+                                : '확인 시세${best.asOf != null && best.asOf!.isNotEmpty ? ' ${best.asOf}' : ''}',
+                            if (_filter.includeMaintenance &&
+                                !best.maintenanceKnown)
+                              '관리비 모름',
                           ].join(' · '),
                     style: TextStyle(fontSize: 11, color: sub),
                   ),
@@ -5874,7 +6740,11 @@ class _HousingScreenState extends State<HousingScreen>
                 if (best != null)
                   Text(
                     "보증금 ${best.deposit}만원",
-                    style: TextStyle(fontSize: 11, color: sub, fontFeatures: KnueTokens.tabularFigures),
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: sub,
+                      fontFeatures: KnueTokens.tabularFigures,
+                    ),
                   ),
               ],
             ),
@@ -5894,8 +6764,11 @@ class _HousingScreenState extends State<HousingScreen>
 
     return StatefulBuilder(
       builder: (context, setCardState) {
-        final currentDorm = kDormCosts[_filterDormIndex.clamp(0, kDormCosts.length - 1)];
-        final currentDiff = cheapest == null ? null : cheapest - currentDorm.monthlyHousing;
+        final currentDorm =
+            kDormCosts[_filterDormIndex.clamp(0, kDormCosts.length - 1)];
+        final currentDiff = cheapest == null
+            ? null
+            : cheapest - currentDorm.monthlyHousing;
 
         return Container(
           padding: const EdgeInsets.all(14),
@@ -5932,7 +6805,10 @@ class _HousingScreenState extends State<HousingScreen>
                     return Padding(
                       padding: const EdgeInsets.only(right: 6),
                       child: ChoiceChip(
-                        label: Text(d.name, style: const TextStyle(fontSize: 11)),
+                        label: Text(
+                          d.name,
+                          style: const TextStyle(fontSize: 11),
+                        ),
                         selected: isSel,
                         visualDensity: VisualDensity.compact,
                         onSelected: (val) {
@@ -6004,38 +6880,50 @@ class _HousingScreenState extends State<HousingScreen>
           color: isDark ? const Color(0xFF161618) : Colors.white,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         ),
-        child: Material(type: MaterialType.transparency, child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(22, 18, 22, 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '자취방 지도 안내',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    color: isDark ? Colors.white : Colors.black87,
+        child: Material(
+          type: MaterialType.transparency,
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(22, 18, 22, 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '자취방 지도 안내',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: isDark ? Colors.white : Colors.black87,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                // 예전 안내는 지도 출처(VWorld)와 건물을 누르면 나오는 도보
-                // 시간을 적어 두었는데, 둘 다 지금과 달라서 고쳤다.
-                _line('건물 모양·층수는 공개 자료로 직접 그렸고, 도로는 OpenStreetMap 데이터예요. 실제와 조금 다를 수 있어요.', isDark),
-                _line('건물을 누르면 보증금·월세 시세와 학생 후기를 보고, 직접 시세를 제보할 수 있어요.', isDark),
-                _line('"내 조건 찾기"로 예산·방 구조·원하는 조건에 맞는 원룸만 골라 볼 수 있어요.', isDark),
-                _line('하단 "목록 보기"에서 월 부담·보증금·정문 거리 순으로 정렬해 볼 수 있어요.', isDark),
-                _line('하트를 누르면 찜한 곳만 모아 보고, 최대 3곳까지 나란히 비교할 수 있어요.', isDark),
-                _line(
-                  '오른쪽 도구로 시점을 360도 돌리고, 등시선을 켜면 누른 건물에서 걸어서 3·5·10분 거리를 어림으로 볼 수 있어요.',
-                  isDark,
-                ),
-              ],
+                  const SizedBox(height: 12),
+                  // 예전 안내는 지도 출처(VWorld)와 건물을 누르면 나오는 도보
+                  // 시간을 적어 두었는데, 둘 다 지금과 달라서 고쳤다.
+                  _line(
+                    '건물 모양·층수는 공개 자료로 직접 그렸고, 도로는 OpenStreetMap 데이터예요. 실제와 조금 다를 수 있어요.',
+                    isDark,
+                  ),
+                  _line(
+                    '건물을 누르면 보증금·월세 시세와 학생 후기를 보고, 직접 시세를 제보할 수 있어요.',
+                    isDark,
+                  ),
+                  _line(
+                    '"내 조건 찾기"로 예산·방 구조·원하는 조건에 맞는 원룸만 골라 볼 수 있어요.',
+                    isDark,
+                  ),
+                  _line('하단 "목록 보기"에서 월 부담·보증금·정문 거리 순으로 정렬해 볼 수 있어요.', isDark),
+                  _line('하트를 누르면 찜한 곳만 모아 보고, 최대 3곳까지 나란히 비교할 수 있어요.', isDark),
+                  _line(
+                    '오른쪽 도구로 시점을 360도 돌리고, 등시선을 켜면 누른 건물에서 걸어서 3·5·10분 거리를 어림으로 볼 수 있어요.',
+                    isDark,
+                  ),
+                ],
+              ),
             ),
           ),
-        )),
+        ),
       ),
     );
   }

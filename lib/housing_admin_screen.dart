@@ -252,22 +252,28 @@ class _BuildingOverrideTabState extends State<_BuildingOverrideTab> {
 
   Future<void> _load() async {
     setState(() => _loading = true);
-    final base = await CampusBase.load();
-    final results = await Future.wait([
-      HousingService.fetchSummaries(),
-      HousingService.fetchOverrides(),
-    ]);
-    if (!mounted) return;
-    final summaries = results[0] as Map<String, HousingSummary>;
-    final overrides = results[1] as Map<String, HousingBuildingOverride>;
-    setState(() {
-      _summaries = summaries;
-      _overrides = overrides;
-      _candidates = base.buildings
-          .where((b) => looksLikeOneRoom(b, summaries))
-          .toList();
-      _loading = false;
-    });
+    try {
+      final base = await CampusBase.load();
+      final results = await Future.wait([
+        HousingService.fetchSummaries(),
+        HousingService.fetchOverrides(),
+      ]);
+      if (!mounted) return;
+      final summaries = results[0] as Map<String, HousingSummary>;
+      final overrides = results[1] as Map<String, HousingBuildingOverride>;
+      setState(() {
+        _summaries = summaries;
+        _overrides = overrides;
+        _candidates = base.buildings
+            .where((b) => looksLikeOneRoom(b, summaries))
+            .toList();
+      });
+    } catch (e) {
+      debugPrint('HousingAdmin _load error: $e');
+      if (mounted) showToast(context, '건물 정보를 불러오지 못했습니다.');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
   }
 
   OneRoomName? _resolvedKnown(String buildingId) {

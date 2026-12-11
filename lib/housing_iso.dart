@@ -1671,9 +1671,9 @@ IsoTerrain projectTerrain(BaseTerrain terrain, IsoProjection p) {
   );
   final stadiumLanesPath = Path();
   if (hasMainStadium) {
-    // 대운동장 내측 잔디(green[8]) 바깥에 2줄의 육상 트랙 레인 타원선 투영
+    // 대운동장 내측 잔디(green[8], r=34.5)와 트랙 외곽(r=46.0) 사이에 3줄의 육상 트랙 레인 타원선 투영
     List<Offset> stadiumOval(double halfStraight, double radius) {
-      const steps = 16;
+      const steps = 24;
       final out = <Offset>[];
       final c = math.cos(kMainStadiumAngle), s = math.sin(kMainStadiumAngle);
       Offset toWorld(double u, double v) => Offset(
@@ -1691,7 +1691,7 @@ IsoTerrain projectTerrain(BaseTerrain terrain, IsoProjection p) {
       return out;
     }
 
-    for (final (hs, rad) in [(36.5, 38.5), (36.5, 42.5)]) {
+    for (final (hs, rad) in [(36.5, 37.4), (36.5, 40.3), (36.5, 43.2)]) {
       stadiumLanesPath.addPath(_poly(projPts(stadiumOval(hs, rad))), Offset.zero);
     }
   }

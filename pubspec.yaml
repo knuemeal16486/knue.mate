@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.6.7+113
+version: 1.6.8+114
 
 environment:
   sdk: ^3.10.4
@@ -33,7 +33,6 @@ dependencies:
   
   # [중요] 아래 두 줄이 'flutter:' 와 세로 줄이 딱 맞아야 합니다!
   cupertino_icons: ^1.0.2
-  google_generative_ai: ^0.4.7
   flutter_local_notifications: ^21.0.0
   timezone: ^0.11.0
   home_widget: ^0.8.1
@@ -48,7 +47,6 @@ dependencies:
   google_fonts: ^6.2.1
   flutter_map: ^7.0.2
   latlong2: ^0.9.1
-  path_provider: ^2.1.5
   screenshot: ^3.0.0
   firebase_core: ^4.5.0
   cloud_firestore: ^6.1.3
@@ -62,6 +60,12 @@ dependencies:
   firebase_auth: ^6.7.0
   package_info_plus: ^9.0.1
   firebase_analytics: ^12.6.1
+  firebase_app_check: ^0.4.9
+  motor: ^1.1.0
+  smooth_sheets: ^1.2.1
+  flutter_animate: ^4.5.2
+  animated_flip_counter: ^0.3.4
+  animations: ^2.2.0
 
 dev_dependencies:
   flutter_test:
@@ -107,7 +111,7 @@ flutter:
 
   # 주석(#)을 지우고 아래와 같이 정확한 간격으로 맞춰주세요.
   assets:
-    # ⚠️ 릴리즈 빌드에서는 --dart-define(BUS_API_KEY, GEMINI_API_KEY, CALORIE_API_URL)
+    # ⚠️ 릴리즈 빌드에서는 --dart-define(BUS_API_KEY, CALORIE_API_URL)
     # 주입으로 전환한 뒤 아래 .env 애셋을 제거하면 키 노출을 완전히 차단할 수 있습니다.
     - .env
     - assets/buildings/knue_buildings.json

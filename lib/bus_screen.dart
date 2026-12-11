@@ -18,6 +18,7 @@ import 'nearby_stop_card.dart';
 import 'root_screen.dart';
 import 'features/bus/bus_last_update_bar.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 
 class BusAppScreen extends StatefulWidget {
   const BusAppScreen({super.key, this.previewBuses, this.previewNearby, this.initialTab = 0});
@@ -74,16 +75,23 @@ class _BusAppScreenState extends State<BusAppScreen>
   Map<String, Map<String, int>> get _boardingStops =>
       BusTimetableData.boardingStops;
 
-  // [알람 상태 관리] -> key: "bus:direction:day:time", value: notificationId
-  Map<String, int> _scheduledAlarms = {};
+  // [알람 상태 관리] -> key: "bus:direction:day:time", value: [notificationId, 울릴 시각(ms)]
+  Map<String, List<int>> _scheduledAlarms = {};
 
   Future<void> _loadAlarms() async {
     final prefs = await SharedPreferences.getInstance();
     final data = prefs.getString('bus_scheduled_alarms');
     if (data != null) {
-      setState(() {
-        _scheduledAlarms = Map<String, int>.from(json.decode(data));
-      });
+      final pruned = pruneBusAlarms(
+        Map<String, dynamic>.from(json.decode(data)),
+        DateTime.now(),
+      );
+      for (final id in pruned.legacyIds) {
+        await NotificationService().cancelAlarm(id);
+      }
+      if (!mounted) return;
+      setState(() => _scheduledAlarms = pruned.live);
+      await _saveAlarms();
     }
   }
 
@@ -157,7 +165,18 @@ class _BusAppScreenState extends State<BusAppScreen>
     return [...favored, ...rest];
   }
 
-  void _startRealtimeTracking() {
+  void _startRealtimeTracking({int retryCount = 0}) {
+    if (Firebase.apps.isEmpty) {
+      if (retryCount < 3) {
+        Future.delayed(const Duration(seconds: 2), () {
+          if (mounted && _busSub == null) {
+            _startRealtimeTracking(retryCount: retryCount + 1);
+          }
+        });
+      }
+      return;
+    }
+    _busSub?.cancel();
     _busSub = FirebaseFirestore.instance
         .collection('realtime')
         .doc('bus_locations')
@@ -397,17 +416,23 @@ class _BusAppScreenState extends State<BusAppScreen>
         return Scaffold(
           backgroundColor: KnueTokens.bg(isDark),
           appBar: AppBar(
-            title: const Text("청람버스"),
+            centerTitle: false,
+            titleSpacing: 16,
+            title: Text(
+              "청람버스",
+              style: KnueTokens.appBarTitleStyle(color),
+            ),
             backgroundColor: Colors.transparent,
             flexibleSpace: AppleAppBarFlexibleSpace(
               themeColor: color,
               isDark: isDark,
             ),
-            iconTheme: IconThemeData(color: onBrand),
+            iconTheme: IconThemeData(color: onBrand, size: 22),
             leading: null, // 햄버거 메뉴 제거
             actions: [
               IconButton(
                 // 실시간 탭에선 가까운 정류장 카드도 같이 새로 받는다.
+                iconSize: 22,
                 onPressed: _isRefreshing
                     ? null
                     : () {
@@ -431,6 +456,7 @@ class _BusAppScreenState extends State<BusAppScreen>
                 tooltip: "새로고침",
               ),
               IconButton(
+                iconSize: 22,
                 onPressed: () => _showArrivalInfoDialog(context),
                 icon: const Icon(Icons.info_outline),
                 tooltip: "도착 시간 정보",
@@ -1728,10 +1754,11 @@ class _BusAppScreenState extends State<BusAppScreen>
               int diff = 0;
               if (isNext) {
                 diff = busMinutes - currentMinutes;
-                if (diff < 60)
+                if (diff < 60) {
                   remainText = "$diff분 남음";
-                else
+                } else {
                   remainText = "1시간 이상";
+                }
               }
 
               IconData statusIcon = Icons.access_time_filled;
@@ -1784,23 +1811,30 @@ class _BusAppScreenState extends State<BusAppScreen>
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      children: [
-                        _AnimatedPersonIcon(
-                          icon: statusIcon,
-                          color: isNext
-                              ? (isDark ? Colors.white : primary)
-                              : (passed
-                                    ? Colors.grey
-                                    : (isDark
-                                          ? Colors.white70
-                                          : Colors.black54)),
-                          size: isNext ? 26 : 20,
-                          isWalking: isWalking,
-                          isRunning: isRunning,
-                        ),
-                        const SizedBox(width: 12),
-                        Column(
+                    Expanded(
+                      child: Row(
+                        children: [
+                          _AnimatedPersonIcon(
+                            icon: statusIcon,
+                            color: isNext
+                                ? (isDark
+                                    ? Colors.white
+                                    : KnueTokens.accentForeground(
+                                        primary,
+                                        isDark,
+                                      ))
+                                : (passed
+                                      ? Colors.grey
+                                      : (isDark
+                                            ? Colors.white70
+                                            : Colors.black54)),
+                            size: isNext ? 26 : 20,
+                            isWalking: isWalking,
+                            isRunning: isRunning,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
@@ -1838,7 +1872,7 @@ class _BusAppScreenState extends State<BusAppScreen>
                                   Builder(
                                     builder: (context) {
                                       final alarmKey =
-                                          "${_selectedBus}:$directionKey:${_isWeekend ? 'hol' : 'wkd'}:$time";
+                                          "$_selectedBus:$directionKey:${_isWeekend ? 'hol' : 'wkd'}:$time";
                                       final isAlarmSet = _scheduledAlarms
                                           .containsKey(alarmKey);
 
@@ -1879,6 +1913,8 @@ class _BusAppScreenState extends State<BusAppScreen>
                               const SizedBox(height: 3),
                               Text(
                                 subInfo,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontSize: isNext ? 12 : 11.5,
                                   fontWeight: isNext
@@ -1887,7 +1923,12 @@ class _BusAppScreenState extends State<BusAppScreen>
                                   color: passed
                                       ? Colors.grey.shade500
                                       : isNext
-                                      ? (isDark ? Colors.white70 : primary)
+                                      ? (isDark
+                                          ? Colors.white70
+                                          : KnueTokens.accentForeground(
+                                              primary,
+                                              isDark,
+                                            ))
                                       : (isDark
                                             ? Colors.white54
                                             : Colors.grey.shade600),
@@ -1896,8 +1937,11 @@ class _BusAppScreenState extends State<BusAppScreen>
                             ],
                           ],
                         ),
-                      ],
+                          ),
+                        ],
+                      ),
                     ),
+                    if (isNext) const SizedBox(width: 8),
                     if (isNext)
                       Container(
                         padding: const EdgeInsets.symmetric(
@@ -1949,7 +1993,8 @@ class _BusAppScreenState extends State<BusAppScreen>
   }) {
     final dirKey = customDirectionKey ?? (_isToSchool ? 'in' : 'out');
     final alarmKey =
-        "${_selectedBus}:$dirKey:${_isWeekend ? 'hol' : 'wkd'}:$timeStr";
+        "$_selectedBus:$dirKey:${_isWeekend ? 'hol' : 'wkd'}:$timeStr";
+    _scheduledAlarms = pruneBusAlarms(_scheduledAlarms, DateTime.now()).live;
     final isAlarmSet = _scheduledAlarms.containsKey(alarmKey);
 
     showDialog(
@@ -2050,7 +2095,7 @@ class _BusAppScreenState extends State<BusAppScreen>
   }
 
   void _cancelBusAlarm(String alarmKey) async {
-    final notificationId = _scheduledAlarms[alarmKey];
+    final notificationId = _scheduledAlarms[alarmKey]?.first;
     if (notificationId != null) {
       await NotificationService().cancelAlarm(notificationId);
       if (!mounted) return;
@@ -2079,7 +2124,7 @@ class _BusAppScreenState extends State<BusAppScreen>
   }) async {
     final dirKey = customDirectionKey ?? (_isToSchool ? 'in' : 'out');
     final alarmKey =
-        "${_selectedBus}:$dirKey:${_isWeekend ? 'hol' : 'wkd'}:$timeStr";
+        "$_selectedBus:$dirKey:${_isWeekend ? 'hol' : 'wkd'}:$timeStr";
     final now = DateTime.now();
     final parts = timeStr.split(':');
     if (parts.length != 2) return;
@@ -2119,7 +2164,9 @@ class _BusAppScreenState extends State<BusAppScreen>
 
     final formattedAlarmTime =
         '${alarmTime.hour.toString().padLeft(2, '0')}:${alarmTime.minute.toString().padLeft(2, '0')}';
-    final id = now.millisecondsSinceEpoch % 100000;
+    // 1~6은 식단 알림 번호다.
+    final id = 1000 + now.millisecondsSinceEpoch % 100000000;
+    final exact = await NotificationService().ensureExactAlarms();
 
     await NotificationService().scheduleAlarm(
       id: id,
@@ -2127,18 +2174,24 @@ class _BusAppScreenState extends State<BusAppScreen>
       body:
           '[$timeStr]에 출발하는 $_selectedBus번 버스가 $minutesBefore분 뒤에 떠나요! 얼른 준비하세요! 🏃💨',
       scheduledTime: alarmTime,
+      daily: false,
+      exact: exact,
     );
 
     if (!mounted) return;
     setState(() {
-      _scheduledAlarms[alarmKey] = id;
+      _scheduledAlarms[alarmKey] = [id, alarmTime.millisecondsSinceEpoch];
     });
     _saveAlarms();
 
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('$formattedAlarmTime에 알람이 울립니다. ($minutesBefore분 전)'),
+          content: Text(
+            exact
+                ? '$formattedAlarmTime에 알람이 울립니다. ($minutesBefore분 전)'
+                : '$formattedAlarmTime쯤 알람이 울립니다. 정확한 알람이 꺼져 있어 늦을 수 있어요.',
+          ),
           backgroundColor: Colors.green.shade700,
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(

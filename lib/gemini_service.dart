@@ -1,61 +1,18 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart' show debugPrint;
-import 'package:google_generative_ai/google_generative_ai.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:http/http.dart' as http;
 
 class GeminiService {
-  /// 빌드 타임 주입(--dart-define=GEMINI_MODEL=...)으로 교체 가능한 최신 경량 모델.
-  static const String _defaultModel = String.fromEnvironment(
-    'GEMINI_MODEL',
-    defaultValue: 'gemini-2.5-flash',
-  );
-
-  /// 백엔드 프록시 엔드포인트(선택). 설정 시 클라이언트 API 키 없이 서버 프록시를 통해 추산한다.
+  /// 백엔드 프록시 엔드포인트. 앱은 AI 키를 들지 않는다(APK에서 꺼낼 수 있다).
+  /// 설정이 없으면 공용 캐시와 자체 어림값만 쓴다.
   /// 예: --dart-define=CALORIE_API_URL=https://knue-meal-api.onrender.com/api/calories
   static String get _proxyUrl {
     const defined = String.fromEnvironment('CALORIE_API_URL');
     if (defined.isNotEmpty) return defined;
     if (dotenv.isInitialized) return dotenv.env['CALORIE_API_URL'] ?? '';
     return '';
-  }
-
-  /// API 키 조회: 빌드 타임 주입(--dart-define=GEMINI_API_KEY=...)을 최우선으로 하고,
-  /// 미설정 시에만 로컬 개발용 .env를 폴백으로 사용한다.
-  static String get apiKey {
-    const definedKey = String.fromEnvironment('GEMINI_API_KEY');
-    final key = definedKey.isNotEmpty
-        ? definedKey
-        : (dotenv.isInitialized ? dotenv.env['GEMINI_API_KEY'] : null);
-    if (key == null || key.isEmpty) {
-      debugPrint("⚠️ GEMINI_API_KEY가 설정되지 않았습니다.");
-      return "";
-    }
-    return key;
-  }
-
-  static GenerativeModel? _cachedModel;
-  static String? _cachedKey;
-
-  // 모델 인스턴스 재사용 (매 호출마다 새로 생성하지 않음)
-  static GenerativeModel? _getModel() {
-    final key = apiKey;
-    if (key.isEmpty) return null;
-    if (_cachedModel != null && _cachedKey == key) return _cachedModel;
-    _cachedKey = key;
-    _cachedModel = GenerativeModel(
-      model: _defaultModel,
-      apiKey: key,
-      // [추가] 음식 이름에 의한 불필요한 필터링 방지
-      safetySettings: [
-        SafetySetting(HarmCategory.harassment, HarmBlockThreshold.none),
-        SafetySetting(HarmCategory.hateSpeech, HarmBlockThreshold.none),
-        SafetySetting(HarmCategory.sexuallyExplicit, HarmBlockThreshold.none),
-        SafetySetting(HarmCategory.dangerousContent, HarmBlockThreshold.none),
-      ],
-    );
-    return _cachedModel;
   }
 
   static FirebaseFirestore get _firestore => FirebaseFirestore.instance;
@@ -128,6 +85,14 @@ class GeminiService {
           final raw = decoded is Map ? (decoded['calories']?.toString() ?? '') : '';
           if (raw.isNotEmpty) {
             final result = _normalizeCalorieResponse(raw, validItems);
+            // 이후 사용자들은 공용 캐시에서 읽는다.
+            _firestore.collection('calorie_cache').doc(_docKey(cacheKey)).set({
+              'calories': result,
+              'menu': cacheKey,
+              'createdAt': FieldValue.serverTimestamp(),
+            }).catchError((Object e) {
+              debugPrint('칼로리 캐시 저장 실패: $e');
+            });
             _cache[cacheKey] = result;
             return result;
           }
@@ -137,65 +102,10 @@ class GeminiService {
       }
     }
 
-    // 4. Gemini API 직접 호출 (첫 번째 사용자만, 키가 설정된 경우)
-    final model = _getModel();
-    if (model != null) {
-      final prompt = _buildPrompt(validItems);
-      int retryCount = 0;
-      while (retryCount < 2) {
-        try {
-          final content = [Content.text(prompt)];
-          final response = await model.generateContent(content);
-          final rawText = response.text?.trim() ?? "";
-
-          if (rawText.isEmpty) {
-            retryCount++;
-            continue;
-          }
-
-          final result = _normalizeCalorieResponse(rawText, validItems);
-
-          // 5. Firestore에 저장 (이후 사용자들은 여기서 읽음)
-          _firestore.collection('calorie_cache').doc(_docKey(cacheKey)).set({
-            'calories': result,
-            'menu': cacheKey,
-            'createdAt': FieldValue.serverTimestamp(),
-          }).catchError((_) {});
-
-          _cache[cacheKey] = result;
-          return result;
-        } catch (e) {
-          retryCount++;
-          debugPrint("Gemini API 오류 (시도 $retryCount): $e");
-          if (retryCount >= 2) break;
-          await Future.delayed(const Duration(milliseconds: 1000));
-        }
-      }
-    }
-
     // 완전히 실패 시 자체 계산
     final fallback = _generateFallbackCalories(validItems);
     _cache[cacheKey] = fallback;
     return fallback;
-  }
-
-  static String _buildPrompt(List<String> menuItems) {
-    final menuString = menuItems.join(", ");
-
-    return """
-    당신은 영양학 전문가입니다. 제공된 메뉴 리스트를 성인 여성이 한 끼 식사로 먹었을 때의 총 칼로리를 추산해 주세요.
-    한 끼 식사의 전체 칼로리는 1000kcal를 넘지 않습니다.
-    처음 보는 메뉴가 있어도, 이름을 통해 비슷한 음식의 칼로리를 추산해 주세요.
-    
-    메뉴: $menuString
-    
-    [출력 타입]
-    반드시 '숫자~숫자kcal' 형식으로 응답하십시오. (예: 650~750kcal)
-    최대 칼로리는 1000kcal를 넘지 않습니다.
-    숫자 범위는 플러스마이너스 20kcal 이내로 하십시오.  
-    다른 어떤 설명이나 텍스트도 포함하지 마십시오. 오직 칼로리 범위만 출력하십시오.
-    무슨 일이 있어도 사용자에게 '측정불가'라는 메세지가 뜨지 않도록 하십시오.
-    """;
   }
 
   static String _normalizeCalorieResponse(
@@ -267,7 +177,7 @@ class GeminiService {
 
     // 10단위로 깔끔하게 떨어지게 맞춤
     int startRange = (baseCalorie ~/ 10) * 10;
-    return "${startRange}~${startRange + 100}kcal";
+    return "$startRange~${startRange + 100}kcal";
   }
 
   static void clearCache() => _cache.clear();

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -110,6 +111,10 @@ class ClubEventService {
   static Future<List<ClubEvent>> _fetchAndCache(
     Duration timeout,
   ) async {
+    // 백그라운드 Firebase 초기화가 끝나기 전이면 회로차단기를 건드리지 않고 캐시로 반환.
+    if (Firebase.apps.isEmpty) {
+      return await ClubEventCache.load() ?? const [];
+    }
     // 이미 Firestore가 죽어 있다고 확인됐으면 기다리지 않고 캐시로 간다.
     if (!FirestoreHealth.isAvailable) {
       return await ClubEventCache.load() ?? const [];

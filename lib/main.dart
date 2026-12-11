@@ -15,6 +15,7 @@ import 'interstitial_ad_service.dart';
 import 'constants.dart';
 import 'building_data.dart';
 import 'package:workmanager/workmanager.dart';
+import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'firebase_options.dart';
@@ -43,7 +44,9 @@ void callbackDispatcher() {
       );
       // 백그라운드 작업도 공용 캐시(daily_meals 등)에 쓰므로 로그인이 필요하다.
       // 로그인 상태는 기기에 저장돼 있어 보통은 그대로 복원된다.
-      await AdminAuthService.initialize();
+      // 관리자 권한은 화면에서만 쓴다 — 여기서 확인하면 실행마다 읽기 1건이 든다.
+      await _activateAppCheck();
+      await AdminAuthService.ensureSignedIn();
       await PreferencesService.loadSettings();
       if (task == kNoticeCheckTask) {
         await KeywordAlertService.checkAndNotify();
@@ -128,9 +131,17 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   ErrorWidget.builder = (FlutterErrorDetails details) {
-    return StartupErrorApp(
-      details.exception,
-      details.stack ?? StackTrace.empty,
+    // 카드 하나가 깨진 것이다. 앱 전체 오류 화면을 끼워 넣지 않는다.
+    return Container(
+      alignment: Alignment.center,
+      constraints: const BoxConstraints(maxHeight: 120),
+      padding: const EdgeInsets.all(12),
+      child: Text(
+        kDebugMode ? '${details.exception}' : '이 부분을 표시하지 못했어요',
+        textDirection: TextDirection.ltr,
+        textAlign: TextAlign.center,
+        style: const TextStyle(fontSize: 12, color: Colors.grey),
+      ),
     );
   };
 
@@ -238,8 +249,12 @@ Future<void> _initializeServicesInBackground() async {
         await Workmanager().registerPeriodicTask(
           "meal_widget_update_task",
           "widget_update",
-          frequency: const Duration(minutes: 15),
+          // 끼니는 위젯이 스스로 넘긴다. 여기서는 새 식단만 받으면 된다.
+          // iOS는 AppDelegate.swift에도 같은 값이 있다.
+          frequency: const Duration(hours: 6),
           constraints: Constraints(networkType: NetworkType.connected),
+          // 기본값(keep)이면 이미 등록된 기기는 옛 15분 간격을 그대로 쓴다.
+          existingWorkPolicy: ExistingPeriodicWorkPolicy.update,
         );
         await KeywordAlertService.syncRegistration();
         await ClubEventAlertService.syncRegistration();
@@ -247,6 +262,20 @@ Future<void> _initializeServicesInBackground() async {
         debugPrint("Workmanager 설정 에러: $e");
       }
     }());
+  }
+}
+
+/// App Check(진짜 앱에서 온 요청인지 확인). 릴리스 빌드에서만 켠다 — 스토어
+/// 서명이 아닌 개발 빌드는 토큰을 받지 못해 요청이 늦어진다.
+Future<void> _activateAppCheck() async {
+  if (!const bool.fromEnvironment('APP_CHECK', defaultValue: kReleaseMode) || kIsWeb) return;
+  try {
+    await FirebaseAppCheck.instance.activate(
+      providerAndroid: const AndroidPlayIntegrityProvider(),
+      providerApple: const AppleDeviceCheckProvider(),
+    );
+  } catch (e) {
+    debugPrint("App Check 켜기 실패: $e");
   }
 }
 
@@ -266,6 +295,7 @@ Future<void> _initializeFirebase() async {
           debugPrint("Firebase.initializeApp error: $e");
           return Firebase.app();
         });
+    await _activateAppCheck();
     // 익명 로그인. Firestore 쓰기 규칙이 로그인을 요구하므로 제보·별점 같은
     // 기본 기능보다 먼저 끝나 있어야 한다. 실패해도 읽기는 되므로 앱은 뜬다.
     await AdminAuthService.initialize().timeout(
@@ -525,7 +555,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           valueListenable: themeColor,
           builder: (context, color, child) {
             final onBrand = KnueTokens.onAccent(color);
-            final brandShadows = KnueTokens.headerShadows(color);
+            final appBarTitleStyle = KnueTokens.appBarTitleStyle(color);
             return MaterialApp(
               title: 'KNUE Mate',
               debugShowCheckedModeBanner: false,
@@ -561,18 +591,14 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
                 appBarTheme: AppBarTheme(
                   backgroundColor: color,
                   foregroundColor: onBrand,
-                  iconTheme: IconThemeData(color: onBrand),
+                  iconTheme: IconThemeData(color: onBrand, size: 22),
                   elevation: 0,
                   scrolledUnderElevation: 0,
                   // iOS는 AppBar 제목을 가운데로 보내는 게 기본이라, 화면마다
                   // 따로 끄던 것을 여기서 한 번에 끈다(안 끈 화면이 8개 있었다).
                   centerTitle: false,
-                  titleTextStyle: GoogleFonts.notoSansKr(
-                    color: onBrand,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
-                    shadows: brandShadows,
-                  ),
+                  titleSpacing: 16,
+                  titleTextStyle: appBarTitleStyle,
                 ),
                 dialogTheme: _dialogTheme(false),
                 bottomSheetTheme: _bottomSheetTheme(false),
@@ -610,16 +636,12 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
                 appBarTheme: AppBarTheme(
                   backgroundColor: color,
                   foregroundColor: onBrand,
-                  iconTheme: IconThemeData(color: onBrand),
+                  iconTheme: IconThemeData(color: onBrand, size: 22),
                   elevation: 0,
                   scrolledUnderElevation: 0,
                   centerTitle: false,
-                  titleTextStyle: GoogleFonts.notoSansKr(
-                    color: onBrand,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
-                    shadows: brandShadows,
-                  ),
+                  titleSpacing: 16,
+                  titleTextStyle: appBarTitleStyle,
                 ),
                 dialogTheme: _dialogTheme(true),
                 bottomSheetTheme: _bottomSheetTheme(true),

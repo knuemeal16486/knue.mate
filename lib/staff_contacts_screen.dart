@@ -196,6 +196,7 @@ class _StaffContactsScreenState extends State<StaffContactsScreen> {
       child: Theme(
         data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
         child: ExpansionTile(
+          key: ValueKey('${group}_${_query.isNotEmpty}'),
           initiallyExpanded: _query.isNotEmpty,
           leading: Icon(
             isDeptGroup ? Icons.school_rounded : Icons.apartment_rounded,

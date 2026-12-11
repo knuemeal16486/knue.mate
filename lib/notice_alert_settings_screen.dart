@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'constants.dart';
 import 'keyword_alert_service.dart';
 import 'notice_screen.dart' show KeywordSheet;
+import 'ui_utils.dart';
 
 /// 설정 탭 → "공지 알림" — 공지 알림을 받을지, 어떤 키워드에만 반응할지
 /// 사용자가 직접 조절한다.
@@ -69,12 +70,20 @@ class _NoticeAlertSettingsScreenState
   Widget build(BuildContext context) {
     final color = themeColor.value;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final onBrand = KnueTokens.onAccent(color);
+    final accent = KnueTokens.accentForeground(color, isDark);
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text("공지 알림"),
-        backgroundColor: color,
-        foregroundColor: Colors.white,
+        backgroundColor: Colors.transparent,
+        centerTitle: false,
+        titleSpacing: 16,
+        flexibleSpace: AppleAppBarFlexibleSpace(
+          themeColor: color,
+          isDark: isDark,
+        ),
+        iconTheme: IconThemeData(color: onBrand, size: 22),
+        title: Text("공지 알림", style: KnueTokens.appBarTitleStyle(color)),
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -94,7 +103,7 @@ class _NoticeAlertSettingsScreenState
                 title: const Text("새 공지 알림 받기"),
                 subtitle: const Text("꺼두면 학교 공지 관련 푸시 알림이 전혀 오지 않아요."),
                 value: on,
-                activeThumbColor: color,
+                activeThumbColor: accent,
                 onChanged: _setAlarmOn,
               ),
             ),

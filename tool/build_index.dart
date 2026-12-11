@@ -22,30 +22,64 @@ import 'map_trace_lib.dart' as mt;
 
 /// 용도 — 지붕 색이 여기서 갈린다.
 const purpose = <String, String>{
-  '대학본부': 'admin', '관리동': 'admin', '교수회관': 'admin',
-  '대학원': 'academic', '종합교육관': 'academic', '인문과학관': 'academic',
-  '교양학관': 'academic', '교육연구관': 'academic', '자연과학관': 'academic',
-  '융합과학관': 'academic', '응용과학관': 'academic',
+  '대학본부': 'admin',
+  '관리동': 'admin',
+  '교수회관': 'admin',
+  '대학원': 'academic',
+  '종합교육관': 'academic',
+  '인문과학관': 'academic',
+  '교양학관': 'academic',
+  '교육연구관': 'academic',
+  '자연과학관': 'academic',
+  '융합과학관': 'academic',
+  '응용과학관': 'academic',
   '미래도서관': 'library',
-  '제1학생회관': 'student', '제2학생회관': 'student', '복지관': 'student',
-  '호연관': 'dorm', '함덕당': 'dorm', '함인당': 'dorm', '다정관': 'dorm',
-  '다감관': 'dorm', '교수아파트': 'dorm',
-  '체육관': 'sports', '학군단': 'sports',
-  '음악관': 'culture', '미술관': 'culture', '교원문화관': 'culture',
-  '교육박물관': 'culture', '연수원 문화관': 'culture',
-  '교원연수관': 'training', '국제연수관': 'training',
-  '부설고': 'affiliate', '부설유치원': 'affiliate', '황새생태연구원': 'affiliate',
+  '제1학생회관': 'student',
+  '제2학생회관': 'student',
+  '복지관': 'student',
+  '호연관': 'dorm',
+  '함덕당': 'dorm',
+  '함인당': 'dorm',
+  '다정관': 'dorm',
+  '다감관': 'dorm',
+  '교수아파트': 'dorm',
+  '체육관': 'sports',
+  '학군단': 'sports',
+  '음악관': 'culture',
+  '미술관': 'culture',
+  '교원문화관': 'culture',
+  '교육박물관': 'culture',
+  '연수원 문화관': 'culture',
+  '교원연수관': 'training',
+  '국제연수관': 'training',
+  '부설고': 'affiliate',
+  '부설유치원': 'affiliate',
+  '황새생태연구원': 'affiliate',
 };
 
 /// knue_buildings.json에 층 정보가 없는 동의 대타.
 const floorFallback = <String, int>{
-  '대학원': 4, '교수회관': 3, '관리동': 3, '복지관': 3, '음악관': 3,
-  '교원문화관': 3, '교육박물관': 2, '함덕당': 5, '교원연수관': 5,
-  '국제연수관': 5, '함인당': 5, '학군단': 2, '부설고': 4, '응용과학관': 4,
-  '연수원 문화관': 3, '부설유치원': 2, '황새생태연구원': 2, '교수아파트': 5,
-  '다정관': 12, '다감관': 11,
+  '대학원': 4,
+  '교수회관': 3,
+  '관리동': 3,
+  '복지관': 3,
+  '음악관': 3,
+  '교원문화관': 3,
+  '교육박물관': 2,
+  '함덕당': 5,
+  '교원연수관': 5,
+  '국제연수관': 5,
+  '함인당': 5,
+  '학군단': 2,
+  '부설고': 4,
+  '응용과학관': 4,
+  '연수원 문화관': 3,
+  '부설유치원': 2,
+  '황새생태연구원': 2,
+  '교수아파트': 5,
+  '다정관': 12,
+  '다감관': 11,
 };
-
 
 /// 캡처에 찍힌 네이버 라벨을 옮겨 적은 것. 좌표는 라벨 글자의 중심을
 /// 월드로 환산한 값이다(배율 0.619, 캡처별 평행이동).
@@ -67,19 +101,31 @@ const labelSeeds = <String, List<double>>{
 
 /// 라벨로만 얻은 이름의 용도·층수. 캡처에 층수는 안 나오니 규모로 잡는다.
 const labelPurpose = <String, String>{
-  '기계실': 'etc', '청람천문대': 'culture', '총장공관': 'admin',
-  '제1대학': 'academic', '제2대학': 'academic', '제3대학': 'academic',
-  '제4대학': 'academic', '제1체육관': 'sports', '제2체육관': 'sports',
+  '기계실': 'etc',
+  '청람천문대': 'culture',
+  '총장공관': 'admin',
+  '제1대학': 'academic',
+  '제2대학': 'academic',
+  '제3대학': 'academic',
+  '제4대학': 'academic',
+  '제1체육관': 'sports',
+  '제2체육관': 'sports',
 };
 const labelFloors = <String, int>{
-  '기계실': 2, '청람천문대': 2, '총장공관': 2,
-  '제1대학': 4, '제2대학': 4, '제3대학': 4, '제4대학': 3,
-  '제1체육관': 2, '제2체육관': 2,
+  '기계실': 2,
+  '청람천문대': 2,
+  '총장공관': 2,
+  '제1대학': 4,
+  '제2대학': 4,
+  '제3대학': 4,
+  '제4대학': 3,
+  '제1체육관': 2,
+  '제2체육관': 2,
 };
 
 List<List<double>> asRing(dynamic r) => [
-      for (final p in r) [(p[0] as num).toDouble(), (p[1] as num).toDouble()]
-    ];
+  for (final p in r) [(p[0] as num).toDouble(), (p[1] as num).toDouble()],
+];
 
 double area(List<List<double>> r) {
   var s = 0.0;
@@ -122,27 +168,36 @@ double median(List<double> v) {
 double _r1(double v) => (v * 10).roundToDouble() / 10;
 
 void main() {
-  final raw = jsonDecode(File('tool/mapsrc/traced_raw.json').readAsStringSync());
-  final base =
-      jsonDecode(File('assets/housing/campus_base.json').readAsStringSync());
-  final knue =
-      jsonDecode(File('assets/buildings/knue_buildings.json').readAsStringSync());
-  final meta = (jsonDecode(File('tool/mapsrc/meta_pos.json').readAsStringSync())
-          as Map<String, dynamic>)
-      .map((k, v) =>
-          MapEntry(k, [(v[0] as num).toDouble(), (v[1] as num).toDouble()]));
+  final raw = jsonDecode(
+    File('tool/mapsrc/traced_raw.json').readAsStringSync(),
+  );
+  final base = jsonDecode(
+    File('assets/housing/campus_base.json').readAsStringSync(),
+  );
+  final knue = jsonDecode(
+    File('assets/buildings/knue_buildings.json').readAsStringSync(),
+  );
+  final meta =
+      (jsonDecode(File('tool/mapsrc/meta_pos.json').readAsStringSync())
+              as Map<String, dynamic>)
+          .map(
+            (k, v) => MapEntry(k, [
+              (v[0] as num).toDouble(),
+              (v[1] as num).toDouble(),
+            ]),
+          );
 
   final outline = asRing(raw['outline'][0]);
   var rings = [for (final r in raw['buildings']) asRing(r)];
   rings = applyManualFixes(rings);
   final centers = [for (final r in rings) center(r)];
   final areas = [for (final r in rings) area(r)];
-  final isCampus = [
-    for (final c in centers) pip(outline, c[0], c[1])
-  ];
+  final isCampus = [for (final c in centers) pip(outline, c[0], c[1])];
   final nCampus = isCampus.where((v) => v).length;
-  stdout.writeln('사진에서 뽑은 건물 ${rings.length}동 '
-      '(교내 $nCampus, 교외 ${rings.length - nCampus})');
+  stdout.writeln(
+    '사진에서 뽑은 건물 ${rings.length}동 '
+    '(교내 $nCampus, 교외 ${rings.length - nCampus})',
+  );
 
   // ── 실제 층수 ──
   final realFloors = <String, int>{};
@@ -163,8 +218,9 @@ void main() {
     var best = 1e9, bi = -1;
     for (var i = 0; i < centers.length; i++) {
       if (!isCampus[i]) continue;
-      final d = math.sqrt(math.pow(centers[i][0] - p[0], 2) +
-          math.pow(centers[i][1] - p[1], 2));
+      final d = math.sqrt(
+        math.pow(centers[i][0] - p[0], 2) + math.pow(centers[i][1] - p[1], 2),
+      );
       if (d < best) {
         best = d;
         bi = i;
@@ -176,9 +232,11 @@ void main() {
     }
   });
   final offX = median(dxs), offY = median(dys);
-  stdout.writeln('building_data.dart 계통 오차 '
-      'dx ${offX.toStringAsFixed(1)}m dy ${offY.toStringAsFixed(1)}m '
-      '(표본 ${dxs.length}동)');
+  stdout.writeln(
+    'building_data.dart 계통 오차 '
+    'dx ${offX.toStringAsFixed(1)}m dy ${offY.toStringAsFixed(1)}m '
+    '(표본 ${dxs.length}동)',
+  );
 
   final pairs = <List<dynamic>>[];
   meta.forEach((name, p) {
@@ -186,7 +244,8 @@ void main() {
     for (var i = 0; i < centers.length; i++) {
       if (!isCampus[i]) continue;
       final d = math.sqrt(
-          math.pow(centers[i][0] - x, 2) + math.pow(centers[i][1] - y, 2));
+        math.pow(centers[i][0] - x, 2) + math.pow(centers[i][1] - y, 2),
+      );
       if (d < 60) pairs.add([d, name, i]);
     }
   });
@@ -206,8 +265,9 @@ void main() {
   labelSeeds.forEach((name, p) {
     for (var i = 0; i < centers.length; i++) {
       if (!isCampus[i]) continue;
-      final d = math.sqrt(math.pow(centers[i][0] - p[0], 2) +
-          math.pow(centers[i][1] - p[1], 2));
+      final d = math.sqrt(
+        math.pow(centers[i][0] - p[0], 2) + math.pow(centers[i][1] - p[1], 2),
+      );
       if (d > 35) continue;
       labelPairs.add([pip(rings[i], p[0], p[1]) ? d - 100 : d, name, i]);
     }
@@ -225,8 +285,10 @@ void main() {
   stdout.writeln('캡처 라벨로 추가 배정 $fromLabel동');
 
   final missed = meta.keys.where((k) => !tookName.contains(k)).toList();
-  stdout.writeln('이름 배정 ${nameOf.length}/${meta.length}동'
-      '${missed.isEmpty ? "" : " — 실패: ${missed.join(", ")}"}');
+  stdout.writeln(
+    '이름 배정 ${nameOf.length}/${meta.length}동'
+    '${missed.isEmpty ? "" : " — 실패: ${missed.join(", ")}"}',
+  );
 
   // ── VWorld id 승계 ──
   // 사진 바닥면 안에 중심이 들어오는 VWorld 건물을 모은다. 가장 큰 것이 대표,
@@ -239,7 +301,7 @@ void main() {
         'floors': (b['floors'] as num).toInt(),
         'road': b['road'],
         'no': b['no'],
-      }
+      },
   ];
   for (final v in vw) {
     v['c'] = center(v['ring'] as List<List<double>>);
@@ -266,14 +328,15 @@ void main() {
   }
   // 짝이 없으면 좌표에서 만든 결정적 id — 다시 돌려도 같은 값이 나온다
   for (var i = 0; i < rings.length; i++) {
-    idOf[i] ??= 't${(centers[i][0] / 2).round()}_${(centers[i][1] / 2).round()}';
+    idOf[i] ??=
+        't${(centers[i][0] / 2).round()}_${(centers[i][1] / 2).round()}';
   }
   stdout.writeln('VWorld id 승계 $inherited동, alias ${alias.length}개');
 
   // ── 번호: 교내만. 이름 있는 동을 북→남, 나머지는 면적순 ──
   final campusIdx = [
     for (var i = 0; i < rings.length; i++)
-      if (isCampus[i]) i
+      if (isCampus[i]) i,
   ];
   final order = <int>[
     ...campusIdx.where(nameOf.containsKey).toList()
@@ -316,7 +379,7 @@ void main() {
       if (vwOf[i]?['road'] != null) 'road': vwOf[i]!['road'],
       if (vwOf[i]?['no'] != null) 'bno': vwOf[i]!['no'],
       'ring': [
-        for (final p in rings[i]) [p[0], p[1]]
+        for (final p in rings[i]) [p[0], p[1]],
       ],
     });
   }
@@ -359,16 +422,19 @@ void main() {
       if (road != null) 'road': road,
       if (no != null) 'bno': no,
       'ring': [
-        for (final p in r) [_r1(p[0]), _r1(p[1])]
+        for (final p in r) [_r1(p[0]), _r1(p[1])],
       ],
     });
     outsideCount++;
   }
-  stdout.writeln('부지 밖 건물 ${outsideCount}동 (VWorld 지적) '
-      '— 외곽선에 삼켜졌다가 되살린 원룸 $rescued동, 이름 붙임 $named동');
+  stdout.writeln(
+    '부지 밖 건물 $outsideCount동 (VWorld 지적) '
+    '— 외곽선에 삼켜졌다가 되살린 원룸 $rescued동, 이름 붙임 $named동',
+  );
 
   final out = <String, dynamic>{
-    'note': '네이버지도 캡처에서 뽑은 지형. '
+    'note':
+        '네이버지도 캡처에서 뽑은 지형. '
         'tool/trace_map.dart + tool/build_index.dart 가 생성한다. 직접 고치지 마라.',
     'origin': raw['origin'],
     'outline': raw['outline'],
@@ -392,16 +458,25 @@ void main() {
   };
   final f = File('assets/housing/campus_traced.json');
   f.writeAsStringSync(jsonEncode(out));
-  stdout.writeln('→ assets/housing/campus_traced.json '
-      '(${f.lengthSync() ~/ 1024} KB)');
+  stdout.writeln(
+    '→ assets/housing/campus_traced.json '
+    '(${f.lengthSync() ~/ 1024} KB)',
+  );
 
-  final md = StringBuffer('| 번호 | 이름 | 층 | 용도 | 바닥면적 |\n'
-      '|---:|---|---:|---|---:|\n');
+  final md = StringBuffer(
+    '| 번호 | 이름 | 층 | 용도 | 바닥면적 |\n'
+    '|---:|---|---:|---|---:|\n',
+  );
   final rows = [
     for (var i = 0; i < rings.length; i++)
       if (noOf[i] != null)
-        [noOf[i]!, nameOf[i] ?? '—', buildings[i]['floors'], buildings[i]['use'],
-          areas[i].round()]
+        [
+          noOf[i]!,
+          nameOf[i] ?? '—',
+          buildings[i]['floors'],
+          buildings[i]['use'],
+          areas[i].round(),
+        ],
   ]..sort((a, b) => (a[0] as int).compareTo(b[0] as int));
   for (final r in rows) {
     md.writeln('| ${r[0]} | ${r[1]} | ${r[2]} | ${r[3]} | ${r[4]}㎡ |');
@@ -409,7 +484,6 @@ void main() {
   File('tool/mapsrc/buildings.md').writeAsStringSync(md.toString());
   stdout.writeln('→ tool/mapsrc/buildings.md (교내 ${rows.length}동)');
 }
-
 
 /// 사람이 지도를 보고 짚어준 교정을 적용한다 (tool/mapsrc/manual_fixes.json).
 ///
@@ -421,13 +495,7 @@ void main() {
 /// 번호로 저장하면 다음 실행에서 엉뚱한 건물을 건드린다.
 /// 캠퍼스일 수 없는 주거지 도로. 부지 외곽선이 이 길들 일부를 넘어 그어져
 /// 있어서, 외곽선만 믿고 거르면 멀쩡한 원룸이 지도에서 사라진다.
-const kResidentialRoads = {
-  '월탄1길',
-  '월탄2길',
-  '월탄3길',
-  '다락탑연길',
-  '황탄리길',
-};
+const kResidentialRoads = {'월탄1길', '월탄2길', '월탄3길', '다락탑연길', '황탄리길'};
 
 /// 사람이 조사해 넣은 건물 이름표(tool/mapsrc/building_names.json).
 /// 파일이 없어도 생성은 그대로 돌아간다 — 이름만 안 붙는다.
@@ -438,9 +506,7 @@ Map<String, Map<String, String>> loadBuildingNames() {
   Map<String, String> section(String key) {
     final m = raw[key];
     if (m is! Map) return const {};
-    return {
-      for (final e in m.entries) e.key as String: e.value as String,
-    };
+    return {for (final e in m.entries) e.key as String: e.value as String};
   }
 
   return {'byAddress': section('byAddress'), 'byId': section('byId')};
@@ -459,8 +525,9 @@ List<List<List<double>>> applyManualFixes(List<List<List<double>>> rings) {
     var bd = 6.0;
     for (var i = 0; i < centers.length; i++) {
       if (used.contains(i)) continue;
-      final d = math.sqrt(math.pow(centers[i][0] - x, 2) +
-          math.pow(centers[i][1] - y, 2));
+      final d = math.sqrt(
+        math.pow(centers[i][0] - x, 2) + math.pow(centers[i][1] - y, 2),
+      );
       if (d < bd) {
         bd = d;
         best = i;
@@ -511,8 +578,10 @@ List<List<List<double>>> applyManualFixes(List<List<List<double>>> rings) {
     drop.add(i);
     deleted++;
   }
-  stdout.writeln('사람 교정: ${mergedN}그룹 통합, $deleted동 삭제'
-      '${missing > 0 ? " (좌표로 못 찾은 것 $missing건)" : ""}');
+  stdout.writeln(
+    '사람 교정: $mergedN그룹 통합, $deleted동 삭제'
+    '${missing > 0 ? " (좌표로 못 찾은 것 $missing건)" : ""}',
+  );
 
   return [
     for (var i = 0; i < rings.length; i++)
@@ -547,17 +616,29 @@ List<List<double>>? unionRings(List<List<List<double>>> polys) {
   final m = mt.rasterize(polys, w, h, ox, oy, res);
   // 8셀 = 2m. 조각 사이 실금을 메우되 딴 건물까지 빨아들이진 않는 폭.
   final closed = mt.fillHoles(mt.closeM(m, 8));
-  final loops = mt.traceSmooth(closed,
-      blurR: 1, blurN: 1, round: 0, preEps: 4.0, minLoopArea: 40);
+  final loops = mt.traceSmooth(
+    closed,
+    blurR: 1,
+    blurN: 1,
+    round: 0,
+    preEps: 4.0,
+    minLoopArea: 40,
+  );
   if (loops.isEmpty) return null;
   final world = [
-    for (final p in loops.first) mt.Pt(ox + p.x * res, oy + p.y * res)
+    for (final p in loops.first) mt.Pt(ox + p.x * res, oy + p.y * res),
   ];
   // 건물은 각져야 건물처럼 보인다.
   // 합친 건물도 각져야 한다. snapDeg 45 = 모든 변을 직각 격자에 세운다
   // (trace_map의 건물 추출과 같은 이유 — 거기 주석 참고).
-  final reg = mt.regularize(world, snapDeg: 45, minEdge: 4.0, maxAreaDrift: 0.35);
+  final reg = mt.regularize(
+    world,
+    snapDeg: 45,
+    minEdge: 4.0,
+    maxAreaDrift: 0.35,
+  );
   return [
-    for (final p in reg) [(p.x * 10).roundToDouble() / 10, (p.y * 10).roundToDouble() / 10]
+    for (final p in reg)
+      [(p.x * 10).roundToDouble() / 10, (p.y * 10).roundToDouble() / 10],
   ];
 }

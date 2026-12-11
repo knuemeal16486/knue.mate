@@ -249,14 +249,38 @@ OSM 데이터·타일은 ODbL이라 **"© OpenStreetMap 기여자" 표기가 의
 
 ## Firestore 보안
 
-지금은 **1단계**다. 스토어의 구버전(1.6.1)에는 익명 로그인이 없어서, 학생 쓰기를
-지금 조이면 그 사용자들의 별점·제보가 화면상 성공한 것처럼 보이며 조용히 실패한다.
+저장소의 `firestore.rules`는 **2단계**다(`studentWrite()` = `signedIn()`). 2026-11-29에 배포했다
+(되돌릴 땐 커밋 `2d883fc`의 규칙). 그 뒤의 배포 상태는 파일만 보고 알 수 없으니 콘솔에서
+확인하고, `firebase deploy --only firestore:rules`로 규칙만 올린다.
+익명 로그인이 없는 1.6.1 이하의 별점·제보는 화면상 성공한 것처럼 보이며 조용히 실패한다.
 
-- 관리자 컬렉션(`club_events`·`sponsors`·`admin_map_facilities`·
-  `housing_building_overrides`)과 `app_config`는 이미 잠갔다.
-- 학생 쓰기·공용 캐시는 `firestore.rules`의 `studentWrite()`를 거친다.
-- **2단계**: 새 버전이 스토어에 퍼진 뒤 `studentWrite()` 본문을 `signedIn()`으로
-  바꾸면 끝이다.
+규칙을 고치면 에뮬레이터 검사를 돌린다(실제 프로젝트에 접속하지 않는다):
+
+```bash
+firebase emulators:exec --only firestore --project demo-knue "node --test tool/rules_test/firestore.test.mjs"
+```
+
+- **별점 문서 번호**는 `{날짜}_{식당}_{끼니}_{uid}`(`MealRatingService.ratingDocId`)이고
+  규칙이 uid를 대조한다. 무작위 번호(구버전)는 아직 받는다 — 구버전이 사라지면
+  `meal_ratings`의 create에서 그 줄을 뺀다. 그 전까지는 중복 투표를 완전히 못 막는다.
+- **App Check**는 콘솔에 등록했고(2026-11-29, Play Integrity·DeviceCheck) 1.6.8부터 릴리스
+  빌드에서 저절로 켜진다. **강제(Enforce)는 아직 끈다** — 1.6.7 이하는 토큰이 없어 막힌다.
+  보급된 뒤 콘솔의 확인된 요청 비율을 보고 켠다. Play Console의 Cloud 프로젝트는
+  `958518376868`이다(이름이 같은 `374…`가 아니다).
+- **AI 키는 앱에 넣지 않는다**(2026-11-29). `.env`는 에셋이라 APK에서 그대로 꺼내진다.
+  칼로리는 공용 캐시 → 프록시(`CALORIE_API_URL`) → 자체 어림값 순서다.
+- `storage.rules`는 관리자만 쓴다(Firestore `admin_grants` 대조).
+- 백그라운드 작업은 `AdminAuthService.ensureSignedIn()`만 부른다. `initialize()`는 권한 문서를
+  읽어서, 15분마다 부르던 때는 기기당 하루 96건을 읽었다. 위젯 작업은 6시간 간격이다.
+- 자취방 제보(`fetchReportsByBuilding`)는 하루에 한 번만 서버에서 받는다(관리자 화면은 매번).
+- 버스 조회 실패(`RouteRemaining.failed`)와 "운행 차량 없음"을 구별한다. 전부 실패하면 공용
+  문서에 쓰지 않고, 일부 실패한 노선은 이전 값을 3분까지 잇는다.
+
+알람: 식단은 ID 1~6·매일 반복·부정확, 버스는 1000번 이상·한 번·정확(Android 14+는 허용을 묻는다).
+식단 쪽에서 `cancelAll()`을 쓰지 않는다(버스 알람까지 지워진다).
+
+`campus_roads.json`의 다감관 진입로·원형정원·중앙정원 산책로 4개는 손으로 넣은 길이다 —
+`fetch_osm_roads.js`를 다시 돌리면 사라진다.
 
 **하루 쓰기 한도(무료 요금제 2만 건)**가 차면 읽기는 되는데 쓰기만 멈춘다.
 Firestore는 한도에 걸린 쓰기를 끝없이 재시도해서 저장 창이 안 닫히는 식으로

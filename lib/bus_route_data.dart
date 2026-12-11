@@ -1,5 +1,6 @@
 /// 버스 노선별 정류장 데이터
 /// bus_card.dart와 bus_screen.dart에서 공통으로 사용
+library;
 
 class BusRouteData {
   /// 노선번호 -> 사람이 한눈에 알아볼 수 있는 짧은 경유지 설명.

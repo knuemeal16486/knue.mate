@@ -103,8 +103,12 @@ Widget _buildMealModeSegment({
                 "오늘",
                 style: TextStyle(
                   fontSize: 12,
-                  fontWeight: selectedIndex == 0 ? FontWeight.w800 : FontWeight.w600,
-                  color: selectedIndex == 0 ? activeText : onBrand.withValues(alpha: 0.85),
+                  fontWeight: selectedIndex == 0
+                      ? FontWeight.w800
+                      : FontWeight.w600,
+                  color: selectedIndex == 0
+                      ? activeText
+                      : onBrand.withValues(alpha: 0.85),
                 ),
               ),
             ),
@@ -130,8 +134,12 @@ Widget _buildMealModeSegment({
                 "월간",
                 style: TextStyle(
                   fontSize: 12,
-                  fontWeight: selectedIndex == 1 ? FontWeight.w800 : FontWeight.w600,
-                  color: selectedIndex == 1 ? activeText : onBrand.withValues(alpha: 0.85),
+                  fontWeight: selectedIndex == 1
+                      ? FontWeight.w800
+                      : FontWeight.w600,
+                  color: selectedIndex == 1
+                      ? activeText
+                      : onBrand.withValues(alpha: 0.85),
                 ),
               ),
             ),
@@ -172,6 +180,21 @@ class _TodayMealPageState extends State<TodayMealPage>
     "dinner": [],
   };
   int _reqId = 0;
+  final ValueNotifier<WeatherBurst?> _weatherBurst = ValueNotifier(null);
+  DateTime _lastBurstAt = DateTime.fromMillisecondsSinceEpoch(0);
+  int _burstSeed = 0;
+
+  void _emitWeatherBurst(Offset pos, KnueWeatherInfo? weather) {
+    if (weather == null) return;
+    final now = DateTime.now();
+    if (now.difference(_lastBurstAt).inMilliseconds < 220) return;
+    _lastBurstAt = now;
+    _weatherBurst.value = WeatherBurst(
+      position: pos,
+      createdAt: now,
+      seed: ++_burstSeed,
+    );
+  }
 
   @override
   bool get wantKeepAlive => true;
@@ -182,6 +205,12 @@ class _TodayMealPageState extends State<TodayMealPage>
     _updateSelectionByTime();
     _loadAlarmState();
     fetchMeals();
+  }
+
+  @override
+  void dispose() {
+    _weatherBurst.dispose();
+    super.dispose();
   }
 
   Future<void> _loadAlarmState() async {
@@ -274,16 +303,23 @@ class _TodayMealPageState extends State<TodayMealPage>
         title: title,
         body: body,
         scheduledTime: DateTime(now.year, now.month, now.day, h, m),
+        daily: true,
       );
     }
 
-    await NotificationService().cancelAll();
+    await NotificationService().cancelMealAlarms();
 
     // 식당 이름은 MealSource에서 가져온다 — 문구에 직접 박아두면 출처가 바뀔 때
     // 또 어긋난다.
     final name = source.shortLabel;
     if (source == MealSource.a) {
-      await schedule(1, 7, 30, "$name 아침 식사 ☀️", "아침 식사가 시작되었습니다. 든든하게 챙겨 드세요!");
+      await schedule(
+        1,
+        7,
+        30,
+        "$name 아침 식사 ☀️",
+        "아침 식사가 시작되었습니다. 든든하게 챙겨 드세요!",
+      );
       await schedule(2, 8, 50, "$name 아침 마감 임박 ⏰", "10분 뒤 배식이 종료됩니다.");
       await schedule(3, 11, 30, "$name 점심 식사 🍽️", "맛있는 점심 시간입니다!");
       await schedule(4, 13, 20, "$name 점심 마감 임박 🏃‍♂️", "10분 뒤 점심 식사가 종료됩니다.");
@@ -326,7 +362,7 @@ class _TodayMealPageState extends State<TodayMealPage>
       final restaurantName = _source.shortLabel;
       showToast(context, "$restaurantName 식당 시간으로 알림이 설정되었습니다.");
     } else {
-      await NotificationService().cancelAll();
+      await NotificationService().cancelMealAlarms();
       if (!mounted) return;
       showToast(context, "알림이 해제되었습니다.");
     }
@@ -370,26 +406,17 @@ class _TodayMealPageState extends State<TodayMealPage>
             SliverAppBar(
               expandedHeight: 214,
               pinned: true,
-              backgroundColor: primaryColor,
+              backgroundColor: Colors.transparent,
               elevation: 0,
               scrolledUnderElevation: 0,
               centerTitle: false,
-              shape: const RoundedRectangleBorder(
-                borderRadius: BorderRadius.vertical(
-                  bottom: Radius.circular(28),
-                ),
-              ),
+              titleSpacing: 16,
               leading: null, // 햄버거 메뉴 제거
               title: Row(
                 children: [
                   Text(
                     "청람밥상",
-                    style: TextStyle(
-                      color: onBrand,
-                      fontSize: 20,
-                      fontWeight: FontWeight.w900,
-                      shadows: KnueTokens.headerShadows(primaryColor),
-                    ),
+                    style: KnueTokens.appBarTitleStyle(primaryColor),
                   ),
                   const SizedBox(width: 2),
                   GestureDetector(
@@ -416,7 +443,10 @@ class _TodayMealPageState extends State<TodayMealPage>
                               size: 19,
                             ),
                             // 아이폰 앱 아이콘의 새 소식 점처럼.
-                            if (showStaffMenuInfoDot(_source, seen: _staffInfoSeen))
+                            if (showStaffMenuInfoDot(
+                              _source,
+                              seen: _staffInfoSeen,
+                            ))
                               const Positioned(
                                 top: -2,
                                 right: -2,
@@ -438,6 +468,7 @@ class _TodayMealPageState extends State<TodayMealPage>
                 const SizedBox(width: 4),
                 IconButton(
                   onPressed: _handleAlarmToggle,
+                  iconSize: 22,
                   icon: Icon(
                     _alarmOn
                         ? Icons.notifications_active
@@ -448,24 +479,47 @@ class _TodayMealPageState extends State<TodayMealPage>
                 const SizedBox(width: 4),
               ],
               flexibleSpace: FlexibleSpaceBar(
-                background: Container(
-                  decoration: BoxDecoration(
-                    borderRadius: const BorderRadius.vertical(
-                      bottom: Radius.circular(28),
-                    ),
-                    gradient: KnuePearl.headerGradient(
-                      primaryColor,
-                      isDark,
-                    ),
-                    border: Border(
-                      bottom: BorderSide(
-                        color: isDark
-                            ? Colors.white.withValues(alpha: 0.15)
-                            : Colors.black.withValues(alpha: 0.08),
-                        width: 0.8,
+                background: ValueListenableBuilder<KnueWeatherInfo?>(
+                  valueListenable: currentWeatherNotifier,
+                  builder: (context, weather, child) {
+                    return ClipRect(
+                      child: Listener(
+                        behavior: HitTestBehavior.translucent,
+                        onPointerDown: (e) =>
+                            _emitWeatherBurst(e.localPosition, weather),
+                        child: Stack(
+                          children: [
+                            Positioned.fill(
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  gradient: KnueWeatherAtmosphere.headerGradient(
+                                    primaryColor,
+                                    isDark,
+                                    weather,
+                                  ),
+                                  border: Border(
+                                    bottom: BorderSide(
+                                      color: isDark
+                                          ? Colors.white.withValues(alpha: 0.15)
+                                          : Colors.black.withValues(alpha: 0.08),
+                                      width: 0.8,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Positioned.fill(
+                              child: WeatherParticlesOverlay(
+                                weather: weather,
+                                burstNotifier: _weatherBurst,
+                              ),
+                            ),
+                            child!,
+                          ],
+                        ),
                       ),
-                    ),
-                  ),
+                    );
+                  },
                   child: Padding(
                     padding: EdgeInsets.only(
                       top: MediaQuery.of(context).padding.top + 54,
@@ -483,8 +537,14 @@ class _TodayMealPageState extends State<TodayMealPage>
                             ),
                             child: Row(
                               children: [
-                                _buildSegmentBtn(MealSource.a.label, MealSource.a),
-                                _buildSegmentBtn(MealSource.b.label, MealSource.b),
+                                _buildSegmentBtn(
+                                  MealSource.a.label,
+                                  MealSource.a,
+                                ),
+                                _buildSegmentBtn(
+                                  MealSource.b.label,
+                                  MealSource.b,
+                                ),
                               ],
                             ),
                           ),
@@ -548,18 +608,17 @@ class _TodayMealPageState extends State<TodayMealPage>
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
-                        colors: [primaryColor, primaryColor.withValues(alpha: 0.85)],
+                        colors: [
+                          primaryColor,
+                          primaryColor.withValues(alpha: 0.85),
+                        ],
                       ),
                       borderRadius: BorderRadius.circular(16),
                       boxShadow: KnueTokens.cardShadow(isDark),
                     ),
                     child: Row(
                       children: [
-                        Icon(
-                          Icons.campaign_rounded,
-                          color: onBrand,
-                          size: 24,
-                        ),
+                        Icon(Icons.campaign_rounded, color: onBrand, size: 24),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
@@ -590,7 +649,7 @@ class _TodayMealPageState extends State<TodayMealPage>
                 // 스피너 대신 카드 형태를 미리 그려 로딩→표시 전환에 덜컹임이 없게.
                 _MealCardSkeleton(isDark: isDark)
               else if (_error != null)
-                _ErrorCard(message: _error!)
+                _ErrorCard(message: _error!, onRetry: fetchMeals)
               else
                 GestureDetector(
                   behavior: HitTestBehavior.translucent,
@@ -618,7 +677,12 @@ class _TodayMealPageState extends State<TodayMealPage>
                     ),
                     child: _MealDetailCard(
                       key: ValueKey("$_date-$_selected-$_source"),
-                      status: statusFor(_selected, DateTime.now(), _date, source: _source),
+                      status: statusFor(
+                        _selected,
+                        DateTime.now(),
+                        _date,
+                        source: _source,
+                      ),
                       type: _selected,
                       source: _source,
                       items: _meals[_selected.stdKey] ?? [],
@@ -638,7 +702,11 @@ class _TodayMealPageState extends State<TodayMealPage>
                         _markStaffInfoSeen();
                         _showCafeteriaInfo(context);
                       },
-                      icon: Icon(Icons.restaurant_rounded, size: 16, color: accentFg),
+                      icon: Icon(
+                        Icons.restaurant_rounded,
+                        size: 16,
+                        color: accentFg,
+                      ),
                       label: Text(
                         "선택식 상시 메뉴 · 가격 보기",
                         style: TextStyle(
@@ -687,7 +755,9 @@ class _TodayMealPageState extends State<TodayMealPage>
           child: Text(
             title,
             style: TextStyle(
-              color: isSel ? Colors.black87 : Colors.white.withValues(alpha: 0.7),
+              color: isSel
+                  ? Colors.black87
+                  : Colors.white.withValues(alpha: 0.7),
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -736,7 +806,9 @@ const double kMealSectionGap = 8;
 
 /// 날짜 위 알약에 쓸 말 — 오늘 기준. 순수 함수 — 테스트 대상.
 String mealDayBadge(DateTime date, DateTime today) {
-  final d = DateUtils.dateOnly(date).difference(DateUtils.dateOnly(today)).inDays;
+  final d = DateUtils.dateOnly(
+    date,
+  ).difference(DateUtils.dateOnly(today)).inDays;
   if (d == 0) return '오늘의 식단';
   if (d == -1) return '어제의 식단';
   if (d == 1) return '내일의 식단';
@@ -813,7 +885,11 @@ class MealDateSwitcher extends StatelessWidget {
                         ),
                         if (!isToday) ...[
                           const SizedBox(width: 4),
-                          const Icon(Icons.undo_rounded, size: 13, color: Colors.white),
+                          const Icon(
+                            Icons.undo_rounded,
+                            size: 13,
+                            color: Colors.white,
+                          ),
                         ],
                       ],
                     ),
@@ -879,6 +955,8 @@ class _MonthlyMealPageState extends State<MonthlyMealPage>
   @override
   bool get wantKeepAlive => true;
 
+  int _reqId = 0;
+
   @override
   void initState() {
     super.initState();
@@ -886,33 +964,35 @@ class _MonthlyMealPageState extends State<MonthlyMealPage>
   }
 
   Future<void> _fetchForSelectedDate() async {
+    final myReq = ++_reqId;
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
       final res = await fetchMealApi(_selectedDate, _source);
-      if (res is Map) {
-        final meals = res["meals"];
-        if (meals is Map) {
-          _meals = {
-            "breakfast": asStringList(
-              meals["조식"] ?? meals["아침"] ?? meals["breakfast"],
-            ),
-            "lunch": asStringList(meals["중식"] ?? meals["점심"] ?? meals["lunch"]),
-            "dinner": asStringList(
-              meals["석식"] ?? meals["저녁"] ?? meals["dinner"],
-            ),
-          };
-        }
+      if (myReq != _reqId) return;
+      if (res is Map && res["meals"] is Map) {
+        final meals = res["meals"] as Map;
+        _meals = {
+          "breakfast": asStringList(
+            meals["조식"] ?? meals["아침"] ?? meals["breakfast"],
+          ),
+          "lunch": asStringList(meals["중식"] ?? meals["점심"] ?? meals["lunch"]),
+          "dinner": asStringList(meals["석식"] ?? meals["저녁"] ?? meals["dinner"]),
+        };
+      } else {
+        _meals = {"breakfast": [], "lunch": [], "dinner": []};
       }
       if (mounted) setState(() => _loading = false);
     } catch (e) {
-      if (mounted)
+      if (mounted && myReq == _reqId) {
         setState(() {
           _error = "정보 없음";
+          _meals = {"breakfast": [], "lunch": [], "dinner": []};
           _loading = false;
         });
+      }
     }
   }
 
@@ -927,8 +1007,9 @@ class _MonthlyMealPageState extends State<MonthlyMealPage>
   void _onDateSelected(DateTime date) {
     setState(() {
       _selectedDate = date;
-      if (_focusedMonth.month != date.month)
+      if (_focusedMonth.month != date.month) {
         _focusedMonth = DateTime(date.year, date.month, 1);
+      }
     });
     _fetchForSelectedDate();
   }
@@ -937,22 +1018,18 @@ class _MonthlyMealPageState extends State<MonthlyMealPage>
   Widget build(BuildContext context) {
     super.build(context); // AutomaticKeepAliveClientMixin 필수 호출
     final primaryColor = themeColor.value;
+    final onBrand = KnueTokens.onAccent(primaryColor);
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.transparent,
+        centerTitle: false,
+        titleSpacing: 16,
         flexibleSpace: AppleAppBarFlexibleSpace(
           themeColor: primaryColor,
           isDark: Theme.of(context).brightness == Brightness.dark,
         ),
-        iconTheme: const IconThemeData(color: Colors.white),
-        title: Text(
-          "월간 식단",
-          style: TextStyle(
-            fontWeight: (!kIsWeb && Platform.isIOS) ? FontWeight.w800 : FontWeight.bold,
-            fontSize: 20,
-            color: Colors.white,
-          ),
-        ),
+        iconTheme: IconThemeData(color: onBrand, size: 22),
+        title: Text("월간 식단", style: KnueTokens.appBarTitleStyle(primaryColor)),
         actions: [
           _buildMealModeSegment(
             context: context,
@@ -970,6 +1047,9 @@ class _MonthlyMealPageState extends State<MonthlyMealPage>
                 if (nextSource == MealSource.b) {
                   _selectedDate = DateTime.now();
                   _focusedMonth = DateTime.now();
+                  if (_selectedType == MealType.breakfast) {
+                    _selectedType = MealType.lunch;
+                  }
                 }
               });
               _fetchForSelectedDate();
@@ -978,20 +1058,24 @@ class _MonthlyMealPageState extends State<MonthlyMealPage>
               margin: const EdgeInsets.only(right: 14),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.2),
+                color: onBrand.withValues(alpha: 0.18),
                 borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: onBrand.withValues(alpha: 0.22),
+                  width: 0.8,
+                ),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.swap_horiz, size: 15, color: Colors.white),
+                  Icon(Icons.swap_horiz, size: 15, color: onBrand),
                   const SizedBox(width: 4),
                   Text(
                     _source.shortLabel,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                      color: onBrand,
                     ),
                   ),
                 ],
@@ -1157,7 +1241,7 @@ class _MonthlyMealPageState extends State<MonthlyMealPage>
                 ),
               )
             else if (_error != null)
-              _ErrorCard(message: _error!)
+              _ErrorCard(message: _error!, onRetry: _fetchForSelectedDate)
             else
               _MealDetailCard(
                 status: statusFor(
@@ -1272,18 +1356,20 @@ class _CalendarGrid extends StatelessWidget {
         bool isEnabled = true;
         if (source == MealSource.b) {
           if (date.weekday == DateTime.saturday ||
-              date.weekday == DateTime.sunday)
+              date.weekday == DateTime.sunday) {
             isEnabled = false;
+          }
           DateTime target = DateTime(date.year, date.month, date.day);
-          if (target.isBefore(thisWeekMonday) || target.isAfter(thisWeekFriday))
+          if (target.isBefore(thisWeekMonday) || target.isAfter(thisWeekFriday)) {
             isEnabled = false;
+          }
         }
         final isSel = DateUtils.isSameDay(date, selectedDate);
         final isToday = DateUtils.isSameDay(date, DateTime.now());
         Color textColor;
-        if (!isEnabled)
+        if (!isEnabled) {
           textColor = isDark ? Colors.grey.shade700 : Colors.grey.shade300;
-        else if (isSel)
+        } else if (isSel)
           textColor = Colors.white;
         else if (date.weekday == DateTime.sunday)
           textColor = Colors.redAccent;
@@ -1343,14 +1429,18 @@ class _MealTabs extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           border: isDark ? null : Border.all(color: Colors.grey.shade300),
           boxShadow: [
-            BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10),
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.05),
+              blurRadius: 10,
+            ),
           ],
         ),
         child: Row(
           children: MealType.values
               .where((t) {
-                if (source == MealSource.b && t == MealType.breakfast)
+                if (source == MealSource.b && t == MealType.breakfast) {
                   return false;
+                }
                 return true;
               })
               .map((t) {
@@ -1450,11 +1540,44 @@ class _MealCardSkeleton extends StatelessWidget {
 
 class _ErrorCard extends StatelessWidget {
   final String message;
-  const _ErrorCard({required this.message});
+  final VoidCallback? onRetry;
+  const _ErrorCard({required this.message, this.onRetry});
   @override
-  Widget build(BuildContext context) => Center(
-    child: Text(message, style: const TextStyle(color: Colors.red)),
-  );
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.error_outline_rounded,
+              size: 32,
+              color: KnueTokens.caption(isDark),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              message,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: KnueTokens.caption(isDark),
+              ),
+            ),
+            if (onRetry != null) ...[
+              const SizedBox(height: 12),
+              TextButton.icon(
+                onPressed: onRetry,
+                icon: const Icon(Icons.refresh_rounded, size: 18),
+                label: const Text("다시 시도"),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 // -----------------------------------------------------------------------------
@@ -1502,12 +1625,8 @@ class _MealDetailCardState extends State<_MealDetailCard> {
   /// 판단은 [isRatingOpen]이 한다. 예전엔 이 안에 식당·끼니별 시간표를 통째로
   /// 다시 적어 놓고 있었는데, [mealTimeRangeFor]와 값이 어긋나면 화면마다
   /// 다른 말을 하게 된다. 시간표는 한 곳에만 둔다.
-  bool _isRatingAllowed() => isRatingOpen(
-    widget.type,
-    widget.source,
-    DateTime.now(),
-    widget.date,
-  );
+  bool _isRatingAllowed() =>
+      isRatingOpen(widget.type, widget.source, DateTime.now(), widget.date);
 
   /// 왜 지금은 새로 못 남기는지. 결과는 여전히 볼 수 있다는 걸 같이 알린다.
   String _getRatingTimeMessage() {
@@ -1722,211 +1841,221 @@ class _MealDetailCardState extends State<_MealDetailCard> {
               style: const TextStyle(fontWeight: FontWeight.bold),
               textAlign: TextAlign.center,
             ),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                StreamBuilder<QuerySnapshot>(
-                  stream: Firebase.apps.isEmpty // Firebase 없이(화면 확인용 테스트) 그릴 때
-                      ? const Stream.empty()
-                      : FirebaseFirestore.instance
-                      .collection('meal_ratings')
-                      .where(
-                        'date',
-                        isEqualTo:
-                            "${widget.date.year}-${widget.date.month.toString().padLeft(2, '0')}-${widget.date.day.toString().padLeft(2, '0')}",
-                      )
-                      .where('source', isEqualTo: widget.source.name)
-                      .where('mealType', isEqualTo: widget.type.stdKey)
-                      .snapshots(),
-                  builder: (context, snapshot) {
-                    // 집계 규칙은 MealRatingSummary 한 곳에만 둔다 —
-                    // 화면마다 따로 세면 값이 어긋난다.
-                    final summary = snapshot.hasData
-                        ? MealRatingSummary.fromDocs(snapshot.data!.docs
-                            .map((d) => d.data() as Map<String, dynamic>))
-                        : MealRatingSummary.empty;
-                    final warm = KnueTokens.warm(
-                      Theme.of(context).brightness == Brightness.dark,
-                    );
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  StreamBuilder<QuerySnapshot>(
+                    stream:
+                        Firebase
+                            .apps
+                            .isEmpty // Firebase 없이(화면 확인용 테스트) 그릴 때
+                        ? const Stream.empty()
+                        : FirebaseFirestore.instance
+                              .collection('meal_ratings')
+                              .where(
+                                'date',
+                                isEqualTo:
+                                    "${widget.date.year}-${widget.date.month.toString().padLeft(2, '0')}-${widget.date.day.toString().padLeft(2, '0')}",
+                              )
+                              .where('source', isEqualTo: widget.source.name)
+                              .where('mealType', isEqualTo: widget.type.stdKey)
+                              .snapshots(),
+                    builder: (context, snapshot) {
+                      // 집계 규칙은 MealRatingSummary 한 곳에만 둔다 —
+                      // 화면마다 따로 세면 값이 어긋난다.
+                      final summary = snapshot.hasData
+                          ? MealRatingSummary.fromDocs(
+                              snapshot.data!.docs.map(
+                                (d) => d.data() as Map<String, dynamic>,
+                              ),
+                            )
+                          : MealRatingSummary.empty;
+                      final warm = KnueTokens.warm(
+                        Theme.of(context).brightness == Brightness.dark,
+                      );
 
-                    return Container(
-                      margin: const EdgeInsets.only(bottom: 16),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 12,
-                      ),
-                      decoration: BoxDecoration(
-                        color: warm.withValues(alpha: 0.08),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: warm.withValues(alpha: 0.2),
-                          width: 1,
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: 16),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
                         ),
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Material(
-                            color: Colors.transparent,
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(10),
-                              onTap: summary.hasRatings
-                                  ? () => setDialogState(
-                                      () => showBreakdown = !showBreakdown,
-                                    )
-                                  : null,
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 2,
-                                ),
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Icon(
-                                      Icons.star_rounded,
-                                      color: warm,
-                                      size: 24,
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      summary.hasRatings
-                                          ? "${summary.average.toStringAsFixed(1)}점 (${summary.count}명 참여 중)"
-                                          : "아직 평가가 없습니다",
-                                      style: TextStyle(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.bold,
-                                        color: warm,
-                                        fontFeatures: KnueTokens.tabularFigures,
-                                      ),
-                                    ),
-                                    if (summary.hasRatings) ...[
-                                      const SizedBox(width: 4),
+                        decoration: BoxDecoration(
+                          color: warm.withValues(alpha: 0.08),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: warm.withValues(alpha: 0.2),
+                            width: 1,
+                          ),
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Material(
+                              color: Colors.transparent,
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(10),
+                                onTap: summary.hasRatings
+                                    ? () => setDialogState(
+                                        () => showBreakdown = !showBreakdown,
+                                      )
+                                    : null,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 2,
+                                  ),
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
                                       Icon(
-                                        showBreakdown
-                                            ? Icons.expand_less_rounded
-                                            : Icons.expand_more_rounded,
+                                        Icons.star_rounded,
                                         color: warm,
-                                        size: 18,
+                                        size: 24,
                                       ),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        summary.hasRatings
+                                            ? "${summary.average.toStringAsFixed(1)}점 (${summary.count}명 참여 중)"
+                                            : "아직 평가가 없습니다",
+                                        style: TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.bold,
+                                          color: warm,
+                                          fontFeatures:
+                                              KnueTokens.tabularFigures,
+                                        ),
+                                      ),
+                                      if (summary.hasRatings) ...[
+                                        const SizedBox(width: 4),
+                                        Icon(
+                                          showBreakdown
+                                              ? Icons.expand_less_rounded
+                                              : Icons.expand_more_rounded,
+                                          color: warm,
+                                          size: 18,
+                                        ),
+                                      ],
                                     ],
-                                  ],
+                                  ),
                                 ),
                               ),
                             ),
+                            if (showBreakdown && summary.hasRatings) ...[
+                              const SizedBox(height: 10),
+                              _buildRatingBreakdown(summary, warm),
+                            ],
+                            if (summary.styleVotes > 0) ...[
+                              const SizedBox(height: 8),
+                              _buildServingStyleBar(summary, warm),
+                            ],
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                  if (!canRate)
+                    // 마감 안내. 왜 못 남기는지 말해주지 않으면 고장으로 읽힌다.
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.lock_clock_rounded,
+                          size: 15,
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? Colors.white38
+                              : Colors.black38,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            "${_getRatingTimeMessage()}\n지난 평가 결과는 그대로 보실 수 있어요.",
+                            style: TextStyle(
+                              fontSize: 12,
+                              height: 1.4,
+                              color:
+                                  Theme.of(context).brightness ==
+                                      Brightness.dark
+                                  ? Colors.white54
+                                  : Colors.black54,
+                            ),
                           ),
-                          if (showBreakdown && summary.hasRatings) ...[
-                            const SizedBox(height: 10),
-                            _buildRatingBreakdown(summary, warm),
-                          ],
-                          if (summary.styleVotes > 0) ...[
-                            const SizedBox(height: 8),
-                            _buildServingStyleBar(summary, warm),
-                          ],
-                        ],
+                        ),
+                      ],
+                    )
+                  else ...[
+                    const Text(
+                      "식단이 어떠셨나요?\n맛있게 드셨다면 별점을 남겨주세요!",
+                      style: TextStyle(fontSize: 14, height: 1.4),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 20),
+                    _buildStarRatingBar(currentRating, (val) {
+                      setDialogState(() => currentRating = val);
+                    }),
+                    const SizedBox(height: 10),
+                    Text(
+                      "$currentRating 점",
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w900,
+                        color: KnueTokens.warm(
+                          Theme.of(context).brightness == Brightness.dark,
+                        ),
                       ),
-                    );
-                  },
-                ),
-                if (!canRate)
-                  // 마감 안내. 왜 못 남기는지 말해주지 않으면 고장으로 읽힌다.
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(
-                        Icons.lock_clock_rounded,
-                        size: 15,
+                    ),
+                    const SizedBox(height: 18),
+                    const Divider(height: 1),
+                    const SizedBox(height: 14),
+                    // 배식 방식 투표 — 식당에 가기 전 가장 궁금해하는 정보다.
+                    // 별점과 같은 문서에 담아 한 번의 제출로 끝낸다.
+                    const Text(
+                      "메인 반찬은 어떻게 나왔나요?",
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      "직접 드신 분만 골라주세요 (선택)",
+                      style: TextStyle(
+                        fontSize: 11.5,
                         color: Theme.of(context).brightness == Brightness.dark
                             ? Colors.white38
                             : Colors.black38,
                       ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          "${_getRatingTimeMessage()}\n지난 평가 결과는 그대로 보실 수 있어요.",
-                          style: TextStyle(
-                            fontSize: 12,
-                            height: 1.4,
-                            color:
-                                Theme.of(context).brightness == Brightness.dark
-                                ? Colors.white54
-                                : Colors.black54,
-                          ),
-                        ),
-                      ),
-                    ],
-                  )
-                else ...[
-                  const Text(
-                    "식단이 어떠셨나요?\n맛있게 드셨다면 별점을 남겨주세요!",
-                    style: TextStyle(fontSize: 14, height: 1.4),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 20),
-                  _buildStarRatingBar(currentRating, (val) {
-                    setDialogState(() => currentRating = val);
-                  }),
-                  const SizedBox(height: 10),
-                  Text(
-                    "$currentRating 점",
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w900,
-                      color: KnueTokens.warm(
-                        Theme.of(context).brightness == Brightness.dark,
-                      ),
                     ),
-                  ),
-                  const SizedBox(height: 18),
-                  const Divider(height: 1),
-                  const SizedBox(height: 14),
-                  // 배식 방식 투표 — 식당에 가기 전 가장 궁금해하는 정보다.
-                  // 별점과 같은 문서에 담아 한 번의 제출로 끝낸다.
-                  const Text(
-                    "메인 반찬은 어떻게 나왔나요?",
-                    style: TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w700,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    "직접 드신 분만 골라주세요 (선택)",
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      color: Theme.of(context).brightness == Brightness.dark
-                          ? Colors.white38
-                          : Colors.black38,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: ServingStyle.values.map((style) {
-                      final selected = currentStyle == style;
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: ChoiceChip(
-                          label: Text(style.label),
-                          selected: selected,
-                          // 다시 누르면 선택 해제 — "잘 모르겠다"를 따로 두지
-                          // 않고 고르지 않은 상태로 되돌릴 수 있게 한다.
-                          onSelected: (_) => setDialogState(
-                            () => currentStyle = selected ? null : style,
+                    const SizedBox(height: 10),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: ServingStyle.values.map((style) {
+                        final selected = currentStyle == style;
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: ChoiceChip(
+                            label: Text(style.label),
+                            selected: selected,
+                            // 다시 누르면 선택 해제 — "잘 모르겠다"를 따로 두지
+                            // 않고 고르지 않은 상태로 되돌릴 수 있게 한다.
+                            onSelected: (_) => setDialogState(
+                              () => currentStyle = selected ? null : style,
+                            ),
+                            labelStyle: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: selected
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                            ),
+                            showCheckmark: false,
                           ),
-                          labelStyle: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: selected
-                                ? FontWeight.w700
-                                : FontWeight.w500,
-                          ),
-                          showCheckmark: false,
-                        ),
-                      );
-                    }).toList(),
-                  ),
+                        );
+                      }).toList(),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
             actionsAlignment: MainAxisAlignment.center,
             actions: canRate
@@ -2122,18 +2251,21 @@ class _MealDetailCardState extends State<_MealDetailCard> {
               children: [
                 Expanded(
                   child: StreamBuilder<QuerySnapshot>(
-                    stream: Firebase.apps.isEmpty // Firebase 없이(화면 확인용 테스트) 그릴 때
-                      ? const Stream.empty()
-                      : FirebaseFirestore.instance
-                        .collection('meal_ratings')
-                        .where(
-                          'date',
-                          isEqualTo:
-                              "${widget.date.year}-${widget.date.month.toString().padLeft(2, '0')}-${widget.date.day.toString().padLeft(2, '0')}",
-                        )
-                        .where('source', isEqualTo: widget.source.name)
-                        .where('mealType', isEqualTo: widget.type.stdKey)
-                        .snapshots(),
+                    stream:
+                        Firebase
+                            .apps
+                            .isEmpty // Firebase 없이(화면 확인용 테스트) 그릴 때
+                        ? const Stream.empty()
+                        : FirebaseFirestore.instance
+                              .collection('meal_ratings')
+                              .where(
+                                'date',
+                                isEqualTo:
+                                    "${widget.date.year}-${widget.date.month.toString().padLeft(2, '0')}-${widget.date.day.toString().padLeft(2, '0')}",
+                              )
+                              .where('source', isEqualTo: widget.source.name)
+                              .where('mealType', isEqualTo: widget.type.stdKey)
+                              .snapshots(),
                     builder: (context, snapshot) {
                       double avg = 0.0;
                       int count = 0;
@@ -2199,10 +2331,14 @@ class _MealDetailCardState extends State<_MealDetailCard> {
                                       vertical: 6,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: Colors.amber.withValues(alpha: 0.1),
+                                      color: Colors.amber.withValues(
+                                        alpha: 0.1,
+                                      ),
                                       borderRadius: BorderRadius.circular(12),
                                       border: Border.all(
-                                        color: Colors.amber.withValues(alpha: 0.2),
+                                        color: Colors.amber.withValues(
+                                          alpha: 0.2,
+                                        ),
                                         width: 1,
                                       ),
                                     ),
@@ -2379,7 +2515,9 @@ class _MealDetailCardState extends State<_MealDetailCard> {
                                 Container(
                                   // 첫 줄(그날의 메인)만 점을 진하게 — 목록이
                                   // 평평하게 늘어서지 않고 읽는 순서가 생긴다.
-                                  margin: EdgeInsets.only(top: idx == 0 ? 8 : 7),
+                                  margin: EdgeInsets.only(
+                                    top: idx == 0 ? 8 : 7,
+                                  ),
                                   width: idx == 0 ? 7 : 6,
                                   height: idx == 0 ? 7 : 6,
                                   decoration: BoxDecoration(
@@ -2411,7 +2549,8 @@ class _MealDetailCardState extends State<_MealDetailCard> {
                                                 : (idx == 0
                                                       ? Colors.black87
                                                       : Colors.black.withValues(
-                                                          alpha: 0.66))),
+                                                          alpha: 0.66,
+                                                        ))),
                                     ),
                                     child: Text(
                                       e,
@@ -2460,7 +2599,9 @@ class _MealDetailCardState extends State<_MealDetailCard> {
                       decoration: BoxDecoration(
                         color: aiTextColor.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: aiTextColor.withValues(alpha: 0.3)),
+                        border: Border.all(
+                          color: aiTextColor.withValues(alpha: 0.3),
+                        ),
                       ),
                       child: Row(
                         children: [
@@ -2643,10 +2784,14 @@ class AppSwitchOption extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: isSelected ? activeColor.withValues(alpha: 0.1) : Colors.transparent,
+          color: isSelected
+              ? activeColor.withValues(alpha: 0.1)
+              : Colors.transparent,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isSelected ? activeColor : Colors.grey.withValues(alpha: 0.2),
+            color: isSelected
+                ? activeColor
+                : Colors.grey.withValues(alpha: 0.2),
             width: isSelected ? 2 : 1,
           ),
         ),

@@ -289,7 +289,7 @@ class BusArrival {
     } else {
       final hours = (estimatedMinutes / 60).floor();
       final mins = (estimatedMinutes % 60).round();
-      return "${hours}시간 ${mins}분 후";
+      return "$hours시간 $mins분 후";
     }
   }
 
@@ -317,6 +317,10 @@ class BusSummary {
   /// 코드를 다시 안 고쳐도 자동으로 false가 되게 하기 위해서다.
   final bool isCongestionEstimated;
 
+  /// 이 노선을 마지막으로 **받는 데 성공한** 시각. 조회에 실패해 이전 값을 이어
+  /// 쓸 때는 갱신하지 않는다 — 안 그러면 묵은 값이 끝없이 이어진다.
+  final DateTime? fetchedAt;
+
   const BusSummary({
     required this.id,
     required this.number,
@@ -326,6 +330,7 @@ class BusSummary {
     required this.congestion,
     required this.isDirect,
     this.isCongestionEstimated = true,
+    this.fetchedAt,
   });
 
   // 가장 빨리 도착하는 버스 정보. remainStops가 항상 0 이상(다음에 닿을
@@ -430,6 +435,7 @@ class BusSummary {
       'congestion': congestion,
       'isDirect': isDirect,
       'isCongestionEstimated': isCongestionEstimated,
+      if (fetchedAt != null) 'fetchedAt': fetchedAt!.millisecondsSinceEpoch,
     };
   }
 
@@ -463,6 +469,10 @@ class BusSummary {
           )
           .toList(),
       congestion: json['congestion'] as String,
+      fetchedAt: switch (json['fetchedAt']) {
+        final int ms => DateTime.fromMillisecondsSinceEpoch(ms),
+        _ => null,
+      },
       isDirect: json['isDirect'] as bool,
       // 예전 캐시(필드 추가 전)에는 이 키가 없다 — 없으면 추정치로 본다.
       // 실제로 그때도 늘 추정치였으니 안전한 기본값이다.
@@ -560,7 +570,15 @@ class RouteRemaining {
   final int routeNumber;
   final List<BusArrival> arrivals;
 
-  const RouteRemaining({required this.routeNumber, required this.arrivals});
+  /// 조회에 실패했는지. "운행 중인 차 없음"(빈 목록)과 구별한다.
+  final bool failed;
+
+  const RouteRemaining({required this.routeNumber, required this.arrivals})
+      : failed = false;
+
+  const RouteRemaining.failed(this.routeNumber)
+      : arrivals = const [],
+        failed = true;
 
   BusArrival? get closestBus {
     if (arrivals.isEmpty) return null;
@@ -768,6 +786,48 @@ class BusStop {
     };
   }
 }
+
+/// 저장해 둔 버스 알람에서 아직 안 울린 것만 고른다. 순수 함수 — 테스트 대상.
+///
+/// 값은 `[알림 ID, 울릴 시각(ms)]`. 숫자 하나인 옛 값은 **매일 반복**으로 예약된
+/// 것이라(울릴 시각도 모른다) [legacyIds]로 돌려준다 — 부르는 쪽이 취소한다.
+({Map<String, List<int>> live, List<int> legacyIds}) pruneBusAlarms(
+  Map<String, dynamic> stored,
+  DateTime now,
+) {
+  final live = <String, List<int>>{};
+  final legacyIds = <int>[];
+  stored.forEach((key, v) {
+    if (v is int) {
+      legacyIds.add(v);
+    } else if (v is List &&
+        v.length == 2 &&
+        v.every((e) => e is int) &&
+        (v[1] as int) > now.millisecondsSinceEpoch) {
+      live[key] = v.cast<int>().toList();
+    }
+  });
+  return (live: live, legacyIds: legacyIds);
+}
+
+/// 공용 버스 문서를 그대로 써도 되는지. 순수 함수 — 테스트 대상.
+///
+/// 문서 시각이 기기 시각보다 [maxSkewSeconds]초 넘게 미래면 기기 시계가 느린
+/// 것이라 나이를 잴 수 없다. 최신으로 치면 멈춘 값을 계속 보여 준다.
+bool isSharedBusFresh(
+  DateTime? updatedAt,
+  DateTime now,
+  int thresholdSeconds, {
+  int maxSkewSeconds = 30,
+}) {
+  if (updatedAt == null) return false;
+  final age = now.difference(updatedAt).inSeconds;
+  return age >= -maxSkewSeconds && age < thresholdSeconds;
+}
+
+/// 조회에 실패한 노선에 이전 값을 이어 써도 되는지(받은 지 3분 안). 순수 함수 — 테스트 대상.
+bool canKeepFailedRoute(DateTime? fetchedAt, DateTime now) =>
+    fetchedAt != null && now.difference(fetchedAt).abs() <= const Duration(minutes: 3);
 
 /// 네트워크가 안 될 때 보여 줄 실시간 버스 값 — 후보(값, 받은 시각) 가운데
 /// 가장 최근 것. 값이 null인 후보는 건너뛰고, 시각을 모르는 값은 맨 뒤로

@@ -1022,22 +1022,52 @@ bool canUseCachedHousingEdits({
 /// 자취방 제보 저장·조회.
 class HousingService {
   static const String _collection = 'housing_reports';
+  static const String _reportsSyncedAtKey = 'housing_reports_synced_at';
   static FirebaseFirestore get _db => FirebaseFirestore.instance;
 
   /// 건물별 제보 요약. 한 번에 전부 받아 건물 id로 묶는다 —
   /// 건물마다 따로 조회하면 90번을 왕복하게 된다.
   static Future<Map<String, HousingSummary>> fetchSummaries() async {
-    final byBuilding = await fetchReportsByBuilding();
+    final byBuilding = await fetchReportsByBuilding(force: true);
     return byBuilding?.map((id, reports) => MapEntry(id, HousingSummary.from(reports))) ?? const {};
   }
 
   /// 건물 id별 학생 제보 원본. 받아오지 못하면 null(제보 0건과 구별한다).
   /// 화면은 이걸 시세 조사([kHousingSurvey])와 섞어 요약한다.
-  static Future<Map<String, List<HousingReport>>?> fetchReportsByBuilding() async {
+  static Future<Map<String, List<HousingReport>>?> fetchReportsByBuilding({
+    bool force = false,
+  }) async {
     if (!FirestoreHealth.isAvailable) return null;
     try {
-      final snap =
-          await _db.collection(_collection).get().timeout(const Duration(seconds: 5));
+      final prefs = await SharedPreferences.getInstance();
+      final syncedMs = prefs.getInt(_reportsSyncedAtKey);
+      // 제보 전체를 열 때마다 받으면 제보 수만큼 읽기 한도가 든다. 하루에 한 번만
+      // 서버에서 받는다. 방금 이 기기에서 남긴 제보는 기기 캐시에도 들어 있다.
+      final useCache = !force &&
+          canUseCachedHousingEdits(
+            remoteVersion: null,
+            syncedVersion: 0,
+            syncedAt: syncedMs == null
+                ? null
+                : DateTime.fromMillisecondsSinceEpoch(syncedMs),
+            now: DateTime.now(),
+          );
+      final reports = _db.collection(_collection);
+      QuerySnapshot<Map<String, dynamic>>? snap;
+      if (useCache) {
+        snap = await reports
+            .get(const GetOptions(source: Source.cache))
+            .timeout(const Duration(seconds: 5));
+      }
+      if (snap == null || snap.docs.isEmpty) {
+        snap = await reports
+            .get(const GetOptions(source: Source.server))
+            .timeout(const Duration(seconds: 5));
+        await prefs.setInt(
+          _reportsSyncedAtKey,
+          DateTime.now().millisecondsSinceEpoch,
+        );
+      }
       FirestoreHealth.reportSuccess();
 
       final byBuilding = <String, List<HousingReport>>{};

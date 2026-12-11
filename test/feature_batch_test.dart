@@ -59,6 +59,117 @@ void main() {
       }
       expect(seen.length, greaterThan(1), reason: '늘 같은 문구만 나온다');
     });
+
+    test('isWinterVacation 경계 날짜가 정확하다', () {
+      expect(isWinterVacation(DateTime(2026, 12, 9)), isFalse);
+      expect(isWinterVacation(DateTime(2026, 12, 10)), isTrue);
+      expect(isWinterVacation(DateTime(2027, 1, 15)), isTrue);
+      expect(isWinterVacation(DateTime(2027, 2, 28)), isTrue);
+      expect(isWinterVacation(DateTime(2027, 3, 1)), isTrue);
+      expect(isWinterVacation(DateTime(2027, 3, 2)), isFalse);
+      expect(isWinterVacation(DateTime(2026, 8, 19)), isFalse);
+    });
+
+    test('겨울방학 중엔 학기·등하교 전용 문구를 빼고 겨울방학 문구를 섞는다', () {
+      const forbidden = [
+        '오늘 1교시도 파이팅이에요',
+        '등굣길 발걸음 가볍게!',
+        '오후 수업도 집중력 발휘!',
+        '하굣길 발걸음 조심히 가세요',
+        '청람광장 벤치에서 커피 한 잔 어때요?',
+      ];
+      final picked = <String>{};
+      for (final hour in const [8, 12, 15, 20]) {
+        for (var seed = 0; seed < 60; seed++) {
+          final g = pickGreeting(
+            DateTime(2026, 12, 15, hour),
+            random: Random(seed),
+          );
+          expect(forbidden.contains(g), isFalse, reason: '$hour시: $g');
+          picked.add(g);
+        }
+      }
+      expect(
+        picked.any((g) => kGreetings['winter_vacation']!.contains(g)),
+        isTrue,
+      );
+    });
+
+    test('성탄절·연말·새해 날짜에는 전용 시즌 문구가 나온다', () {
+      for (final day in const [24, 25]) {
+        expect(
+          kGreetings['christmas']!.contains(
+            pickGreeting(DateTime(2026, 12, day, 12), random: Random(0)),
+          ),
+          isTrue,
+        );
+      }
+      expect(
+        kGreetings['year_end']!.contains(
+          pickGreeting(DateTime(2026, 12, 31, 18), random: Random(0)),
+        ),
+        isTrue,
+      );
+      expect(
+        kGreetings['new_year']!.contains(
+          pickGreeting(DateTime(2027, 1, 1, 9), random: Random(0)),
+        ),
+        isTrue,
+      );
+    });
+
+    test('뇌우·보슬비·겨울 맑음 날씨 문구가 계절과 날씨에 맞게 선택된다', () {
+      final stormHits = <String>{};
+      final drizzleHits = <String>{};
+      final winterSunnyHits = <String>{};
+      for (var seed = 0; seed < 40; seed++) {
+        stormHits.add(
+          pickGreeting(
+            DateTime(2026, 12, 15, 14),
+            weather: const KnueWeatherInfo(
+              temp: 10,
+              weatherCode: 95,
+              windSpeed: 22,
+            ),
+            random: Random(seed),
+          ),
+        );
+        drizzleHits.add(
+          pickGreeting(
+            DateTime(2026, 12, 15, 14),
+            weather: const KnueWeatherInfo(
+              temp: 8,
+              weatherCode: 51,
+              windSpeed: 6,
+            ),
+            random: Random(seed),
+          ),
+        );
+        final ws = pickGreeting(
+          DateTime(2026, 12, 15, 14),
+          weather: const KnueWeatherInfo(
+            temp: 12,
+            weatherCode: 0,
+            windSpeed: 4,
+          ),
+          random: Random(seed),
+        );
+        expect(ws.contains('광합성해요'), isFalse);
+        winterSunnyHits.add(ws);
+      }
+      expect(
+        stormHits.any((g) => kGreetings['thunderstorm']!.contains(g)),
+        isTrue,
+      );
+      expect(
+        drizzleHits.any((g) => kGreetings['drizzle']!.contains(g)),
+        isTrue,
+      );
+      expect(
+        winterSunnyHits.any((g) => kGreetings['sunny_winter']!.contains(g)),
+        isTrue,
+      );
+    });
   });
 
   group('학사일정 종류 분류', () {

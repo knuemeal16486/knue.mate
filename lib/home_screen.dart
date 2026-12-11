@@ -114,6 +114,21 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // 강내면 실시간 날씨
   KnueWeatherInfo? _weather;
+  final ValueNotifier<WeatherBurst?> _weatherBurst = ValueNotifier(null);
+  DateTime _lastBurstAt = DateTime.fromMillisecondsSinceEpoch(0);
+  int _burstSeed = 0;
+
+  void _emitWeatherBurst(Offset pos) {
+    if (_weather == null) return;
+    final now = DateTime.now();
+    if (now.difference(_lastBurstAt).inMilliseconds < 220) return;
+    _lastBurstAt = now;
+    _weatherBurst.value = WeatherBurst(
+      position: pos,
+      createdAt: now,
+      seed: ++_burstSeed,
+    );
+  }
 
   // Firebase 실시간 홈 문구 오버라이드 (`app_settings/home_greeting`)
   StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _greetingSub;
@@ -146,6 +161,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _scroll.removeListener(_onScroll);
     _scroll.dispose();
     _overscroll.dispose();
+    _weatherBurst.dispose();
     defaultSourceNotifier.removeListener(_onSourceChanged);
     NoticeCache.revision.removeListener(_onNoticeCacheUpdated);
     PreferencesService.favoriteBoards.removeListener(_onNoticeCacheUpdated);
@@ -157,8 +173,18 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
-  void _subscribeRemoteGreeting() {
-    if (Firebase.apps.isEmpty) return;
+  void _subscribeRemoteGreeting({int retryCount = 0}) {
+    if (Firebase.apps.isEmpty) {
+      if (retryCount < 3) {
+        Future.delayed(const Duration(seconds: 2), () {
+          if (mounted && _greetingSub == null) {
+            _subscribeRemoteGreeting(retryCount: retryCount + 1);
+          }
+        });
+      }
+      return;
+    }
+    _greetingSub?.cancel();
     _greetingSub = FirebaseFirestore.instance
         .collection('app_settings')
         .doc('home_greeting')
@@ -225,11 +251,12 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _loadMeal() async {
-    if (mounted)
+    if (mounted) {
       setState(() {
         _mealLoading = true;
         _mealError = false;
       });
+    }
     try {
       final now = DateTime.now();
       final source = defaultSourceNotifier.value;
@@ -248,11 +275,12 @@ class _HomeScreenState extends State<HomeScreen> {
       // 늦게 뜨면 안 된다.
       _loadMealRating(next.date, source, next.type);
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _mealLoading = false;
           _mealError = true;
         });
+      }
     }
   }
 
@@ -357,11 +385,12 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _loadKeywordAlerts() async {
-    if (mounted)
+    if (mounted) {
       setState(() {
         _keywordLoading = true;
         _keywordError = false;
       });
+    }
     try {
       final cached = await NoticeCache.load() ?? [];
       final keywords = PreferencesService.noticeKeywords.value;
@@ -385,11 +414,12 @@ class _HomeScreenState extends State<HomeScreen> {
         _keywordLoading = false;
       });
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _keywordLoading = false;
           _keywordError = true;
         });
+      }
     }
   }
 
@@ -447,11 +477,12 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _loadUpcoming() async {
-    if (mounted)
+    if (mounted) {
       setState(() {
         _upcomingLoading = true;
         _upcomingError = false;
       });
+    }
     try {
       final now = DateTime.now();
       // 이번 달만 보면 **월말마다 카드가 빈다** — 9월 28일에 9월 일정은 이미
@@ -477,20 +508,22 @@ class _HomeScreenState extends State<HomeScreen> {
         _upcomingLoading = false;
       });
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _upcomingLoading = false;
           _upcomingError = true;
         });
+      }
     }
   }
 
   Future<void> _loadClubEvents() async {
-    if (mounted)
+    if (mounted) {
       setState(() {
         _clubLoading = true;
         _clubError = false;
       });
+    }
     try {
       final all = await ClubEventService.fetchAll();
       final now = DateTime.now();
@@ -506,11 +539,12 @@ class _HomeScreenState extends State<HomeScreen> {
         _clubLoading = false;
       });
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _clubLoading = false;
           _clubError = true;
         });
+      }
     }
   }
 
@@ -518,6 +552,7 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       final info = await fetchGangnaeWeather();
       if (!mounted || info == null) return;
+      currentWeatherNotifier.value = info;
       setState(() {
         _weather = info;
         _greeting = pickGreeting(DateTime.now(), weather: info);
@@ -551,7 +586,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               RefreshIndicator(
                 onRefresh: _pullToRefresh,
-                color: color,
+                color: KnueTokens.accentForeground(color, isDark),
                 edgeOffset: 120,
                 child: SingleChildScrollView(
                   controller: _scroll,
@@ -659,7 +694,10 @@ class _HomeScreenState extends State<HomeScreen> {
       valueListenable: _overscroll,
       builder: (context, o, _) {
         if (o <= 0) return const SizedBox.shrink();
-        final headerHeight = _heroKey.currentContext?.size?.height ?? 200;
+        final rb = _heroKey.currentContext?.findRenderObject();
+        final headerHeight = (rb is RenderBox && rb.hasSize)
+            ? rb.size.height
+            : 200.0;
         final boxHeight = o + headerHeight / 2;
         return SizedBox(
           height: boxHeight,
@@ -692,19 +730,25 @@ class _HomeScreenState extends State<HomeScreen> {
         gradient: KnueWeatherAtmosphere.headerGradient(color, isDark, _weather),
         borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
       ),
-      child: Stack(
-        children: [
-          // 날씨에 맞춰 은은하게 떠다니는 비/눈/바람 결. 배경색은 이미
-          // KnueWeatherAtmosphere가 날씨별로 조색해 두므로, 여기서는 움직임만
-          // 더한다.
-          Positioned.fill(child: WeatherParticlesOverlay(weather: _weather)),
-          _buildHeroHeaderContent(color),
-        ],
+      child: Listener(
+        behavior: HitTestBehavior.translucent,
+        onPointerDown: (e) => _emitWeatherBurst(e.localPosition),
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: WeatherParticlesOverlay(
+                weather: _weather,
+                burstNotifier: _weatherBurst,
+              ),
+            ),
+            _buildHeroHeaderContent(color, isDark),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildHeroHeaderContent(Color color) {
+  Widget _buildHeroHeaderContent(Color color, bool isDark) {
     final now = DateTime.now();
     final dateStr = DateFormat('M월 d일 EEEE', 'ko_KR').format(now);
     final onBrand = KnueTokens.onAccent(color);
@@ -753,14 +797,28 @@ class _HomeScreenState extends State<HomeScreen> {
                                 width: 0.8,
                               ),
                             ),
-                            child: Text(
-                              "${_weather!.emoji} ${_weather!.temp.round()}°",
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                color: onBrand.withValues(alpha: 0.95),
-                                fontFeatures: KnueTokens.tabularFigures,
-                              ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  "${_weather!.emoji} ",
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: onBrand.withValues(alpha: 0.95),
+                                  ),
+                                ),
+                                KnueFlipNumber(
+                                  value: _weather!.temp.round(),
+                                  suffix: "°",
+                                  textStyle: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: onBrand.withValues(alpha: 0.95),
+                                    fontFeatures: KnueTokens.tabularFigures,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                       ],
@@ -806,51 +864,58 @@ class _HomeScreenState extends State<HomeScreen> {
                     final textScale = MediaQuery.textScalerOf(
                       context,
                     ).scale(1.0).clamp(1.0, 1.45);
-                    final tileHeight = 152.0 * textScale;
+                    final tileHeight = 166.0 * textScale;
                     return SizedBox(
                       height: tileHeight,
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Expanded(
-                            child: HomeHeroTile(
-                              icon: Icons.restaurant_menu_rounded,
-                              title: "오늘의 식단",
-                              chip:
-                                  "${_nextMealType.label} · ${_currentMealSource.shortLabel}",
-                              footer: "식단 상세",
-                              extra: _buildHeroMealRating(onBrand, shadows),
-                              weather: _weather,
-                              foregroundColor: onBrand,
-                              textShadows: shadows,
-                              onTap: () =>
-                                  RootNavigationScreen.switchTab(AppTab.meal),
-                              body: _buildHeroMealBody(onBrand),
+                            child: KnueEntrance(
+                              staggerIndex: 0,
+                              child: HomeHeroTile(
+                                icon: Icons.restaurant_menu_rounded,
+                                title: "오늘의 식단",
+                                chip:
+                                    "${_nextMealType.label} · ${_currentMealSource.shortLabel}",
+                                footer: "식단 상세",
+                                extra: _buildHeroMealRating(onBrand, shadows),
+                                weather: _weather,
+                                foregroundColor: onBrand,
+                                textShadows: shadows,
+                                onTap: () =>
+                                    RootNavigationScreen.switchTab(AppTab.meal),
+                                body: _buildHeroMealBody(onBrand),
+                              ),
                             ),
                           ),
                           const SizedBox(width: 10),
                           Expanded(
-                            child: HomeHeroTile(
-                              icon: Icons.directions_bus_rounded,
-                              title: "다음 버스",
-                              // 실시간일 땐 남은 시간이 "어느 정류장 기준"인지가
-                              // 제일 중요하다(탑연삼거리 경유 노선은 교원대가 아니라
-                              // 탑연삼거리 도착 시간이다). 시간표 모드에선 노선의
-                              // 경유지 설명(가경동·성안길 등)을 그대로 쓴다.
-                              chip: _busRoute == null
-                                  ? ""
-                                  : _busRealtime
-                                  ? (_busIsDirect ? "교원대 기준" : "탑연삼거리 기준")
-                                  : (BusRouteData.routeLabels[_busRoute] ?? ""),
-                              footer: "실시간 위치",
-                              weather: _weather,
-                              foregroundColor: onBrand,
-                              textShadows: shadows,
-                              onTap: () => RootNavigationScreen.switchTab(
-                                AppTab.bus,
-                                subTabIndex: 1,
+                            child: KnueEntrance(
+                              staggerIndex: 1,
+                              child: HomeHeroTile(
+                                icon: Icons.directions_bus_rounded,
+                                title: "다음 버스",
+                                // 실시간일 땐 남은 시간이 "어느 정류장 기준"인지가
+                                // 제일 중요하다(탑연삼거리 경유 노선은 교원대가 아니라
+                                // 탑연삼거리 도착 시간이다). 시간표 모드에선 노선의
+                                // 경유지 설명(가경동·성안길 등)을 그대로 쓴다.
+                                chip: _busRoute == null
+                                    ? ""
+                                    : _busRealtime
+                                    ? (_busIsDirect ? "교원대 기준" : "탑연삼거리 기준")
+                                    : (BusRouteData.routeLabels[_busRoute] ??
+                                          ""),
+                                footer: "실시간 위치",
+                                weather: _weather,
+                                foregroundColor: onBrand,
+                                textShadows: shadows,
+                                onTap: () => RootNavigationScreen.switchTab(
+                                  AppTab.bus,
+                                  subTabIndex: 1,
+                                ),
+                                body: _buildHeroBusBody(onBrand),
                               ),
-                              body: _buildHeroBusBody(onBrand),
                             ),
                           ),
                         ],
@@ -935,10 +1000,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (_mealError) {
       return Text(
         "불러오기 실패 · 당겨서 새로고침",
-        style: TextStyle(
-          fontSize: 11,
-          color: onBrand.withValues(alpha: 0.78),
-        ),
+        style: TextStyle(fontSize: 11, color: onBrand.withValues(alpha: 0.78)),
       );
     }
     if (_nextMealItems.isEmpty) {
@@ -995,20 +1057,21 @@ class _HomeScreenState extends State<HomeScreen> {
     if (_busError) {
       return Text(
         "불러오기 실패 · 당겨서 새로고침",
-        style: TextStyle(
-          fontSize: 11,
-          color: onBrand.withValues(alpha: 0.78),
-        ),
+        style: TextStyle(fontSize: 11, color: onBrand.withValues(alpha: 0.78)),
       );
     }
     if (_busRealtime) {
       return Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             _busLabel,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: 16,
+              height: 1.2,
               fontWeight: FontWeight.w800,
               letterSpacing: -0.4,
               color: onBrand,
@@ -1034,22 +1097,30 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     return Column(
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           _busLabel,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: TextStyle(
             fontSize: 19,
+            height: 1.2,
             fontWeight: FontWeight.w800,
             letterSpacing: -0.4,
             color: onBrand,
             fontFeatures: KnueTokens.tabularFigures,
           ),
         ),
+        const SizedBox(height: 2),
         Text(
           _busRemainingHint,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: TextStyle(
             fontSize: 11.5,
+            height: 1.25,
             fontWeight: FontWeight.w500,
             color: onBrand.withValues(alpha: 0.8),
             fontFeatures: KnueTokens.tabularFigures,
@@ -1071,9 +1142,19 @@ class _HomeScreenState extends State<HomeScreen> {
     if (arrival == null) {
       return Row(
         children: [
-          Text(label, style: TextStyle(fontSize: 10.5, color: faded)),
+          Text(
+            label,
+            style: TextStyle(fontSize: 10.5, height: 1.25, color: faded),
+          ),
           const SizedBox(width: 4),
-          Text("운행 없음", style: TextStyle(fontSize: 10.5, color: faded)),
+          Flexible(
+            child: Text(
+              "운행 없음",
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 10.5, height: 1.25, color: faded),
+            ),
+          ),
         ],
       );
     }
@@ -1089,6 +1170,7 @@ class _HomeScreenState extends State<HomeScreen> {
           label,
           style: TextStyle(
             fontSize: 10.5,
+            height: 1.25,
             fontWeight: FontWeight.w700,
             color: onBrand,
           ),
@@ -1098,6 +1180,7 @@ class _HomeScreenState extends State<HomeScreen> {
           timeText,
           style: TextStyle(
             fontSize: 12,
+            height: 1.25,
             fontWeight: FontWeight.w700,
             color: onBrand,
             fontFeatures: KnueTokens.tabularFigures,
@@ -1111,6 +1194,7 @@ class _HomeScreenState extends State<HomeScreen> {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: 10.5,
+              height: 1.25,
               fontWeight: FontWeight.w500,
               color: onBrand.withValues(alpha: 0.78),
             ),
@@ -1373,7 +1457,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     padding: EdgeInsets.zero,
                     physics: const NeverScrollableScrollPhysics(),
                     itemCount: _upcomingAcademic.length,
-                    separatorBuilder: (_, __) => Divider(
+                    separatorBuilder: (_, _) => Divider(
                       height: 0.5,
                       indent: 48,
                       thickness: 0.5,
@@ -1552,7 +1636,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           padding: EdgeInsets.zero,
                           physics: const NeverScrollableScrollPhysics(),
                           itemCount: _keywordMatches.length,
-                          separatorBuilder: (_, __) => Divider(
+                          separatorBuilder: (_, _) => Divider(
                             height: 0.5,
                             indent: 48,
                             thickness: 0.5,
@@ -1651,7 +1735,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     padding: EdgeInsets.zero,
                     physics: const NeverScrollableScrollPhysics(),
                     itemCount: _favNotices.length,
-                    separatorBuilder: (_, __) => Divider(
+                    separatorBuilder: (_, _) => Divider(
                       height: 0.5,
                       indent: 48,
                       thickness: 0.5,
@@ -1819,11 +1903,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 color: accentFg.withValues(alpha: isDark ? 0.18 : 0.10),
                 borderRadius: BorderRadius.circular(11),
               ),
-              child: Icon(
-                Icons.apartment_rounded,
-                size: 21,
-                color: accentFg,
-              ),
+              child: Icon(Icons.apartment_rounded, size: 21, color: accentFg),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -1972,9 +2052,19 @@ class _AppleLoading extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    KnueSkeleton(width: 140, height: 11, radius: 5, isDark: isDark),
+                    KnueSkeleton(
+                      width: 140,
+                      height: 11,
+                      radius: 5,
+                      isDark: isDark,
+                    ),
                     const SizedBox(height: 6),
-                    KnueSkeleton(width: double.infinity, height: 12, radius: 5, isDark: isDark),
+                    KnueSkeleton(
+                      width: double.infinity,
+                      height: 12,
+                      radius: 5,
+                      isDark: isDark,
+                    ),
                   ],
                 ),
               ),
@@ -1989,9 +2079,19 @@ class _AppleLoading extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    KnueSkeleton(width: 110, height: 11, radius: 5, isDark: isDark),
+                    KnueSkeleton(
+                      width: 110,
+                      height: 11,
+                      radius: 5,
+                      isDark: isDark,
+                    ),
                     const SizedBox(height: 6),
-                    KnueSkeleton(width: double.infinity, height: 12, radius: 5, isDark: isDark),
+                    KnueSkeleton(
+                      width: double.infinity,
+                      height: 12,
+                      radius: 5,
+                      isDark: isDark,
+                    ),
                   ],
                 ),
               ),

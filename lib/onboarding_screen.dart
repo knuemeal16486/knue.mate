@@ -46,6 +46,13 @@ class _KnueOnboardingSheetState extends State<KnueOnboardingSheet> {
   String? _selectedDept;
   final Set<String> _selectedBuses = {'513'};
   String _deptQuery = '';
+  final TextEditingController _deptSearchCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _deptSearchCtrl.dispose();
+    super.dispose();
+  }
 
   static const List<({String route, String desc})> _busChoices = [
     (route: '513', desc: '교원대 ↔ 청주 시내 · 동부종점'),
@@ -100,7 +107,7 @@ class _KnueOnboardingSheetState extends State<KnueOnboardingSheet> {
 
     return SafeArea(
       top: false,
-      child: Padding(
+      child: SingleChildScrollView(
         padding: EdgeInsets.only(
           left: 20,
           right: 20,
@@ -257,9 +264,11 @@ class _KnueOnboardingSheetState extends State<KnueOnboardingSheet> {
         ),
         const SizedBox(height: 12),
         KnueSearchBar(
+          controller: _deptSearchCtrl,
           query: _deptQuery,
           hintText: '학과명 검색 (예: 초등교육과, 컴퓨터교육과)',
           onChanged: (v) => setState(() => _deptQuery = v),
+          onClear: () => setState(() => _deptQuery = ''),
           accentColor: primary,
           isDark: isDark,
           padding: EdgeInsets.zero,
@@ -267,8 +276,18 @@ class _KnueOnboardingSheetState extends State<KnueOnboardingSheet> {
         const SizedBox(height: 10),
         SizedBox(
           height: 170,
-          child: SingleChildScrollView(
-            child: Wrap(
+          child: depts.isEmpty
+              ? Center(
+                  child: Text(
+                    '검색된 학과가 없어요',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: KnueTokens.caption(isDark),
+                    ),
+                  ),
+                )
+              : SingleChildScrollView(
+                  child: Wrap(
               spacing: 8,
               runSpacing: 8,
               children: depts.map((dept) {

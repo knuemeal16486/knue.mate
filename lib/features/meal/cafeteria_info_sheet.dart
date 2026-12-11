@@ -43,21 +43,35 @@ Future<void> showCafeteriaInfoSheet(BuildContext context, MealSource source) {
     ),
   ];
 
-  return showModalBottomSheet<void>(
+  return showKnueSmoothSheet<void>(
     context: context,
-    isScrollControlled: true,
-    builder: (sheetCtx) => SafeArea(
-      top: false,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(sheetCtx).size.height * 0.78,
-        ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+    builder: (sheetCtx) => Material(
+      color: KnueTokens.surface(isDark),
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+      clipBehavior: Clip.antiAlias,
+      child: SafeArea(
+        top: false,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(sheetCtx).size.height * 0.78,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    margin: const EdgeInsets.only(bottom: 14),
+                    decoration: BoxDecoration(
+                      color: KnueTokens.hairline(isDark),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
               Row(
                 children: [
                   Container(
@@ -235,6 +249,7 @@ Future<void> showCafeteriaInfoSheet(BuildContext context, MealSource source) {
           ),
         ),
       ),
+    ),
     ),
   );
 }

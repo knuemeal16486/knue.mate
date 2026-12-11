@@ -36,6 +36,31 @@ const String _kSeededKey = 'notice_alert_seeded';
 /// 두면 업데이트 직후 이미 본 글이 전부 새 글 알림으로 온다.
 const String _kFeedSeededKey = 'notice_alert_seeded_feed';
 
+/// 지난번에 알림 대상으로 본 게시판. '*' 하나면 전체 게시판.
+const String _kScopeKey = 'notice_alert_scope';
+
+/// 알림 대상 게시판이 바뀌었을 때, 새 글을 찾을 목록. 순수 함수 — 테스트 대상.
+///
+/// 지난번에도 대상이던 글([previousScope])만 남긴다. 방금 추가한 게시판의 글은
+/// 적어 둔 적이 없어서 옛 글까지 전부 새 글로 잡힌다. 지난번과 **같은 목록의
+/// 상위 50건**으로 잘라야, 게시판을 빼서 밀려 올라온 옛 글도 잡히지 않는다.
+/// [previousScope]가 null이면 기록이 없는 것(업데이트 직후)이라 [current] 그대로다.
+List<Notice> alertCandidates({
+  required List<Notice> all,
+  required List<Notice> current,
+  required Set<String>? previousScope,
+}) {
+  if (previousScope == null) return current;
+  final everything = previousScope.contains('*');
+  final ids = {for (final n in current) n.id};
+  return [
+    for (final n in all
+        .where((n) => everything || previousScope.contains(n.category))
+        .take(50))
+      if (ids.contains(n.id)) n,
+  ];
+}
+
 /// 온디바이스 키워드 알림 (MoA notification_service.dart 로직 이식, Hive 제거)
 class KeywordAlertService {
   /// 새로 알릴 공지 선별. 순수 함수 — 테스트 대상.
@@ -107,6 +132,8 @@ class KeywordAlertService {
 
     await NoticeFeedSettings.loadCached();
     final List<Notice> notices;
+    final List<Notice> all;
+    final Set<String>? scope;
     if (NoticeFeedSettings.direct) {
       // 비상 직접 모드: 알릴 게시판만 학교에서 받는다(backgroundNoticeBoards).
       if (!await PersistentThrottle.tryAcquire(
@@ -120,21 +147,25 @@ class KeywordAlertService {
         forceRefresh: true,
         onlyCategories: backgroundNoticeBoards(favBoards, keywords),
       );
+      all = notices;
+      scope = backgroundNoticeBoards(favBoards, keywords).toSet();
     } else {
       await NoticeFeed.sync(force: true);
-      final scope = feedAlertBoards(favBoards, keywords);
-      final all = await NoticeCache.load() ?? const <Notice>[];
+      scope = feedAlertBoards(favBoards, keywords);
+      final cached = await NoticeCache.load() ?? const <Notice>[];
       // 캐시엔 직접 받던 때의 글(옛 번호)이 섞여 있을 수 있다(그 게시판 파일을
       // 아직 못 받았으면). 번호는 링크로 정해지므로 여기서 다시 계산해 맞춘다.
+      all = [for (final n in cached) withStableId(n)];
       notices = [
         for (final n in all)
-          if (scope == null || scope.contains(n.category)) withStableId(n),
+          if (scope == null || scope.contains(n.category)) n,
       ];
       // 수집 파일 번호로는 처음이면 조용히 적어만 둔다.
       if (!(prefs.getBool(_kFeedSeededKey) ?? false)) {
         if (notices.isEmpty) return;
         await prefs.setBool(_kFeedSeededKey, true);
         await prefs.setBool(_kSeededKey, true);
+        await prefs.setStringList(_kScopeKey, scope?.toList() ?? const ['*']);
         await _rememberScanned(
           prefs,
           prefs.getStringList('notified_ids') ?? [],
@@ -152,13 +183,21 @@ class KeywordAlertService {
       // 같으므로 조용히 넘기지 않고 평소대로 진행한다. 안 그러면 업데이트
       // 직후 한 차례 알림을 통째로 건너뛴다.
       if (notified.isEmpty) {
+        await prefs.setStringList(_kScopeKey, scope?.toList() ?? const ['*']);
         await _rememberScanned(prefs, notified, notices);
         return;
       }
     }
 
+    final previousScope = prefs.getStringList(_kScopeKey)?.toSet();
+    await prefs.setStringList(_kScopeKey, scope?.toList() ?? const ['*']);
+
     final newItems = filterNewMatches(
-      notices: notices,
+      notices: alertCandidates(
+        all: all,
+        current: notices,
+        previousScope: previousScope,
+      ),
       keywords: keywords,
       favBoards: favBoards,
       notifiedIds: notified.toSet(),
@@ -228,8 +267,12 @@ class KeywordAlertService {
     List<String> notified,
     List<Notice> notices,
   ) async {
-    final allScanned = notices.take(50).map((n) => n.id.toString());
-    final merged = {...notified, ...allScanned}.toList();
+    final allScanned = {for (final n in notices.take(50)) n.id.toString()};
+    // 아직 목록에 있는 글은 맨 뒤로 옮긴다. 안 그러면 200건에서 먼저 잘린다.
+    final merged = {
+      ...notified.where((id) => !allScanned.contains(id)),
+      ...allScanned,
+    }.toList();
     final trimmed = merged.length > 200
         ? merged.sublist(merged.length - 200)
         : merged;

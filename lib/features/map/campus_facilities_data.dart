@@ -138,8 +138,8 @@ class MapFacility {
   final LatLng position;
   final String? detail;
 
-  /// null이 아니면 개발자 모드로 추가된 위치([AdminMapFacility]의 Firestore
-  /// 문서 id) — 코드에 박힌 [kFacilities]와 구분해 삭제 버튼을 보여줄 때 쓴다.
+  /// null이 아니면 개발자 모드로 추가된 위치(Firestore 문서 id) —
+  /// 코드에 박힌 [kFacilities]와 구분해 삭제 버튼을 보여줄 때 쓴다.
   final String? adminId;
 
   const MapFacility({
