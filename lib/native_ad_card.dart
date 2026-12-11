@@ -236,7 +236,7 @@ class KnueNativeAdCard extends StatelessWidget {
     // 2. Firebase 미초기화 시 — Firestore는 못 쓰지만 AdMob은 Firebase와
     //    무관하니 그쪽부터 시도한다.
     if (Firebase.apps.isEmpty) {
-      return KnueAdmobNativeAd(isCompact: isCompact);
+      return KnueAdmobNativeAd(isCompact: isCompact, placement: placement);
     }
 
     // 3. Firestore 'sponsors' 컬렉션 실시간 구독
@@ -288,7 +288,7 @@ class KnueNativeAdCard extends StatelessWidget {
 
         // 제휴 스폰서가 없거나 기간 만료 시 — AdMob으로 먼저 채워보고,
         // 그것도 안 되면 기본 안내 카드.
-        return KnueAdmobNativeAd(isCompact: isCompact);
+        return KnueAdmobNativeAd(isCompact: isCompact, placement: placement);
       },
     );
   }
@@ -592,73 +592,65 @@ class KnueNativeAdCard extends StatelessWidget {
   }
 }
 
+/// 받은 지 이만큼 지난 네이티브 광고는 다시 쓰지 않는다
+/// (애드몹 권장: 1시간 넘은 네이티브 광고는 보여주지 않는다).
+const Duration kNativeAdMaxAge = Duration(minutes: 55);
+
+/// 광고를 새로 요청해야 하나. [cachedAt]은 그 자리에 맡아 둔 광고를 받은 시각
+/// (맡아 둔 게 없으면 null). 순수 함수 — 테스트 대상.
+///
+/// 스폰서가 그 자리를 채우면 [KnueNativeAdCard]가 애드몹 위젯을 아예 만들지
+/// 않으므로 여기까지 오지 않는다.
+bool shouldRequestNativeAd({required DateTime? cachedAt, required DateTime now}) =>
+    cachedAt == null || now.difference(cachedAt) >= kNativeAdMaxAge;
+
+/// 화면에서 내려간 광고를 자리(placement×크기)마다 하나씩 맡아 둔다.
+///
+/// 하단 탭은 PageView라 벗어난 탭이 dispose되고, 예전엔 돌아올 때마다 광고를
+/// 새로 요청했다(요청 6.5건당 노출 1건, 2026-12). 이제 카드가 사라질 때 광고를
+/// 여기 돌려주고, 다시 생기면 꺼내 쓴다. 화면에 붙어 있는 광고는 여기 없다 —
+/// 꺼내 간 쪽이 돌려줄 때까지 아무도 못 가져가므로 한 광고가 두 AdWidget에
+/// 동시에 붙지 않는다. 앱이 꺼지면 같이 사라진다(세션 동안만).
+///
+/// [T]는 테스트에서 광고 대신 아무 값이나 넣으려고 둔 것이다.
+class NativeAdPool<T> {
+  NativeAdPool(this._dispose);
+
+  final void Function(T ad) _dispose;
+  final Map<String, (T, DateTime)> _idle = {};
+
+  /// 맡아 둔 광고와 받은 시각을 꺼낸다. 없거나 오래됐으면 null(오래된 건 버린다).
+  (T, DateTime)? take(String key, DateTime now) {
+    final entry = _idle.remove(key);
+    if (entry == null) return null;
+    if (shouldRequestNativeAd(cachedAt: entry.$2, now: now)) {
+      _dispose(entry.$1);
+      return null;
+    }
+    return entry;
+  }
+
+  /// 다 쓴 광고를 돌려준다. 자리마다 하나만 남긴다 — 더 최근에 받은 것.
+  void giveBack(String key, T ad, DateTime loadedAt) {
+    final old = _idle[key];
+    if (old != null) {
+      if (old.$2.isAfter(loadedAt)) {
+        _dispose(ad);
+        return;
+      }
+      _dispose(old.$1);
+    }
+    _idle[key] = (ad, loadedAt);
+  }
+}
+
+final NativeAdPool<NativeAd> _nativeAdPool = NativeAdPool((ad) => ad.dispose());
+
 /// 스폰서(Firestore `sponsors` 컬렉션)가 없을 때 마지막 대체 수단.
 /// AdMob 네이티브 광고를 먼저 띄워보고, 못 띄우면(웹·데스크톱, 미지원 플랫폼,
 /// 노 필, 로드 실패) 기존 기본 안내 카드로 조용히 물러난다 — 광고 하나
 /// 때문에 화면에 빈 공간이나 깨진 모습이 남으면 안 된다.
 ///
-/// 종료 팝업(홈에서 뒤로가기)에 띄울 애드몹 네이티브 광고를 미리 받아 둔다.
-///
-/// 뒤로가기를 누른 뒤에 받기 시작하면 팝업이 "행사 없음" 안내로 떴다가 광고가
-/// 오면 커지며 바뀌었다. 앱이 켜지고 조금 뒤에 하나 받아 두고, 팝업에서 쓰면
-/// 다음 것을 받는다. 받은 지 [maxAge]가 지난 광고는 버리고 새로 받는다
-/// (애드몹 권장: 1시간 넘은 네이티브 광고는 보여주지 않는다).
-class ExitAdPreloader {
-  ExitAdPreloader._();
-
-  static const Duration maxAge = Duration(minutes: 55);
-
-  static NativeAd? _ready;
-  static DateTime? _readyAt;
-  static bool _loading = false;
-
-  /// 받아 둔 광고가 없거나 오래됐으면 하나 받는다. 받는 중이면 아무것도 안 한다.
-  static void preload() {
-    final at = _readyAt;
-    if (_ready != null && at != null && DateTime.now().difference(at) < maxAge) {
-      return;
-    }
-    _ready?.dispose();
-    _ready = null;
-    _readyAt = null;
-    if (_loading) return;
-    final adUnitId = AdService.nativeAdUnitId;
-    if (adUnitId == null) return; // 웹·데스크톱 등 미지원 플랫폼
-    _loading = true;
-    NativeAd(
-      adUnitId: adUnitId,
-      factoryId: AdService.nativeAdFactoryId(false),
-      request: const AdRequest(),
-      listener: NativeAdListener(
-        onAdLoaded: (ad) {
-          _loading = false;
-          _ready = ad as NativeAd;
-          _readyAt = DateTime.now();
-        },
-        onAdFailedToLoad: (ad, error) {
-          _loading = false;
-          debugPrint('ExitAdPreloader: 광고 미리 받기 실패: $error');
-          ad.dispose();
-        },
-      ),
-    ).load();
-  }
-
-  /// 받아 둔 광고를 꺼내 간다(꺼낸 쪽이 버린다). 없거나 오래됐으면 null.
-  static NativeAd? take() {
-    final ad = _ready;
-    final at = _readyAt;
-    _ready = null;
-    _readyAt = null;
-    if (ad == null || at == null) return null;
-    if (DateTime.now().difference(at) >= maxAge) {
-      ad.dispose();
-      return null;
-    }
-    return ad;
-  }
-}
-
 /// 처음부터 기본 안내 카드를 그려두고, AdMob이 로드에 성공했을 때만 그
 /// 자리를 native 광고로 바꿔치기한다. 로딩 중 빈 화면이 잠깐 보이는 것보다
 /// 이쪽이 덜 어색하다.
@@ -667,26 +659,17 @@ class ExitAdPreloader {
 /// (native_ad_layout_compact.xml, NativeAdFactoryImpl(isCompact: true))을 쓴다
 /// — KnueNativeAdCard의 압축 스폰서 카드와 같은 한 줄짜리 모양으로, 이미지
 /// 없이 아이콘+제목/설명+버튼만 있다.
-/// 제휴(sponsors)는 **섞지 않는다.** [KnueNativeAdCard]는 제휴를 먼저 보고
-/// 없을 때만 이쪽으로 오지만, 종료 팝업처럼 "여기는 애드몹만"이라고 정해 둔
-/// 자리는 이 위젯을 직접 쓴다.
+/// 받은 광고는 [NativeAdPool]에 맡겼다가 같은 자리에서 다시 쓴다.
 class KnueAdmobNativeAd extends StatefulWidget {
   final bool isCompact;
 
-  /// 미리 받아 둔 광고([ExitAdPreloader]). 주면 새로 받지 않고 바로 그린다.
-  /// 이 위젯이 없어질 때 같이 버린다.
-  final NativeAd? preloaded;
-
-  /// 광고를 못 띄웠을 때 대신 그릴 것. 안 주면 기본 안내 카드를 그린다.
-  /// 종료 팝업은 원래 있던 "아직 등록된 행사가 없어요"로 돌아가야 해서
-  /// 여기에 그 안내를 넘긴다.
-  final WidgetBuilder? fallbackBuilder;
+  /// 광고 자리('home'·'meal'·'bus'·'settings'). 크기와 함께 캐시 열쇠가 된다.
+  final String placement;
 
   const KnueAdmobNativeAd({
     super.key,
     required this.isCompact,
-    this.fallbackBuilder,
-    this.preloaded,
+    required this.placement,
   });
 
   @override
@@ -697,6 +680,9 @@ class KnueAdmobNativeAd extends StatefulWidget {
 class _KnueAdmobNativeAdState extends State<KnueAdmobNativeAd>
     with AutomaticKeepAliveClientMixin<KnueAdmobNativeAd> {
   NativeAd? _ad;
+  DateTime? _loadedAt;
+
+  String get _poolKey => '${widget.placement}/${widget.isCompact}';
 
   // bus_screen.dart처럼 ListView 안에 놓이면 스크롤에 화면 밖으로 나갔다
   // 들어올 때마다 State가 파괴·재생성되어 이미 로드된 광고를 또 요청하게
@@ -708,9 +694,10 @@ class _KnueAdmobNativeAdState extends State<KnueAdmobNativeAd>
   @override
   void initState() {
     super.initState();
-    final ready = widget.preloaded;
-    if (ready != null) {
-      _ad = ready;
+    final cached = _nativeAdPool.take(_poolKey, DateTime.now());
+    if (cached != null) {
+      _ad = cached.$1;
+      _loadedAt = cached.$2;
     } else {
       _loadAd();
     }
@@ -720,17 +707,23 @@ class _KnueAdmobNativeAdState extends State<KnueAdmobNativeAd>
     final adUnitId = AdService.nativeAdUnitId;
     if (adUnitId == null) return; // 웹·데스크톱 등 미지원 플랫폼
 
+    debugPrint('KnueAdmobNativeAd: 광고 요청 $_poolKey');
     NativeAd(
       adUnitId: adUnitId,
       factoryId: AdService.nativeAdFactoryId(widget.isCompact),
       request: const AdRequest(),
       listener: NativeAdListener(
         onAdLoaded: (ad) {
+          final loadedAt = DateTime.now();
           if (!mounted) {
-            ad.dispose();
+            // 받는 사이 화면이 사라졌다 — 버리지 않고 다음에 쓴다.
+            _nativeAdPool.giveBack(_poolKey, ad as NativeAd, loadedAt);
             return;
           }
-          setState(() => _ad = ad as NativeAd);
+          setState(() {
+            _ad = ad as NativeAd;
+            _loadedAt = loadedAt;
+          });
         },
         onAdFailedToLoad: (ad, error) {
           debugPrint('KnueNativeAdCard: AdMob 대체 광고 로드 실패: $error');
@@ -743,7 +736,11 @@ class _KnueAdmobNativeAdState extends State<KnueAdmobNativeAd>
 
   @override
   void dispose() {
-    _ad?.dispose();
+    final ad = _ad;
+    final loadedAt = _loadedAt;
+    if (ad != null && loadedAt != null) {
+      _nativeAdPool.giveBack(_poolKey, ad, loadedAt);
+    }
     super.dispose();
   }
 
@@ -757,8 +754,6 @@ class _KnueAdmobNativeAdState extends State<KnueAdmobNativeAd>
       final height = widget.isCompact ? 80.0 : 290.0;
       return SizedBox(height: height, child: AdWidget(ad: ad));
     }
-    final fallback = widget.fallbackBuilder;
-    if (fallback != null) return fallback(context);
     // 같은 파일(라이브러리) 안이라 private 메서드를 직접 호출할 수 있다.
     return KnueNativeAdCard(
       isCompact: widget.isCompact,
