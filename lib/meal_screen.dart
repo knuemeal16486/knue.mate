@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'analytics.dart';
+import 'offline_cache.dart';
 import 'review_prompt.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -1608,6 +1609,27 @@ class _MealDetailCard extends StatefulWidget {
 }
 
 class _MealDetailCardState extends State<_MealDetailCard> {
+  /// 이 끼니의 별점 구독. 다시 그릴 때마다 새로 만들면 StreamBuilder가 구독을
+  /// 끊고 다시 붙어 별점 문서를 다시 받는다(칼로리 로딩·굵게 표시 하나에도).
+  /// 날짜·식당·끼니가 같으면 같은 스트림을 쓴다 — 카드와 평가 창이 나눠 듣는다.
+  final _ratings = KeyedStream<String, QuerySnapshot>();
+
+  Stream<QuerySnapshot> get _ratingsStream {
+    if (Firebase.apps.isEmpty) return const Stream.empty(); // 화면 확인용 테스트
+    final d = widget.date;
+    final date =
+        "${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}";
+    return _ratings.get(
+      '$date|${widget.source.name}|${widget.type.stdKey}',
+      () => FirebaseFirestore.instance
+          .collection('meal_ratings')
+          .where('date', isEqualTo: date)
+          .where('source', isEqualTo: widget.source.name)
+          .where('mealType', isEqualTo: widget.type.stdKey)
+          .snapshots(),
+    );
+  }
+
   String? _caloriesInfo;
   bool _isCalorieLoading = false;
   bool _isRatingSubmitting = false;
@@ -1870,21 +1892,7 @@ class _MealDetailCardState extends State<_MealDetailCard> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   StreamBuilder<QuerySnapshot>(
-                    stream:
-                        Firebase
-                            .apps
-                            .isEmpty // Firebase 없이(화면 확인용 테스트) 그릴 때
-                        ? const Stream.empty()
-                        : FirebaseFirestore.instance
-                              .collection('meal_ratings')
-                              .where(
-                                'date',
-                                isEqualTo:
-                                    "${widget.date.year}-${widget.date.month.toString().padLeft(2, '0')}-${widget.date.day.toString().padLeft(2, '0')}",
-                              )
-                              .where('source', isEqualTo: widget.source.name)
-                              .where('mealType', isEqualTo: widget.type.stdKey)
-                              .snapshots(),
+                    stream: _ratingsStream,
                     builder: (context, snapshot) {
                       // 집계 규칙은 MealRatingSummary 한 곳에만 둔다 —
                       // 화면마다 따로 세면 값이 어긋난다.
@@ -2275,21 +2283,7 @@ class _MealDetailCardState extends State<_MealDetailCard> {
               children: [
                 Expanded(
                   child: StreamBuilder<QuerySnapshot>(
-                    stream:
-                        Firebase
-                            .apps
-                            .isEmpty // Firebase 없이(화면 확인용 테스트) 그릴 때
-                        ? const Stream.empty()
-                        : FirebaseFirestore.instance
-                              .collection('meal_ratings')
-                              .where(
-                                'date',
-                                isEqualTo:
-                                    "${widget.date.year}-${widget.date.month.toString().padLeft(2, '0')}-${widget.date.day.toString().padLeft(2, '0')}",
-                              )
-                              .where('source', isEqualTo: widget.source.name)
-                              .where('mealType', isEqualTo: widget.type.stdKey)
-                              .snapshots(),
+                    stream: _ratingsStream,
                     builder: (context, snapshot) {
                       double avg = 0.0;
                       int count = 0;

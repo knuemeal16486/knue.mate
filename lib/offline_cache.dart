@@ -231,3 +231,22 @@ class OfflineCache {
     await prefs.remove('${_key}_ts');
   }
 }
+
+/// 열쇠가 같으면 같은 스트림을 돌려준다. 순수 로직 — 테스트 대상.
+///
+/// build() 안에서 Firestore `.snapshots()`를 부르면 다시 그릴 때마다 새 스트림이
+/// 되고, StreamBuilder가 구독을 끊었다 다시 붙으며 문서를 또 받는다. 열쇠
+/// (쿼리 조건)가 바뀔 때만 새로 만든다. Firestore 스트림은 broadcast라 여러
+/// StreamBuilder가 같이 들어도 된다.
+class KeyedStream<K, T> {
+  K? _key;
+  Stream<T>? _stream;
+
+  Stream<T> get(K key, Stream<T> Function() create) {
+    if (_stream == null || _key != key) {
+      _key = key;
+      _stream = create();
+    }
+    return _stream!;
+  }
+}

@@ -307,6 +307,41 @@ Firestore는 한도에 걸린 쓰기를 끝없이 재시도해서 저장 창이 
   270건) → 떨어진 탭은 바로 넘어간다(`RootNavigationScreen._onTabTapped`).
 - 1.6.3 이하는 업데이트 전까지 예전처럼 읽는다.
 
+**읽기 경로 표**(2026-12-11, 코드를 읽어 추정 — 실측은 Cloud Monitoring `document/read_count`로 본다).
+리스너는 첫 스냅샷 문서 수로 센다. R = 그 끼니 별점 문서 수, E = 행사 수, S = 스폰서 문서 수, Rep = 자취방 제보 수.
+
+| 언제 | 경로 | 문서 수 |
+| --- | --- | --- |
+| 앱 실행 | `admin_grants/{uid}`(로그인 알림 → `refreshAdminStatus`) | 1 |
+| 앱 실행 | `app_settings/app_version`(돌아올 때도, 1시간 간격) | 1 |
+| 앱 실행 | `app_settings/notice_feed`·`app_settings/anniversary` | 2 |
+| 앱 실행 | `knue_buildings` — Firebase가 뜨기 전에 불려 **실제로는 0** | 0 |
+| 홈 진입(돌아올 때마다) | `app_settings/home_greeting` 리스너 | 1 |
+| 홈 진입 | `meal_ratings` 지금 끼니 집계(`getMealRatingSummary`) | R |
+| 홈 진입 | `club_events` 전체(캐시 먼저, 실행 중 2분에 한 번) | E |
+| 홈 진입 | `academic_calendar/{학년도}`(기기 캐시가 묵었을 때만) | 0~1 |
+| 광고 카드가 처음 뜰 때 | `sponsors` 리스너(카드가 다 사라졌다 다시 뜨면 다시) | S |
+| 식단 탭 | `notices` 최신 1건 리스너 | 1 |
+| 식단 탭 | `meal_ratings` 보는 끼니 리스너(카드·평가 창 공용) | R |
+| 식단 탭 | `daily_meals/{날짜}_{식당}`(기기 캐시에 없을 때) | 0~1 |
+| 식단 탭 | `calorie_cache`(칼로리 버튼, 메모리 캐시 먼저) | 0~1 |
+| 버스 탭 | `realtime/bus_locations` 리스너(+누가 쓸 때마다 1, 약 30초) | 1+ |
+| 지도 탭 | `app_settings/housing_data` 판 번호 | 1 |
+| 지도 탭 | 관리자 수정 세 컬렉션(판 번호가 바뀌었거나 **24시간**이 지났을 때) | 약 270 |
+| 지도 탭 | `housing_reports` 전체(기기당 하루 한 번) | Rep |
+
+가장 큰 건 **지도 탭을 하루 처음 여는 기기마다 약 270 + Rep**이다(지도를 매일 여는 기기 80대면 3만 건 안팎 —
+지금 하루 읽기와 맞먹는다). 줄일 후보(동작이 바뀌어 사용자 결정 필요):
+1. 관리자 수정의 안전 재수신을 24시간 → 7일. 판 번호가 바뀌면 그대로 바로 받는다. 잃는 것: 판 번호를 안 올리는
+   옛 관리자 앱으로 고친 내용이 퍼지는 데 최대 7일.
+2. `housing_reports`를 마지막 수신 뒤의 것만 받기(`reportedAt > 마지막`). 잃는 것: 관리자가 지운·고친 제보가
+   기기 캐시에 남는다 — 관리자 삭제·수정 때 판 번호를 올려 전체를 다시 받게 하면 메워진다.
+3. 홈 별점 집계를 실행 중 몇 분 메모리에 둔다(홈에 돌아올 때마다 R건). 잃는 것: 홈 카드 별점이 몇 분 늦다.
+
+고친 것: 식단 카드의 `meal_ratings` 리스너를 다시 그릴 때마다 새로 만들던 것(칼로리 로딩·굵게 표시 한 번에도
+구독을 끊고 다시 붙었다) → 날짜·식당·끼니가 같으면 같은 스트림(`KeyedStream`, 카드와 평가 창이 나눠 듣는다).
+다시 붙을 때 Firestore가 이어받기 토큰으로 바뀐 문서만 받는 경우가 많아 실제 절감 폭은 실측으로 본다.
+
 **강제 업데이트**(1.6.4부터, `lib/app_update.dart`): `app_settings/app_version`의
 `androidBuild`·`iosBuild`(정수)보다 앱의 **빌드 번호**가 낮으면 닫을 수 없는 창을
 띄워 스토어로 보낸다. 버전 이름이 아니라 빌드 번호로 비교한다 — App Store에
