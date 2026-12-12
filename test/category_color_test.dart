@@ -30,7 +30,7 @@ void main() {
     });
 
     test('홈 빠른 실행 4종이 서로 겹치지 않는다', () {
-      final keys = ['동아리', '자취방', '캠퍼스런', '교직원 연락처'];
+      final keys = ['동아리', '자취방', '학사', '교직원 연락처'];
       for (final dark in [false, true]) {
         final colors = keys.map((k) => KnueTokens.categoryColor(k, dark)).toSet();
         expect(colors.length, keys.length,

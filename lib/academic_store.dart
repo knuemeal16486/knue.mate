@@ -195,8 +195,9 @@ class AcademicRepository {
       final res = await c
           .get(Uri.parse('$base/$file'))
           .timeout(const Duration(seconds: 10));
-      if (res.statusCode != 200)
+      if (res.statusCode != 200) {
         throw http.ClientException('HTTP ${res.statusCode}', res.request?.url);
+      }
       return utf8.decode(res.bodyBytes);
     }
 

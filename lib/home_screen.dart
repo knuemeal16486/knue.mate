@@ -8,12 +8,12 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'academic_guide_screen.dart';
 import 'bus_model.dart';
 import 'bus_route_data.dart';
 import 'bus_service.dart';
 import 'bus_timetable_data.dart';
 import 'calendar_screen.dart';
-import 'campus_run_screen.dart';
 import 'club_event_model.dart';
 import 'club_event_service.dart';
 import 'club_events_screen.dart';
@@ -1271,14 +1271,14 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           Expanded(
             child: _buildQuickActionItem(
-              icon: Icons.directions_run_rounded,
-              tint: KnueTokens.categoryColor('캠퍼스런', isDark),
-              label: "캠퍼스런",
-              caption: "얼른뛰어!",
+              icon: Icons.school_rounded,
+              tint: KnueTokens.categoryColor('학사', isDark),
+              label: "학사",
+              caption: "졸업·규정",
               isDark: isDark,
               onTap: () => Navigator.push(
                 context,
-                MaterialPageRoute(builder: (_) => const CampusRunScreen()),
+                MaterialPageRoute(builder: (_) => const AcademicGuideScreen()),
               ),
             ),
           ),
