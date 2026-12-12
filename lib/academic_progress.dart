@@ -81,6 +81,29 @@ class ProgressInput {
   });
 }
 
+/// 맨 위 영역(교양·교직·전공·복수전공·자유선택) 하나의 합계.
+class AreaGroup {
+  final String name;
+  final List<AreaProgress> areas;
+  const AreaGroup(this.name, this.areas);
+
+  int get required => areas.fold(0, (s, a) => s + a.required);
+
+  /// 칸마다 기준을 넘친 학점은 세지 않는다(넘친 몫은 계산이 이미 옮겼다).
+  int get earned =>
+      areas.fold(0, (s, a) => s + (a.earned < a.required ? a.earned : a.required));
+  int get remaining => required - earned;
+}
+
+/// 영역을 `path.first`로 묶는다. 처음 나온 순서를 지킨다.
+List<AreaGroup> groupAreas(List<AreaProgress> areas) {
+  final byName = <String, List<AreaProgress>>{};
+  for (final a in areas) {
+    byName.putIfAbsent(a.path.first, () => []).add(a);
+  }
+  return [for (final e in byName.entries) AreaGroup(e.key, e.value)];
+}
+
 const String kFreeElectiveKey = '자유선택';
 const String kDoubleMajorPrefix = '복수전공';
 const String kDoubleUncertainNote = '복수전공 학점은 학과 사무실에 확인하세요';

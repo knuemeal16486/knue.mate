@@ -38,47 +38,313 @@ Future<void> _open(Uri uri) async {
   }
 }
 
-BoxDecoration _cardBox(bool isDark) => BoxDecoration(
-  color: KnueTokens.surface(isDark),
-  borderRadius: BorderRadius.circular(KnueTokens.radiusCard),
-  border: Border.all(color: KnueTokens.hairline(isDark)),
-);
-
+/// 학사 카드 = 앱 공용 [KnueCard](그림자·얇은 테두리·라운드 14).
 class AcademicCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
   const AcademicCard({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.all(14),
+    this.padding = const EdgeInsets.all(16),
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return KnueCard(
+      isDark: isDark,
+      margin: const EdgeInsets.only(bottom: 12),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(KnueTokens.radiusCard),
+        // 색 상자 안 InkWell의 물결이 보이게(CLAUDE.md).
+        child: Material(
+          type: MaterialType.transparency,
+          child: Padding(padding: padding, child: child),
+        ),
+      ),
+    );
+  }
+}
+
+/// 설정 화면처럼 줄 여럿을 한 카드에 묶고 사이에 구분선을 긋는다.
+class AcademicGroupCard extends StatelessWidget {
+  final List<Widget> children;
+  final double indent;
+  const AcademicGroupCard({
+    super.key,
+    required this.children,
+    this.indent = 60,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return AcademicCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        children: [
+          for (var i = 0; i < children.length; i++) ...[
+            if (i > 0)
+              Divider(
+                height: 0.5,
+                thickness: 0.5,
+                indent: indent,
+                color: KnueTokens.hairline(isDark),
+              ),
+            children[i],
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+Widget _sectionTitle(String text) => Padding(
+  padding: const EdgeInsets.only(top: 14),
+  child: KnueSectionHeader(title: text),
+);
+
+/// 설정 화면과 같은 옅은 색 네모 아이콘.
+class AcademicIconBadge extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final double size;
+  const AcademicIconBadge({
+    super.key,
+    required this.icon,
+    required this.color,
+    this.size = 34,
   });
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      decoration: _cardBox(isDark),
-      // 색 상자 안 ListTile의 물결이 보이게(CLAUDE.md).
-      child: Material(
-        type: MaterialType.transparency,
-        child: Padding(padding: padding, child: child),
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: isDark ? 0.18 : 0.10),
+        borderRadius: BorderRadius.circular(size * 0.3),
+      ),
+      child: Icon(icon, color: color, size: size * 0.56),
+    );
+  }
+}
+
+/// 맨 위 영역(교양·교직·전공…)의 아이콘과 색. 화면 어디서나 같은 영역은 같은 모양.
+IconData academicAreaIcon(String area) => switch (area) {
+  '교양' => Icons.auto_stories_rounded,
+  '교직' => Icons.cast_for_education_rounded,
+  '전공' => Icons.menu_book_rounded,
+  kDoubleMajorPrefix => Icons.call_split_rounded,
+  kFreeElectiveKey => Icons.explore_rounded,
+  _ => Icons.layers_rounded,
+};
+
+Color academicAreaColor(String area, bool isDark) =>
+    KnueTokens.inkAt(switch (area) {
+      '교양' => 0,
+      '교직' => 1,
+      '전공' => 6,
+      kDoubleMajorPrefix => 3,
+      kFreeElectiveKey => 4,
+      _ => 2,
+    }, isDark);
+
+IconData _topicIcon(String id) => switch (id) {
+  'transfer' => Icons.swap_horiz_rounded,
+  'registration_cap' => Icons.edit_calendar_rounded,
+  'seasonal' => Icons.wb_sunny_rounded,
+  'double_major' => Icons.call_split_rounded,
+  'teacher_cert' => Icons.verified_rounded,
+  'thesis_deferral' => Icons.history_edu_rounded,
+  'leave_return' => Icons.event_repeat_rounded,
+  'grades' => Icons.grade_rounded,
+  'tuition_refund' => Icons.payments_rounded,
+  'practicum' => Icons.volunteer_activism_rounded,
+  _ => Icons.lightbulb_rounded,
+};
+
+/// 아이콘 + 제목 + 보조 글 + 오른쪽 끝. 설정 화면의 묶음 줄과 같은 크기.
+class AcademicRow extends StatelessWidget {
+  final Widget? leading;
+  final String title;
+  final String? subtitle;
+  final int subtitleLines;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+  const AcademicRow({
+    super.key,
+    this.leading,
+    required this.title,
+    this.subtitle,
+    this.subtitleLines = 2,
+    this.trailing,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final row = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: Row(
+        children: [
+          if (leading != null) ...[leading!, const SizedBox(width: 12)],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: -0.1,
+                  ),
+                ),
+                if (subtitle != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle!,
+                    maxLines: subtitleLines,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      height: 1.35,
+                      color: KnueTokens.caption(isDark),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          if (trailing != null) ...[const SizedBox(width: 8), trailing!],
+        ],
+      ),
+    );
+    if (onTap == null) return row;
+    return InkWell(
+      onTap: () {
+        KnueHaptics.selection();
+        onTap!();
+      },
+      child: row,
+    );
+  }
+}
+
+Widget _chevron(bool isDark) => Icon(
+  Icons.chevron_right_rounded,
+  size: 18,
+  color: isDark ? const Color(0xFF48484A) : const Color(0xFFC7C7CC),
+);
+
+/// 머리를 누르면 펼쳐지는 카드. 접혀 있을 땐 안쪽을 만들지 않는다.
+class AcademicFoldCard extends StatefulWidget {
+  final Widget header;
+  final List<Widget> children;
+  final bool initiallyOpen;
+  final EdgeInsetsGeometry bodyPadding;
+  const AcademicFoldCard({
+    super.key,
+    required this.header,
+    required this.children,
+    this.initiallyOpen = false,
+    this.bodyPadding = const EdgeInsets.fromLTRB(16, 0, 16, 12),
+  });
+
+  @override
+  State<AcademicFoldCard> createState() => _AcademicFoldCardState();
+}
+
+class _AcademicFoldCardState extends State<AcademicFoldCard> {
+  late bool _open = widget.initiallyOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return AcademicCard(
+      padding: EdgeInsets.zero,
+      child: AnimatedSize(
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOutCubic,
+        alignment: Alignment.topCenter,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(
+              button: true,
+              expanded: _open,
+              child: InkWell(
+                onTap: () {
+                  KnueHaptics.selection();
+                  setState(() => _open = !_open);
+                },
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+                  child: Row(
+                    children: [
+                      Expanded(child: widget.header),
+                      AnimatedRotation(
+                        turns: _open ? 0.25 : 0,
+                        duration: const Duration(milliseconds: 200),
+                        child: _chevron(isDark),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            if (_open) ...[
+              Divider(
+                height: 0.5,
+                thickness: 0.5,
+                color: KnueTokens.hairline(isDark),
+              ),
+              Padding(
+                padding: widget.bodyPadding,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: widget.children,
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
 }
 
-Widget _sectionTitle(String text, bool isDark) => Padding(
-  padding: const EdgeInsets.fromLTRB(4, 14, 4, 8),
-  child: Text(
-    text,
-    style: TextStyle(
-      fontSize: 13,
-      fontWeight: FontWeight.w700,
-      color: KnueTokens.caption(isDark),
-    ),
-  ),
-);
+/// 둥근 막대. 학점 진행을 보일 때 쓴다.
+class AcademicBar extends StatelessWidget {
+  final double value;
+  final Color color;
+  final double height;
+  const AcademicBar({
+    super.key,
+    required this.value,
+    required this.color,
+    this.height = 6,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(height),
+      child: LinearProgressIndicator(
+        value: value.isNaN ? 0 : value.clamp(0.0, 1.0),
+        minHeight: height,
+        color: color,
+        backgroundColor: isDark
+            ? const Color(0xFF2C2C2E)
+            : const Color(0xFFEDEDF2),
+      ),
+    );
+  }
+}
 
 /// 주황 "확인 필요" 칩. 누르면 사유.
 class UncertainChip extends StatelessWidget {
@@ -88,9 +354,8 @@ class UncertainChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final c = KnueTokens.warm(isDark);
-    return InkWell(
-      borderRadius: BorderRadius.circular(8),
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: () => showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
@@ -104,20 +369,9 @@ class UncertainChip extends StatelessWidget {
           ],
         ),
       ),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-        decoration: BoxDecoration(
-          color: c.withValues(alpha: 0.14),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Text(
-          '확인 필요',
-          style: TextStyle(
-            fontSize: 11.5,
-            fontWeight: FontWeight.w700,
-            color: c,
-          ),
-        ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: KnueStatusChip(label: '확인 필요', warm: true, isDark: isDark),
       ),
     );
   }
@@ -258,6 +512,16 @@ class RequirementsView extends StatelessWidget {
     required this.mail,
   });
 
+  /// 숫자 칸만 더한다. 숫자 아닌 칸이 하나라도 있으면 합계를 보이지 않는다.
+  static int? _sum(Iterable<ReqRow> rows) {
+    var s = 0;
+    for (final r in rows) {
+      if (r.credits == null) return null;
+      s += r.credits!;
+    }
+    return s;
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -266,70 +530,105 @@ class RequirementsView extends StatelessWidget {
     final col = dd == null || year.templates[dd.template] == null
         ? null
         : pickDoubleColumn(year.templates[dd.template]!, dept.template);
+    final groups = <String, List<ReqRow>>{};
+    for (final r in t.rows) {
+      groups.putIfAbsent(r.path.first, () => []).add(r);
+    }
     return ListView(
-      padding: const EdgeInsets.fromLTRB(14, 4, 14, 28),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
       children: [
         AcademicCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '졸업 ${year.graduationCredits}학점 이상',
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
+                '졸업까지',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: KnueTokens.caption(isDark),
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 2),
+              Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: '${year.graduationCredits}',
+                      style: TextStyle(
+                        fontSize: 30,
+                        fontWeight: FontWeight.w800,
+                        color: ink,
+                        letterSpacing: -0.6,
+                        fontFeatures: KnueTokens.tabularFigures,
+                      ),
+                    ),
+                    const TextSpan(
+                      text: '학점 이상',
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final e in groups.entries)
+                    _areaPill(e.key, _sum(e.value), isDark),
+                  if (col != null) _areaPill(kDoubleMajorPrefix, null, isDark),
+                ],
+              ),
+              const SizedBox(height: 10),
               Text(
                 '${t.title} 기준 · ${year.source} ${t.page}쪽',
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: 12,
                   color: KnueTokens.caption(isDark),
                 ),
               ),
             ],
           ),
         ),
-        _sectionTitle('영역별 기준 학점', isDark),
-        AcademicCard(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          child: Column(
-            children: [
-              ..._tree(t.rows, isDark),
-              if (col != null) ...[
-                const Divider(height: 18),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        '복수전공 ${dd!.name} (${col.label} 열)',
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                    if (col.uncertain) const UncertainChip(),
-                  ],
+        _sectionTitle('영역별 기준 학점'),
+        for (final e in groups.entries) _groupCard(e.key, e.value, isDark),
+        if (col != null)
+          AcademicCard(
+            padding: const EdgeInsets.fromLTRB(14, 12, 16, 10),
+            child: Column(
+              children: [
+                _groupHeader(
+                  kDoubleMajorPrefix,
+                  '복수전공 ${dd!.name}',
+                  '${col.label} 열',
+                  null,
+                  isDark,
+                  extra: col.uncertain ? const UncertainChip() : null,
                 ),
+                const SizedBox(height: 6),
                 for (final e in col.printed.entries)
-                  _line(e.key, e.value, 1, isDark),
+                  _line(e.key.split('>').last, e.value, 0, isDark),
               ],
-            ],
+            ),
           ),
-        ),
         for (final f in t.footnotes)
           Padding(
-            padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
+            padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
             child: Text(
               '※ $f',
               style: TextStyle(
-                fontSize: 12.5,
-                height: 1.4,
+                fontSize: 12,
+                height: 1.45,
                 color: KnueTokens.caption(isDark),
               ),
             ),
           ),
         if (dept.rules.isNotEmpty) ...[
-          _sectionTitle('${dept.name} 규칙', isDark),
+          _sectionTitle('${dept.name} 규칙'),
           AcademicCard(
             child: Column(
               children: [
@@ -339,7 +638,7 @@ class RequirementsView extends StatelessWidget {
             ),
           ),
         ],
-        _sectionTitle('${year.year}학년도 입학생 공통', isDark),
+        _sectionTitle('${year.year}학년도 입학생 공통'),
         AcademicCard(
           child: Column(
             children: [
@@ -353,27 +652,129 @@ class RequirementsView extends StatelessWidget {
     );
   }
 
-  /// 경로가 바뀌는 단계마다 머리 줄을 넣어 나무처럼 보인다
-  /// (교양 › 청람인성 › 공존·책임·성찰, 전공 › 교과교육 › 기본·선택).
+  Widget _areaPill(String area, int? credits, bool isDark) {
+    final c = academicAreaColor(area, isDark);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: c.withValues(alpha: isDark ? 0.18 : 0.10),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(academicAreaIcon(area), size: 14, color: c),
+          const SizedBox(width: 4),
+          Text(
+            credits == null ? area : '$area $credits',
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              color: c,
+              fontFeatures: KnueTokens.tabularFigures,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _groupHeader(
+    String area,
+    String title,
+    String? subtitle,
+    String? value,
+    bool isDark, {
+    Widget? extra,
+  }) {
+    return Row(
+      children: [
+        AcademicIconBadge(
+          icon: academicAreaIcon(area),
+          color: academicAreaColor(area, isDark),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              if (subtitle != null)
+                Text(
+                  subtitle,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: KnueTokens.caption(isDark),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        ?extra,
+        if (value != null)
+          Text(
+            value,
+            style: const TextStyle(
+              fontSize: 15.5,
+              fontWeight: FontWeight.w800,
+              fontFeatures: KnueTokens.tabularFigures,
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _groupCard(String area, List<ReqRow> rows, bool isDark) {
+    final sum = _sum(rows);
+    final only = rows.length == 1 && rows.single.path.length == 1;
+    final value = only
+        ? _credit(rows.single.printed)
+        : (sum == null ? null : '$sum학점');
+    return AcademicCard(
+      padding: EdgeInsets.fromLTRB(14, 12, 16, only ? 12 : 8),
+      child: Column(
+        children: [
+          _groupHeader(area, area, null, value, isDark),
+          if (!only) ...[const SizedBox(height: 6), ..._tree(rows, isDark)],
+        ],
+      ),
+    );
+  }
+
+  static String _credit(String v) => RegExp(r'^\d+$').hasMatch(v) ? '$v학점' : v;
+
+  /// 맨 위 영역은 카드 머리가 맡고, 그 아래 단계가 바뀔 때마다 머리 줄을 넣는다
+  /// (청람인성 › 공존·책임·성찰, 교과교육 › 기본·선택).
   List<Widget> _tree(List<ReqRow> rows, bool isDark) {
     final out = <Widget>[];
     List<String> prev = const [];
     for (final r in rows) {
-      for (var i = 0; i < r.path.length - 1; i++) {
+      for (var i = 1; i < r.path.length - 1; i++) {
         if (i < prev.length && prev[i] == r.path[i]) continue;
-        out.add(_line(r.path[i], '', i, isDark));
+        out.add(_line(r.path[i], '', i - 1, isDark, head: true));
         prev = const []; // 위 단계가 바뀌면 아래 단계도 새로 쓴다.
       }
-      out.add(_line(r.path.last, r.printed, r.path.length - 1, isDark));
+      out.add(_line(r.path.last, r.printed, r.path.length - 2, isDark));
       prev = r.path;
     }
     return out;
   }
 
-  Widget _line(String label, String value, int depth, bool isDark) {
-    final head = depth == 0;
+  Widget _line(
+    String label,
+    String value,
+    int depth,
+    bool isDark, {
+    bool head = false,
+  }) {
     return Padding(
-      padding: EdgeInsets.fromLTRB(depth * 14.0, 5, 0, 5),
+      padding: EdgeInsets.fromLTRB(46 + depth * 12.0, 6, 0, 6),
       child: Row(
         children: [
           Expanded(
@@ -381,12 +782,13 @@ class RequirementsView extends StatelessWidget {
               label,
               style: TextStyle(
                 fontSize: 14,
-                fontWeight: head ? FontWeight.w700 : FontWeight.w400,
+                fontWeight: head ? FontWeight.w600 : FontWeight.w400,
+                color: head ? KnueTokens.caption(isDark) : null,
               ),
             ),
           ),
           Text(
-            RegExp(r'^\d+$').hasMatch(value) ? '$value학점' : value,
+            _credit(value),
             style: const TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,
@@ -480,59 +882,103 @@ class _CalculatorViewState extends State<CalculatorView> {
       deptRules: widget.dept.rules,
     );
     final ink = widget.ink;
+    final groups = groupAreas(p.areas);
+    final warnings = p.notes;
+    final checksDone = p.checks.where((c) => c.done == true).length;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(14, 4, 14, 28),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
       children: [
         AcademicCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Text(
+                '남은 학점',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: KnueTokens.caption(isDark),
+                ),
+              ),
+              const SizedBox(height: 2),
               Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  const Expanded(
-                    child: Text(
-                      '남은 학점',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
                   Text(
                     '${p.totalRemaining}학점',
                     style: TextStyle(
-                      fontSize: 24,
+                      fontSize: 30,
                       fontWeight: FontWeight.w800,
+                      letterSpacing: -0.6,
                       color: ink,
                       fontFeatures: KnueTokens.tabularFigures,
+                    ),
+                  ),
+                  const Spacer(),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Text(
+                      '${p.totalEarned} / ${p.totalRequired}',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: KnueTokens.caption(isDark),
+                        fontFeatures: KnueTokens.tabularFigures,
+                      ),
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 8),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(6),
-                child: LinearProgressIndicator(
-                  value: p.totalRequired == 0
-                      ? 0
-                      : p.totalEarned / p.totalRequired,
-                  minHeight: 8,
-                  color: ink,
-                  backgroundColor: KnueTokens.hairline(isDark),
-                ),
+              AcademicBar(
+                value: p.totalRequired == 0
+                    ? 0
+                    : p.totalEarned / p.totalRequired,
+                color: ink,
+                height: 8,
               ),
-              const SizedBox(height: 6),
-              Text(
-                '인정 ${p.totalEarned} / 기준 ${p.totalRequired}학점',
-                style: TextStyle(
-                  fontSize: 12.5,
-                  color: KnueTokens.caption(isDark),
+              const SizedBox(height: 14),
+              for (final g in groups.where((g) => g.required > 0))
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 7),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 56,
+                        child: Text(
+                          g.name,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: AcademicBar(
+                          value: g.required == 0 ? 1 : g.earned / g.required,
+                          color: academicAreaColor(g.name, isDark),
+                          height: 5,
+                        ),
+                      ),
+                      SizedBox(
+                        width: 54,
+                        child: Text(
+                          '${g.earned}/${g.required}',
+                          textAlign: TextAlign.end,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: KnueTokens.caption(isDark),
+                            fontFeatures: KnueTokens.tabularFigures,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
               if (p.perSemester != null)
                 Padding(
-                  padding: const EdgeInsets.only(top: 6),
+                  padding: const EdgeInsets.only(top: 4),
                   child: Text(
                     '남은 학기마다 ${p.perSemester}학점 (신청 상한 ${p.cap}학점)',
                     style: TextStyle(
@@ -542,37 +988,106 @@ class _CalculatorViewState extends State<CalculatorView> {
                     ),
                   ),
                 ),
-              for (final n in p.notes)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(
-                    n,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: KnueTokens.warm(isDark),
-                    ),
+              if (warnings.isNotEmpty)
+                Container(
+                  margin: const EdgeInsets.only(top: 8),
+                  padding: const EdgeInsets.fromLTRB(10, 9, 12, 9),
+                  decoration: BoxDecoration(
+                    color: KnueTokens.warm(
+                      isDark,
+                    ).withValues(alpha: isDark ? 0.14 : 0.08),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.info_rounded,
+                        size: 16,
+                        color: KnueTokens.warm(isDark),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            for (final w in warnings)
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 1.5,
+                                ),
+                                child: Text(
+                                  w,
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    height: 1.4,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               Text(
                 '졸업 판정은 포털 졸업 자가진단과 학과 사무실에서 하세요.',
                 style: TextStyle(
-                  fontSize: 12.5,
+                  fontSize: 12,
                   color: KnueTokens.caption(isDark),
                 ),
               ),
             ],
           ),
         ),
-        _sectionTitle('이수한 학점 (포털 성적표의 영역별 합계)', isDark),
-        AcademicCard(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-          child: Column(
+        _sectionTitle('학기 계획'),
+        AcademicGroupCard(
+          children: [
+            _numberRow(
+              id: 'semestersLeft',
+              icon: Icons.calendar_month_rounded,
+              iconColor: KnueTokens.inkAt(5, isDark),
+              label: '남은 학기 수',
+              hint: '예: 4',
+              value: _in.semestersLeft,
+              isDark: isDark,
+              onChanged: (v) =>
+                  _set(_copy(semestersLeft: () => int.tryParse(v))),
+            ),
+            _numberRow(
+              id: 'lastGpa',
+              icon: Icons.trending_up_rounded,
+              iconColor: KnueTokens.inkAt(7, isDark),
+              label: '직전 학기 평점',
+              hint: '예: 3.2',
+              decimal: true,
+              value: _in.lastGpa,
+              isDark: isDark,
+              onChanged: (v) => _set(_copy(lastGpa: () => double.tryParse(v))),
+            ),
+          ],
+        ),
+        _sectionTitle('이수한 학점 (포털 성적표의 영역별 합계)'),
+        for (final g in groups)
+          AcademicFoldCard(
+            key: PageStorageKey('area:${g.name}'),
+            // 아직 다 못 채운 첫 영역만 펼쳐 둔다.
+            initiallyOpen:
+                g ==
+                groups.firstWhere(
+                  (x) => x.remaining > 0,
+                  orElse: () => groups.first,
+                ),
+            bodyPadding: const EdgeInsets.fromLTRB(0, 2, 0, 6),
+            header: _areaHeader(g, isDark),
             children: [
-              for (final a in p.areas)
+              for (final a in g.areas)
                 _numberRow(
                   id: 'earned:${a.key}',
-                  label: a.path.join(' · '),
+                  label: a.path.length == 1
+                      ? a.path.single
+                      : a.path.skip(1).join(' · '),
                   hint: '',
                   trailing: a.required == 0
                       ? '면제'
@@ -591,91 +1106,131 @@ class _CalculatorViewState extends State<CalculatorView> {
                 ),
             ],
           ),
-        ),
-        _sectionTitle('학기 계획', isDark),
-        AcademicCard(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-          child: Column(
+        _sectionTitle('교원자격·졸업 점검'),
+        AcademicFoldCard(
+          key: const PageStorageKey('checks'),
+          bodyPadding: const EdgeInsets.fromLTRB(0, 2, 0, 6),
+          header: Row(
             children: [
-              _numberRow(
-                id: 'semestersLeft',
-                label: '남은 학기 수',
-                hint: '예: 4',
-                value: _in.semestersLeft,
-                isDark: isDark,
-                onChanged: (v) =>
-                    _set(_copy(semestersLeft: () => int.tryParse(v))),
+              AcademicIconBadge(
+                icon: Icons.fact_check_rounded,
+                color: KnueTokens.inkAt(1, isDark),
               ),
-              _numberRow(
-                id: 'lastGpa',
-                label: '직전 학기 평점',
-                hint: '예: 3.2',
-                decimal: true,
-                value: _in.lastGpa,
-                isDark: isDark,
-                onChanged: (v) =>
-                    _set(_copy(lastGpa: () => double.tryParse(v))),
-              ),
-            ],
-          ),
-        ),
-        _sectionTitle('교원자격·졸업 점검', isDark),
-        AcademicCard(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-          child: Column(
-            children: [
-              for (final c in p.checks)
-                if (c.target.isEmpty || !_isNumeric(c.id))
-                  CheckboxListTile(
-                    key: ValueKey('rule:${c.id}'),
-                    contentPadding: EdgeInsets.zero,
-                    dense: true,
-                    value: c.done ?? false,
-                    activeColor: ink,
-                    title: Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            c.target.isEmpty
-                                ? c.label
-                                : '${c.label} (${c.target})',
-                            style: const TextStyle(fontSize: 14),
-                          ),
-                        ),
-                        if (c.uncertain) ...[
-                          const SizedBox(width: 6),
-                          const UncertainChip(),
-                        ],
-                      ],
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      '점검 항목',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                    onChanged: (v) {
-                      final s = Set<String>.of(_in.checkedRules);
-                      v == true ? s.add(c.id) : s.remove(c.id);
-                      _set(_copy(checkedRules: s));
-                    },
-                  )
-                else
-                  _numberRow(
-                    id: 'check:${c.id}',
-                    label: c.label,
-                    hint: c.target,
-                    decimal: c.id.startsWith('gpa'),
-                    trailing: c.done == null ? null : (c.done! ? '충족' : '부족'),
-                    done: c.done ?? false,
-                    uncertain: c.uncertain,
-                    value: _in.checkValues[c.id],
-                    isDark: isDark,
-                    onChanged: (v) {
-                      final m = Map<String, num>.of(_in.checkValues);
-                      final n = num.tryParse(v);
-                      n == null ? m.remove(c.id) : m[c.id] = n;
-                      _set(_copy(checkValues: m));
-                    },
-                  ),
+                    Text(
+                      '${p.checks.length}개 중 $checksDone개 채움',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: KnueTokens.caption(isDark),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
+          children: [
+            for (final c in p.checks)
+              if (c.target.isEmpty || !_isNumeric(c.id))
+                CheckboxListTile(
+                  key: ValueKey('rule:${c.id}'),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 14),
+                  dense: true,
+                  value: c.done ?? false,
+                  activeColor: ink,
+                  title: Wrap(
+                    spacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        c.target.isEmpty ? c.label : '${c.label} (${c.target})',
+                        style: const TextStyle(fontSize: 14),
+                      ),
+                      if (c.uncertain) const UncertainChip(),
+                    ],
+                  ),
+                  onChanged: (v) {
+                    final s = Set<String>.of(_in.checkedRules);
+                    v == true ? s.add(c.id) : s.remove(c.id);
+                    _set(_copy(checkedRules: s));
+                  },
+                )
+              else
+                _numberRow(
+                  id: 'check:${c.id}',
+                  label: c.label,
+                  hint: c.target,
+                  decimal: c.id.startsWith('gpa'),
+                  trailing: c.done == null ? null : (c.done! ? '충족' : '부족'),
+                  done: c.done ?? false,
+                  uncertain: c.uncertain,
+                  value: _in.checkValues[c.id],
+                  isDark: isDark,
+                  onChanged: (v) {
+                    final m = Map<String, num>.of(_in.checkValues);
+                    final n = num.tryParse(v);
+                    n == null ? m.remove(c.id) : m[c.id] = n;
+                    _set(_copy(checkValues: m));
+                  },
+                ),
+          ],
         ),
         AcademicReportLink(mail: widget.mail),
+      ],
+    );
+  }
+
+  Widget _areaHeader(AreaGroup g, bool isDark) {
+    final c = academicAreaColor(g.name, isDark);
+    final full = g.remaining == 0;
+    return Row(
+      children: [
+        AcademicIconBadge(icon: academicAreaIcon(g.name), color: c),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Text(
+                    g.name,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    full ? '충족' : '${g.remaining}학점 남음',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: full ? widget.ink : KnueTokens.caption(isDark),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              AcademicBar(
+                value: g.required == 0 ? 1 : g.earned / g.required,
+                color: c,
+                height: 5,
+              ),
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -700,57 +1255,101 @@ class _CalculatorViewState extends State<CalculatorView> {
     required num? value,
     required bool isDark,
     required ValueChanged<String> onChanged,
+    IconData? icon,
+    Color? iconColor,
     String? trailing,
     bool done = false,
     bool decimal = false,
     bool uncertain = false,
   }) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: EdgeInsets.symmetric(
+        horizontal: 14,
+        vertical: icon == null ? 5 : 10,
+      ),
       child: Row(
         children: [
+          if (icon != null) ...[
+            AcademicIconBadge(icon: icon, color: iconColor ?? widget.ink),
+            const SizedBox(width: 12),
+          ],
           Expanded(
             child: Wrap(
               spacing: 6,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Text(label, style: const TextStyle(fontSize: 14)),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: icon == null
+                        ? FontWeight.w400
+                        : FontWeight.w600,
+                  ),
+                ),
                 if (uncertain) const UncertainChip(),
               ],
             ),
           ),
           SizedBox(
-            width: 64,
+            width: 78,
             child: TextField(
               key: ValueKey(id),
               controller: _controller(id, value),
               keyboardType: TextInputType.numberWithOptions(decimal: decimal),
+              textInputAction: TextInputAction.next,
               inputFormatters: [
                 FilteringTextInputFormatter.allow(
                   decimal ? RegExp(r'[0-9.]') : RegExp(r'[0-9]'),
                 ),
               ],
-              textAlign: TextAlign.end,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                fontFeatures: KnueTokens.tabularFigures,
+              ),
               decoration: InputDecoration(
                 hintText: hint,
+                hintStyle: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w400,
+                  color: KnueTokens.caption(isDark),
+                ),
                 isDense: true,
-                contentPadding: const EdgeInsets.symmetric(vertical: 8),
+                filled: true,
+                fillColor: isDark
+                    ? const Color(0xFF2C2C2E)
+                    : const Color(0xFFF2F2F7),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 6,
+                  vertical: 9,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(9),
+                  borderSide: BorderSide.none,
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(9),
+                  borderSide: BorderSide(color: widget.ink, width: 1.4),
+                ),
               ),
               onChanged: onChanged,
             ),
           ),
-          SizedBox(
-            width: 52,
-            child: Text(
-              trailing ?? '',
-              textAlign: TextAlign.end,
-              style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
-                color: done ? widget.ink : KnueTokens.caption(isDark),
+          if (trailing != null || icon == null)
+            SizedBox(
+              width: 54,
+              child: Text(
+                trailing ?? '',
+                textAlign: TextAlign.end,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: done ? widget.ink : KnueTokens.caption(isDark),
+                ),
               ),
             ),
-          ),
         ],
       ),
     );
@@ -809,33 +1408,49 @@ class TopicsView extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(14, 4, 14, 28),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
       children: [
-        for (final t in topics)
-          AcademicCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+        for (var i = 0; i < topics.length; i++)
+          AcademicFoldCard(
+            key: PageStorageKey('topic:${topics[i].id}'),
+            // 첫 주제는 펼쳐 둬서 누르면 열린다는 걸 보여 준다.
+            initiallyOpen: i == 0,
+            header: Row(
               children: [
-                Text(
-                  t.title,
-                  style: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
+                AcademicIconBadge(
+                  icon: _topicIcon(topics[i].id),
+                  color: KnueTokens.inkAt(i, isDark),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        topics[i].title,
+                        style: const TextStyle(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        topics[i].intro,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          height: 1.35,
+                          color: KnueTokens.caption(isDark),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  t.intro,
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    color: KnueTokens.caption(isDark),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                for (final r in t.rules)
-                  RuleTile(rule: r, regs: regs, ink: ink),
               ],
             ),
+            children: [
+              for (final r in topics[i].rules)
+                RuleTile(rule: r, regs: regs, ink: ink),
+            ],
           ),
         AcademicReportLink(mail: mail),
       ],
@@ -867,6 +1482,7 @@ class _RegulationsViewState extends State<RegulationsView> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final hits = searchArticles(widget.regs, _query);
+    final docs = widget.regs.docs;
     return Column(
       children: [
         KnueSearchBar(
@@ -879,55 +1495,60 @@ class _RegulationsViewState extends State<RegulationsView> {
         ),
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(14, 4, 14, 28),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
             children: [
-              if (_query.trim().isEmpty)
-                for (final d in widget.regs.docs)
-                  AcademicCard(
-                    padding: EdgeInsets.zero,
-                    child: ListTile(
-                      title: Text(d.title),
-                      subtitle: Text(
-                        '조문 ${d.articles.length}개 · 최종 개정 ${d.amended}',
-                      ),
-                      trailing: const Icon(Icons.chevron_right_rounded),
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => RegDocScreen(doc: d)),
-                      ),
-                    ),
-                  )
-              else if (hits.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Text(
-                    '찾는 조문이 없어요',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: KnueTokens.caption(isDark)),
-                  ),
-                )
-              else
-                for (final h in hits)
-                  AcademicCard(
-                    padding: EdgeInsets.zero,
-                    child: ListTile(
-                      title: Text(
-                        '${h.doc.title} ${h.article.no} ${h.article.title}',
-                      ),
-                      subtitle: Text(
-                        h.snippet,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) =>
-                              ArticleScreen(doc: h.doc, article: h.article),
+              if (_query.trim().isEmpty) ...[
+                const KnueSectionHeader(title: '규정 문서'),
+                AcademicGroupCard(
+                  children: [
+                    for (var i = 0; i < docs.length; i++)
+                      AcademicRow(
+                        leading: AcademicIconBadge(
+                          icon: i == 0
+                              ? Icons.account_balance_rounded
+                              : Icons.description_rounded,
+                          color: KnueTokens.inkAt(i, isDark),
+                        ),
+                        title: docs[i].title,
+                        subtitle:
+                            '조문 ${docs[i].articles.length}개 · 최종 개정 ${docs[i].amended}',
+                        trailing: _chevron(isDark),
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => RegDocScreen(doc: docs[i]),
+                          ),
                         ),
                       ),
-                    ),
-                  ),
+                  ],
+                ),
+              ] else if (hits.isEmpty)
+                KnueEmptyState(
+                  icon: Icons.search_off_rounded,
+                  title: '찾는 조문이 없어요',
+                  isDark: isDark,
+                )
+              else ...[
+                KnueSectionHeader(title: '찾은 조문 ${hits.length}개'),
+                AcademicGroupCard(
+                  indent: 14,
+                  children: [
+                    for (final h in hits)
+                      AcademicRow(
+                        title: '${h.article.no} ${h.article.title}',
+                        subtitle: '${h.doc.title} · ${h.snippet}',
+                        trailing: _chevron(isDark),
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                ArticleScreen(doc: h.doc, article: h.article),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
               AcademicReportLink(mail: widget.mail),
             ],
           ),
@@ -937,11 +1558,21 @@ class _RegulationsViewState extends State<RegulationsView> {
   }
 }
 
+/// 학사 화면 앱바. 제목은 메인 탭과 같은 굵기·자간·그림자
+/// (`appBarTitleStyle`과 같은 값 — google_fonts를 거치지 않아 테스트에서도 그려진다).
+TextStyle academicTitleStyle(Color seed) => TextStyle(
+  color: KnueTokens.onAccent(seed),
+  fontSize: 20,
+  fontWeight: FontWeight.w800,
+  letterSpacing: -0.4,
+  shadows: KnueTokens.headerShadows(seed),
+);
+
 AppBar _plainAppBar(BuildContext context, String title) {
   final color = themeColor.value;
   final isDark = Theme.of(context).brightness == Brightness.dark;
   return AppBar(
-    title: Text(title),
+    title: Text(title, style: academicTitleStyle(color).copyWith(fontSize: 17)),
     backgroundColor: Colors.transparent,
     flexibleSpace: AppleAppBarFlexibleSpace(themeColor: color, isDark: isDark),
     iconTheme: IconThemeData(color: KnueTokens.onAccent(color)),
@@ -959,35 +1590,24 @@ class RegDocScreen extends StatelessWidget {
       backgroundColor: KnueTokens.bg(isDark),
       appBar: _plainAppBar(context, doc.title),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(14, 10, 14, 28),
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-            child: Text(
-              '${doc.source} · 최종 개정 ${doc.amended}',
-              style: TextStyle(
-                fontSize: 12.5,
-                color: KnueTokens.caption(isDark),
-              ),
-            ),
-          ),
-          AcademicCard(
-            padding: EdgeInsets.zero,
-            child: Column(
-              children: [
-                for (final a in doc.articles)
-                  ListTile(
-                    dense: true,
-                    title: Text('${a.no} ${a.title}'),
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => ArticleScreen(doc: doc, article: a),
-                      ),
+          KnueSectionHeader(title: '${doc.source} · 최종 개정 ${doc.amended}'),
+          AcademicGroupCard(
+            indent: 14,
+            children: [
+              for (final a in doc.articles)
+                AcademicRow(
+                  title: '${a.no} ${a.title}',
+                  trailing: _chevron(isDark),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => ArticleScreen(doc: doc, article: a),
                     ),
                   ),
-              ],
-            ),
+                ),
+            ],
           ),
         ],
       ),

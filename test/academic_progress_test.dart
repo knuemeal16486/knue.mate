@@ -220,4 +220,27 @@ void main() {
     expect(pickDoubleColumn(t, 'secondary')!.id, 'general');
     expect(pickDoubleColumn(_elementary, 'secondary'), isNull);
   });
+
+  test('groupAreas sums by top-level area in order', () {
+    AreaProgress a(String key, int req, int earned) => AreaProgress(
+      key: key,
+      path: key.split('>'),
+      required: req,
+      earned: earned,
+      remaining: (req - earned).clamp(0, req),
+    );
+    final g = groupAreas([
+      a('교양>청람인성>공존', 1, 1),
+      a('교양>청람탐구', 14, 20),
+      a('전공>교과교육>기본', 8, 3),
+      a('자유선택', 4, 0),
+    ]);
+    expect(g.map((x) => x.name), ['교양', '전공', '자유선택']);
+    expect(g[0].required, 15);
+    expect(g[0].earned, 15); // 넘친 6은 세지 않는다.
+    expect(g[0].remaining, 0);
+    expect(g[1].areas.single.key, '전공>교과교육>기본');
+    expect(g[1].remaining, 5);
+    expect(g[2].earned, 0);
+  });
 }

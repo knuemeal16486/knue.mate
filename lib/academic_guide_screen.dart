@@ -149,21 +149,80 @@ class _AcademicGuideScreenState extends State<AcademicGuideScreen> {
       builder: (context, color, _) {
         final isDark = Theme.of(context).brightness == Brightness.dark;
         final ink = KnueTokens.accentForeground(color, isDark);
+        final b = _bundle;
+        final profile = b == null
+            ? null
+            : validProfile(_profile, b.requirements);
+        final summary = b == null || profile == null || profile.deptId.isEmpty
+            ? null
+            : _profileSummary(b, profile);
+        final onBrand = KnueTokens.onAccent(color);
         return Scaffold(
           backgroundColor: KnueTokens.bg(isDark),
           appBar: AppBar(
-            title: const Text('학사 길잡이'),
+            toolbarHeight: summary == null ? kToolbarHeight : 64,
+            title: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('학사 길잡이', style: academicTitleStyle(color)),
+                if (summary != null)
+                  // 내 학적은 제목 아래에. 누르면 고친다.
+                  InkWell(
+                    borderRadius: BorderRadius.circular(6),
+                    onTap: () => _editProfile(b!, profile),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 2),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              summary,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                                color: onBrand.withValues(alpha: 0.88),
+                                shadows: KnueTokens.headerShadows(color),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 3),
+                          Icon(
+                            Icons.expand_more_rounded,
+                            size: 16,
+                            color: onBrand.withValues(alpha: 0.88),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
             backgroundColor: Colors.transparent,
             flexibleSpace: AppleAppBarFlexibleSpace(
               themeColor: color,
               isDark: isDark,
             ),
-            iconTheme: IconThemeData(color: KnueTokens.onAccent(color)),
+            iconTheme: IconThemeData(color: onBrand),
           ),
           body: _body(color, ink, isDark),
         );
       },
     );
+  }
+
+  String _profileSummary(AcademicBundle b, AcademicProfile p) {
+    final year = b.requirements.years[p.admissionYear]!;
+    final dept = year.dept(p.deptId)!;
+    final dbl = p.doubleDeptId == null ? null : year.dept(p.doubleDeptId!);
+    return [
+      '${p.admissionYear % 100}학번 ${dept.name}',
+      if (dbl != null) '복수전공 ${dbl.name}',
+      if (p.transfer) '편입',
+    ].join(' · ');
   }
 
   Widget _body(Color color, Color ink, bool isDark) {
@@ -204,47 +263,6 @@ class _AcademicGuideScreenState extends State<AcademicGuideScreen> {
     return Column(
       children: [
         _Disclaimer(text: academicDisclaimer(basis)),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-          child: Material(
-            color: KnueTokens.surface(isDark),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-              side: BorderSide(color: KnueTokens.hairline(isDark)),
-            ),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(10),
-              onTap: () => _editProfile(b, profile),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 9,
-                ),
-                child: Row(
-                  children: [
-                    Icon(Icons.school_rounded, size: 18, color: ink),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        [
-                          '${profile.admissionYear % 100}학번 · ${dept.name}',
-                          if (doubleDept != null) '복수전공 ${doubleDept.name}',
-                          if (profile.transfer) '편입',
-                        ].join(' · '),
-                        style: const TextStyle(fontSize: 14),
-                      ),
-                    ),
-                    Icon(
-                      Icons.edit_rounded,
-                      size: 16,
-                      color: KnueTokens.caption(isDark),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
         KnueSegmentedControl<AcademicSection>(
           items: [
             for (final s in AcademicSection.values) (value: s, label: s.label),
@@ -302,24 +320,28 @@ class _Disclaimer extends StatelessWidget {
   final String text;
   const _Disclaimer({required this.text});
 
+  /// 스펙상 늘 보여야 해서 고정하되, 상자 없이 아이콘과 작은 글씨로 얇게 둔다.
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.fromLTRB(16, 10, 16, 8),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-      decoration: BoxDecoration(
-        color: KnueTokens.warm(isDark).withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontSize: 12.5,
-          height: 1.4,
-          color: KnueTokens.caption(isDark),
-        ),
+    final c = KnueTokens.caption(isDark);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Icon(Icons.info_outline_rounded, size: 14, color: c),
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(fontSize: 11.5, height: 1.4, color: c),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -361,48 +383,103 @@ class _AcademicProfileFormState extends State<AcademicProfileForm> {
         y?.departments.where((d) => d.id != _dept).toList() ?? const [];
     final dept = mains.any((d) => d.id == _dept) ? _dept : null;
     final dbl = doubles.any((d) => d.id == _double) ? _double : null;
-    final label = TextStyle(
-      fontSize: 13,
-      fontWeight: FontWeight.w700,
-      color: KnueTokens.caption(isDark),
+    Widget dropdownRow({
+      required IconData icon,
+      required Color tint,
+      required String title,
+      required Widget field,
+    }) => Padding(
+      padding: const EdgeInsets.fromLTRB(14, 6, 10, 6),
+      child: Row(
+        children: [
+          AcademicIconBadge(icon: icon, color: tint),
+          const SizedBox(width: 12),
+          SizedBox(
+            width: 64,
+            child: Text(
+              title,
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+            ),
+          ),
+          Expanded(child: DropdownButtonHideUnderline(child: field)),
+        ],
+      ),
     );
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            '내 학적 정보',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            '입학년도마다 졸업요건이 달라요. 이 기기에만 저장돼요.',
-            style: TextStyle(fontSize: 13, color: KnueTokens.caption(isDark)),
-          ),
-          const SizedBox(height: 16),
-          Text('입학년도', style: label),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
+          Row(
             children: [
-              for (final yr in _years.reversed)
-                ChoiceChip(
-                  label: Text('$yr'),
-                  selected: _year == yr,
-                  onSelected: (_) => setState(() => _year = yr),
+              AcademicIconBadge(
+                icon: Icons.school_rounded,
+                color: ink,
+                size: 44,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      '내 학적 정보',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '입학년도마다 졸업요건이 달라요. 이 기기에만 저장돼요.',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: KnueTokens.caption(isDark),
+                      ),
+                    ),
+                  ],
                 ),
-              ChoiceChip(
-                label: const Text('2021 이전'),
-                selected: _year == null,
-                onSelected: (_) => setState(() => _year = null),
               ),
             ],
           ),
-          if (y == null) ...[
-            const SizedBox(height: 16),
+          const SizedBox(height: 18),
+          const KnueSectionHeader(title: '입학년도'),
+          AcademicCard(
+            padding: const EdgeInsets.all(12),
+            child: SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.start,
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final yr in _years.reversed)
+                    ChoiceChip(
+                      label: Text('$yr'),
+                      selected: _year == yr,
+                      showCheckmark: false,
+                      backgroundColor: Colors.transparent,
+                      side: BorderSide(color: KnueTokens.hairline(isDark)),
+                      selectedColor: ink.withValues(
+                        alpha: isDark ? 0.28 : 0.16,
+                      ),
+                      onSelected: (_) => setState(() => _year = yr),
+                    ),
+                  ChoiceChip(
+                    label: const Text('2021 이전'),
+                    selected: _year == null,
+                    showCheckmark: false,
+                    backgroundColor: Colors.transparent,
+                    side: BorderSide(color: KnueTokens.hairline(isDark)),
+                    selectedColor: ink.withValues(alpha: isDark ? 0.28 : 0.16),
+                    onSelected: (_) => setState(() => _year = null),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (y == null)
             AcademicCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -432,51 +509,89 @@ class _AcademicProfileFormState extends State<AcademicProfileForm> {
                   ),
                 ],
               ),
-            ),
-          ] else ...[
-            const SizedBox(height: 16),
-            Text('학과(주전공)', style: label),
-            DropdownButton<String>(
-              isExpanded: true,
-              value: dept,
-              hint: const Text('학과를 골라 주세요'),
-              items: [
-                for (final d in mains)
-                  DropdownMenuItem(value: d.id, child: Text(d.name)),
+            )
+          else ...[
+            const SizedBox(height: 4),
+            const KnueSectionHeader(title: '학과'),
+            AcademicGroupCard(
+              children: [
+                dropdownRow(
+                  icon: Icons.menu_book_rounded,
+                  tint: academicAreaColor('전공', isDark),
+                  title: '주전공',
+                  field: DropdownButton<String>(
+                    isExpanded: true,
+                    value: dept,
+                    hint: const Text('학과를 골라 주세요'),
+                    items: [
+                      for (final d in mains)
+                        DropdownMenuItem(value: d.id, child: Text(d.name)),
+                    ],
+                    onChanged: (v) => setState(() {
+                      _dept = v ?? '';
+                      if (_double == _dept) _double = null;
+                    }),
+                  ),
+                ),
+                dropdownRow(
+                  icon: Icons.call_split_rounded,
+                  tint: academicAreaColor(kDoubleMajorPrefix, isDark),
+                  title: '복수전공',
+                  field: DropdownButton<String?>(
+                    isExpanded: true,
+                    value: dbl,
+                    items: [
+                      const DropdownMenuItem<String?>(
+                        value: null,
+                        child: Text('없음'),
+                      ),
+                      for (final d in doubles)
+                        DropdownMenuItem<String?>(
+                          value: d.id,
+                          child: Text(d.name),
+                        ),
+                    ],
+                    onChanged: (v) => setState(() => _double = v),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 4, 8, 4),
+                  child: Row(
+                    children: [
+                      AcademicIconBadge(
+                        icon: Icons.swap_horiz_rounded,
+                        color: KnueTokens.inkAt(2, isDark),
+                      ),
+                      const SizedBox(width: 12),
+                      const Expanded(
+                        child: Text(
+                          '편입생이에요',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      Switch(
+                        value: _transfer,
+                        activeThumbColor: ink,
+                        onChanged: (v) => setState(() => _transfer = v),
+                      ),
+                    ],
+                  ),
+                ),
               ],
-              onChanged: (v) => setState(() {
-                _dept = v ?? '';
-                if (_double == _dept) _double = null;
-              }),
-            ),
-            const SizedBox(height: 12),
-            Text('복수전공', style: label),
-            DropdownButton<String?>(
-              isExpanded: true,
-              value: dbl,
-              items: [
-                const DropdownMenuItem<String?>(value: null, child: Text('없음')),
-                for (final d in doubles)
-                  DropdownMenuItem<String?>(value: d.id, child: Text(d.name)),
-              ],
-              onChanged: (v) => setState(() => _double = v),
-            ),
-            Material(
-              type: MaterialType.transparency,
-              child: SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('편입생이에요'),
-                value: _transfer,
-                activeThumbColor: ink,
-                onChanged: (v) => setState(() => _transfer = v),
-              ),
             ),
             const SizedBox(height: 8),
             SizedBox(
               width: double.infinity,
+              height: 48,
               child: FilledButton(
                 style: FilledButton.styleFrom(
                   backgroundColor: themeColor.value,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
                 onPressed: dept == null
                     ? null
@@ -491,6 +606,8 @@ class _AcademicProfileFormState extends State<AcademicProfileForm> {
                 child: Text(
                   '저장',
                   style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
                     color: KnueTokens.onAccent(themeColor.value),
                   ),
                 ),

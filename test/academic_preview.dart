@@ -103,5 +103,13 @@ void main() {
       await tester.pumpAndSettle();
       await shoot(s.name);
     }
+
+    // 앱바의 학적 줄을 누르면 뜨는 수정 시트.
+    final rows = find.textContaining('26학번');
+    for (var i = 0; i < rows.evaluate().length; i++) {
+      await tester.tap(rows.at(i), warnIfMissed: false);
+    }
+    await tester.pumpAndSettle();
+    await shoot('profile');
   });
 }
