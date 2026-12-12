@@ -103,6 +103,10 @@ class StopArrival {
   final int arrivalSeconds;
   final bool lowFloor;
 
+  /// 이 도착을 받은 도시(청주·세종 겹친 정류장에서 노선 도시를 가리는 데 쓴다).
+  /// 파서는 모르므로 null — [NearbyStopService.arrivalsFor]가 단다.
+  final int? cityCode;
+
   const StopArrival({
     required this.routeNo,
     this.routeId,
@@ -110,7 +114,18 @@ class StopArrival {
     required this.stopsAway,
     required this.arrivalSeconds,
     required this.lowFloor,
+    this.cityCode,
   });
+
+  StopArrival withCity(int city) => StopArrival(
+        routeNo: routeNo,
+        routeId: routeId,
+        routeType: routeType,
+        stopsAway: stopsAway,
+        arrivalSeconds: arrivalSeconds,
+        lowFloor: lowFloor,
+        cityCode: city,
+      );
 
   bool get isAppRoute => kAppBusRoutes.contains(routeNo);
 }
@@ -335,7 +350,7 @@ class NearbyStopService {
           'cityCode': '${src.cityCode}',
           'nodeId': src.nodeId,
           'numOfRows': '100',
-        }).then(parseStopArrivals),
+        }).then((j) => [for (final a in parseStopArrivals(j)) a.withCity(src.cityCode)]),
     ]);
     final merged = [for (final l in lists) ...l]
       ..sort((a, b) => a.arrivalSeconds.compareTo(b.arrivalSeconds));

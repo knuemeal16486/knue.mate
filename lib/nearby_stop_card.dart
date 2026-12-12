@@ -417,16 +417,10 @@ class NearbyStopCardState extends State<NearbyStopCard> with WidgetsBindingObser
 
         const SizedBox(height: 4),
         Text(
-          _fetchedAt == null ? '' : '도착 예정 시간 · ${_ago(elapsed)} 갱신',
+          _fetchedAt == null ? '' : '도착 예정 시간 · ${busAgoLabel(elapsed)} 갱신',
           style: TextStyle(fontSize: 11, color: KnueTokens.caption(isDark)),
         ),
       ],
     );
-  }
-
-  String _ago(Duration d) {
-    if (d.inSeconds < 10) return '방금';
-    if (d.inSeconds < 60) return '${d.inSeconds}초 전';
-    return '${d.inMinutes}분 전';
   }
 }

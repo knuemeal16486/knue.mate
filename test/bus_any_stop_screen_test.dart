@@ -76,6 +76,21 @@ void main() {
       expect(s.focusNodeId, _stop.nodeId);
     });
 
+    testWidgets('경유 노선에 없는 도착은 도착의 도시 코드로 연다', (tester) async {
+      await tester.pumpWidget(_wrap(BusStopScreen(
+        stop: _stop,
+        service: _StubService(),
+        preview: const (<BusRouteRef>[], [
+          StopArrival(
+              routeNo: 'B1', routeId: 'SJB9', routeType: null, stopsAway: 2, arrivalSeconds: 100, lowFloor: false, cityCode: 12),
+        ]),
+      )));
+      await tester.pump();
+      await tester.tap(find.text('B1'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<BusRouteLiveScreen>(find.byType(BusRouteLiveScreen)).route.cityCode, 12);
+    });
+
     testWidgets('한도 오류 문구', (tester) async {
       await tester.pumpWidget(_wrap(BusStopScreen(stop: _stop, service: _FailService())));
       await tester.pump();

@@ -159,4 +159,14 @@ void main() {
     await svc.arrivalsFor(stop.ref);
     expect(calls, hasLength(1));
   });
+
+  test('arrivalsFor: 도착에 출처 도시 코드를 단다', () async {
+    svc = make((u) => u.queryParameters['cityCode'] == '33010'
+        ? _ok({'item': {'routeno': '511', 'arrtime': 120}})
+        : _ok({'item': {'routeno': 'B1', 'arrtime': 60}}));
+    const stop = BusStopRef(
+        nodeId: 'C1', name: 'x', sources: [(cityCode: 33010, nodeId: 'C1'), (cityCode: 12, nodeId: 'S1')]);
+    final (_, list) = await svc.arrivalsFor(stop);
+    expect({for (final a in list) a.routeNo: a.cityCode}, {'511': 33010, 'B1': 12});
+  });
 }

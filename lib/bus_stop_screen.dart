@@ -112,6 +112,7 @@ class _BusStopScreenState extends State<BusStopScreen> with WidgetsBindingObserv
   DateTime? _fetchedAt;
   String? _error;
   bool _busy = false;
+  bool _routeOpen = false;
   Timer? _timer;
 
   @override
@@ -141,6 +142,7 @@ class _BusStopScreenState extends State<BusStopScreen> with WidgetsBindingObserv
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (_routeOpen) return; // 노선 화면이 위에 있으면 이 화면은 쉰다.
     if (state == AppLifecycleState.resumed) {
       _load();
       _startTimer();
@@ -194,10 +196,11 @@ class _BusStopScreenState extends State<BusStopScreen> with WidgetsBindingObserv
     final route = row.route ??
         (row.routeId == null
             ? null
-            : BusRouteRef(routeId: row.routeId!, routeNo: row.routeNo, cityCode: widget.stop.cityCode));
+            : BusRouteRef(routeId: row.routeId!, routeNo: row.routeNo, cityCode: row.arrival?.cityCode ?? widget.stop.cityCode));
     if (route == null) return;
     // 노선 화면이 위에 있는 동안 이 화면은 갱신하지 않는다.
     _timer?.cancel();
+    _routeOpen = true;
     await Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => BusRouteLiveScreen(
         route: route,
@@ -205,6 +208,7 @@ class _BusStopScreenState extends State<BusStopScreen> with WidgetsBindingObserv
         service: widget.service,
       ),
     ));
+    _routeOpen = false;
     if (mounted && widget.preview == null) {
       _load();
       _startTimer();
