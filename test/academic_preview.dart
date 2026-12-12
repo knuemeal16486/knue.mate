@@ -15,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:knue_mate/academic_data.dart';
 import 'package:knue_mate/academic_guide_screen.dart';
 import 'package:knue_mate/academic_store.dart';
+import 'package:knue_mate/notice_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> _loadFonts() async {
@@ -64,7 +65,23 @@ void main() {
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: ThemeData(brightness: b, fontFamily: 'KR'),
-        home: AcademicGuideScreen(previewBundle: bundle),
+        home: AcademicGuideScreen(
+          previewBundle: bundle,
+          previewNow: DateTime(2026, 12, 12),
+          previewEvents: [
+            CalendarEvent(
+              startDate: DateTime(2026, 12, 14),
+              endDate: DateTime(2026, 12, 19),
+              title: '2학기 기말고사',
+            ),
+            CalendarEvent(
+              startDate: DateTime(2026, 12, 22),
+              endDate: DateTime(2027, 1, 13),
+              title: '겨울 계절학기',
+            ),
+          ],
+          chatTypingDelay: const Duration(milliseconds: 1),
+        ),
       ),
     );
     await tester.pumpWidget(
@@ -102,6 +119,28 @@ void main() {
       }
       await tester.pumpAndSettle();
       await shoot(s.name);
+    }
+
+    // 내 학사 → 질문 버튼 → 대화 화면.
+    for (final l in find.text('내 학사').evaluate().toList()) {
+      await tester.tap(find.byWidget(l.widget).first, warnIfMissed: false);
+    }
+    await tester.pumpAndSettle();
+    final asks = find.text('이번 학기 몇 학점까지 신청해?');
+    for (var i = 0; i < asks.evaluate().length; i++) {
+      await tester.ensureVisible(asks.at(i));
+      await tester.pumpAndSettle();
+      await tester.tap(asks.at(i), warnIfMissed: false);
+    }
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 10));
+    await tester.pumpAndSettle();
+    await shoot('chat');
+    for (var i = 0; i < 2; i++) {
+      final back = find.byType(BackButton);
+      if (back.evaluate().isEmpty) break;
+      await tester.tap(back.first, warnIfMissed: false);
+      await tester.pumpAndSettle();
     }
 
     // 앱바의 학적 줄을 누르면 뜨는 수정 시트.

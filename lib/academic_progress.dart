@@ -104,6 +104,13 @@ List<AreaGroup> groupAreas(List<AreaProgress> areas) {
   return [for (final e in byName.entries) AreaGroup(e.key, e.value)];
 }
 
+/// 학기당 신청 상한. 학사관리 규정: 직전 학기 평점 3.1 이상이면 24학점, 아니면 21학점.
+const double kCapHighGpa = 3.1;
+const int kCapHigh = 24;
+const int kCapLow = 21;
+int registrationCap(double? lastGpa) =>
+    (lastGpa ?? 0) >= kCapHighGpa ? kCapHigh : kCapLow;
+
 const String kFreeElectiveKey = '자유선택';
 const String kDoubleMajorPrefix = '복수전공';
 const String kDoubleUncertainNote = '복수전공 학점은 학과 사무실에 확인하세요';
@@ -200,7 +207,7 @@ GraduationProgress computeGraduationProgress({
       ? 0
       : totalRequired - totalEarned;
 
-  final cap = (input.lastGpa ?? 0) >= 3.1 ? 24 : 21;
+  final cap = registrationCap(input.lastGpa);
   final left = input.semestersLeft;
   final perSemester = (left == null || left <= 0)
       ? null

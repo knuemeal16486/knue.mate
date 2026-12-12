@@ -10,14 +10,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'academic_assistant.dart';
+import 'academic_calendar.dart' show CalendarCache, academicYearOf;
 import 'academic_data.dart';
+import 'academic_home.dart';
 import 'academic_progress.dart';
 import 'academic_store.dart';
 import 'academic_widgets.dart';
 import 'constants.dart' show themeColor;
+import 'notice_model.dart';
 import 'ui_utils.dart';
 
 enum AcademicSection {
+  home('내 학사'),
   requirements('졸업요건'),
   calculator('학점 계산'),
   topics('알아 둘 것'),
@@ -28,10 +33,21 @@ enum AcademicSection {
 }
 
 class AcademicGuideScreen extends StatefulWidget {
-  const AcademicGuideScreen({super.key, this.previewBundle});
+  const AcademicGuideScreen({
+    super.key,
+    this.previewBundle,
+    this.previewEvents,
+    this.previewNow,
+    this.chatTypingDelay = const Duration(milliseconds: 450),
+  });
 
   /// 있으면 에셋·원격을 건너뛴다(테스트·미리보기용).
   final AcademicBundle? previewBundle;
+
+  /// 있으면 기기 학사일정 캐시 대신 쓴다(테스트·미리보기용).
+  final List<CalendarEvent>? previewEvents;
+  final DateTime? previewNow;
+  final Duration chatTypingDelay;
 
   @override
   State<AcademicGuideScreen> createState() => _AcademicGuideScreenState();
@@ -42,7 +58,10 @@ class _AcademicGuideScreenState extends State<AcademicGuideScreen> {
   AcademicProfile? _profile;
   ProgressInput _input = const ProgressInput();
   bool _ready = false;
-  AcademicSection _section = AcademicSection.requirements;
+  AcademicSection _section = AcademicSection.home;
+  List<CalendarEvent> _events = const [];
+
+  DateTime get _now => widget.previewNow ?? DateTime.now();
   Timer? _saveTimer;
 
   @override
@@ -66,12 +85,55 @@ class _AcademicGuideScreenState extends State<AcademicGuideScreen> {
     }
     final profile = await AcademicRepository.readProfile();
     final input = await AcademicRepository.readInput();
+    final events = widget.previewEvents ?? await _cachedEvents();
     if (!mounted) return;
     setState(() {
       _profile = profile;
       _input = input;
+      _events = events;
       _ready = true;
     });
+  }
+
+  /// 홈 카드가 받아 둔 학사일정만 읽는다 — 학교·Firestore에 새로 묻지 않는다.
+  Future<List<CalendarEvent>> _cachedEvents() async {
+    final now = _now;
+    final ay = academicYearOf(now.year, now.month);
+    final out = <CalendarEvent>[];
+    for (final y in [ay, if (now.month == 2) ay + 1]) {
+      try {
+        final c = await CalendarCache.load(y);
+        if (c != null) out.addAll(c.events);
+      } catch (_) {}
+    }
+    return out;
+  }
+
+  Future<void> _openChat(
+    AssistantContext assistant,
+    String disclaimer,
+    AssistantQuestion? q,
+  ) async {
+    final link = await Navigator.push<AssistantLink>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => AcademicChatScreen(
+          assistant: assistant,
+          disclaimer: disclaimer,
+          initialQuestion: q,
+          focusInput: q == null,
+          typingDelay: widget.chatTypingDelay,
+        ),
+      ),
+    );
+    if (!mounted || link == null) return;
+    setState(
+      () => _section = switch (link) {
+        AssistantLink.calculator => AcademicSection.calculator,
+        AssistantLink.requirements => AcademicSection.requirements,
+        AssistantLink.regulations => AcademicSection.regulations,
+      },
+    );
   }
 
   void _onBundle() {
@@ -235,7 +297,7 @@ class _AcademicGuideScreenState extends State<AcademicGuideScreen> {
     if (profile == null || profile.deptId.isEmpty) {
       return ListView(
         children: [
-          _Disclaimer(text: academicDisclaimer(_regsBasis(b))),
+          AcademicDisclaimerStrip(text: academicDisclaimer(_regsBasis(b))),
           AcademicProfileForm(
             requirements: b.requirements,
             initial: profile,
@@ -256,13 +318,14 @@ class _AcademicGuideScreenState extends State<AcademicGuideScreen> {
     );
     final basis = switch (_section) {
       AcademicSection.requirements || AcademicSection.calculator => year.source,
+      AcademicSection.home => '${year.source}, ${_regsBasis(b)}',
       _ => _regsBasis(b),
     };
     final topics = [if (profile.transfer) kTransferTopic, ...b.topics.topics];
 
     return Column(
       children: [
-        _Disclaimer(text: academicDisclaimer(basis)),
+        AcademicDisclaimerStrip(text: academicDisclaimer(basis)),
         KnueSegmentedControl<AcademicSection>(
           items: [
             for (final s in AcademicSection.values) (value: s, label: s.label),
@@ -274,6 +337,33 @@ class _AcademicGuideScreenState extends State<AcademicGuideScreen> {
         ),
         Expanded(
           child: switch (_section) {
+            AcademicSection.home => () {
+              final assistant = buildAssistantContext(
+                year: year,
+                dept: dept,
+                doubleDept: doubleDept,
+                topics: topics,
+                regs: b.regulations,
+                input: _input,
+              );
+              return AcademicHomeView(
+                assistant: assistant,
+                grade: estimateGrade(
+                  admissionYear: profile.admissionYear,
+                  transfer: profile.transfer,
+                  now: _now,
+                ),
+                transfer: profile.transfer,
+                events: _events,
+                now: _now,
+                ink: ink,
+                mail: mail,
+                onOpenCalculator: () =>
+                    setState(() => _section = AcademicSection.calculator),
+                onAsk: (q) =>
+                    _openChat(assistant, academicDisclaimer(basis), q),
+              );
+            }(),
             AcademicSection.requirements => RequirementsView(
               year: year,
               dept: dept,
@@ -314,37 +404,6 @@ class _AcademicGuideScreenState extends State<AcademicGuideScreen> {
   }
 
   String _regsBasis(AcademicBundle b) => '학칙·학사 규정 (${b.regulations.asOf} 정리)';
-}
-
-class _Disclaimer extends StatelessWidget {
-  final String text;
-  const _Disclaimer({required this.text});
-
-  /// 스펙상 늘 보여야 해서 고정하되, 상자 없이 아이콘과 작은 글씨로 얇게 둔다.
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final c = KnueTokens.caption(isDark);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 10, 20, 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 1),
-            child: Icon(Icons.info_outline_rounded, size: 14, color: c),
-          ),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Text(
-              text,
-              style: TextStyle(fontSize: 11.5, height: 1.4, color: c),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 /// 입학년도·학과·편입·복수전공 고르기.

@@ -30,6 +30,37 @@ Uri academicMailUri(String screen, {int? year, String? dept}) {
 String academicDisclaimer(String basis) =>
     '학교 공식 안내가 아닙니다. 기준: $basis. 최종 확인은 학과 사무실·학사관리과에서 하세요.';
 
+/// 학사 화면 맨 위 안내 띠. 스펙상 늘 보여야 해서 고정하되, 상자 없이 얇게 둔다.
+class AcademicDisclaimerStrip extends StatelessWidget {
+  final String text;
+  const AcademicDisclaimerStrip({super.key, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final c = KnueTokens.caption(isDark);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Icon(Icons.info_outline_rounded, size: 14, color: c),
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(fontSize: 11.5, height: 1.4, color: c),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 Future<void> _open(Uri uri) async {
   try {
     await launchUrl(uri);
@@ -234,7 +265,7 @@ class AcademicRow extends StatelessWidget {
   }
 }
 
-Widget _chevron(bool isDark) => Icon(
+Widget academicChevron(bool isDark) => Icon(
   Icons.chevron_right_rounded,
   size: 18,
   color: isDark ? const Color(0xFF48484A) : const Color(0xFFC7C7CC),
@@ -289,7 +320,7 @@ class _AcademicFoldCardState extends State<AcademicFoldCard> {
                       AnimatedRotation(
                         turns: _open ? 0.25 : 0,
                         duration: const Duration(milliseconds: 200),
-                        child: _chevron(isDark),
+                        child: academicChevron(isDark),
                       ),
                     ],
                   ),
@@ -1512,7 +1543,7 @@ class _RegulationsViewState extends State<RegulationsView> {
                         title: docs[i].title,
                         subtitle:
                             '조문 ${docs[i].articles.length}개 · 최종 개정 ${docs[i].amended}',
-                        trailing: _chevron(isDark),
+                        trailing: academicChevron(isDark),
                         onTap: () => Navigator.push(
                           context,
                           MaterialPageRoute(
@@ -1537,7 +1568,7 @@ class _RegulationsViewState extends State<RegulationsView> {
                       AcademicRow(
                         title: '${h.article.no} ${h.article.title}',
                         subtitle: '${h.doc.title} · ${h.snippet}',
-                        trailing: _chevron(isDark),
+                        trailing: academicChevron(isDark),
                         onTap: () => Navigator.push(
                           context,
                           MaterialPageRoute(
@@ -1568,7 +1599,7 @@ TextStyle academicTitleStyle(Color seed) => TextStyle(
   shadows: KnueTokens.headerShadows(seed),
 );
 
-AppBar _plainAppBar(BuildContext context, String title) {
+AppBar academicAppBar(BuildContext context, String title) {
   final color = themeColor.value;
   final isDark = Theme.of(context).brightness == Brightness.dark;
   return AppBar(
@@ -1588,7 +1619,7 @@ class RegDocScreen extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
       backgroundColor: KnueTokens.bg(isDark),
-      appBar: _plainAppBar(context, doc.title),
+      appBar: academicAppBar(context, doc.title),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
         children: [
@@ -1599,7 +1630,7 @@ class RegDocScreen extends StatelessWidget {
               for (final a in doc.articles)
                 AcademicRow(
                   title: '${a.no} ${a.title}',
-                  trailing: _chevron(isDark),
+                  trailing: academicChevron(isDark),
                   onTap: () => Navigator.push(
                     context,
                     MaterialPageRoute(
@@ -1626,7 +1657,7 @@ class ArticleScreen extends StatelessWidget {
     final tables = doc.tables.where((t) => t.afterArticle == article.id);
     return Scaffold(
       backgroundColor: KnueTokens.bg(isDark),
-      appBar: _plainAppBar(context, doc.title),
+      appBar: academicAppBar(context, doc.title),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(14, 10, 14, 28),
         children: [

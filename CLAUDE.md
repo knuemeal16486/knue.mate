@@ -626,7 +626,15 @@ Firebase Analytics(`lib/analytics.dart`)로 **하단 탭 조회만** 센다 — 
 ## 학사 길잡이 (2026-12-12, 1.7.0)
 
 홈 빠른 메뉴 **학사**(예전 캠퍼스런 자리) → `AcademicGuideScreen`(`lib/academic_guide_screen.dart`, 조각은
-`lib/academic_widgets.dart`). 졸업요건 표·내 학점 계산·알아 둘 것·규정 찾아보기 네 칸. 학교 서버·Firestore 요청 없음.
+`lib/academic_widgets.dart`). 내 학사·졸업요건 표·내 학점 계산·알아 둘 것·규정 찾아보기 다섯 칸. 학교 서버·Firestore 요청 없음.
+
+- **모양**: 앱 공용 부품(`KnueCard`·`KnueSectionHeader`·`KnueStatusChip`)과 설정 화면식 색 네모 아이콘 줄을 쓴다.
+  영역(교양·교직·전공·복수전공·자유선택)의 아이콘·색은 `academicAreaIcon`·`academicAreaColor` 하나로 맞춘다.
+  학적은 앱바 제목 아래(누르면 수정). 그림 확인: `flutter test test/academic_preview.dart` → build/academic_preview_*.png.
+- **내 학사 칸**(`lib/academic_home.dart`, 순수 함수는 `lib/academic_assistant.dart`): 내 카드(학년은 입학년도로 어림한
+  "추정"), 다음에 챙길 것(기기에 저장된 학사일정 `CalendarCache.load`만 읽는다 — 새 요청 없음 — 45일 안 3개 + 덜 채운
+  점검 항목), 물어보기. **대화형 길잡이는 AI가 아니다** — `answerAssistant`가 낱말로 의도·주제를 고르고 요건표·주제 카드·
+  내 입력으로 답하며, 없으면 규정 검색 상위 3개. 대화는 저장하지 않는다. 질문·낱말을 더하면 `_personalWords`·`_topicWords`.
 
 - **학교 공식 안내처럼 보이지 않게** 맨 위에 늘 안내 문구(`academicDisclaimer`)를 두고 학교 로고를 쓰지 않는다.
   "졸업 가능" 같은 판정 문구는 쓰지 않는다(테스트가 잡는다) — 판정은 포털 졸업 자가진단·학과 사무실 몫.
