@@ -431,7 +431,8 @@ gh workflow disable collect-notices.yml                       # 멈추기(배포
 **감시**(2026-12-11): `.github/workflows/feed-health.yml`이 매시 23분 `tool/feed_health.mjs`로 GitHub Pages의
 `index.json` 하나만 받아, 대표 게시판(MAIN, 기본 알림 4개 포함)의 마지막 수집이 3시간을 넘으면 실패한다
 (GitHub가 소유자에게 메일, 첫 줄 "공지 수집이 N시간째 멈춤 — RUNBOOK §1"). 학교에는 요청하지 않는다.
-판정 테스트는 `node --test tool/feed_health.test.mjs`. 감시도 GitHub 예약 실행이라 늦게 돌 수 있다.
+판정 테스트는 `node --test tool/feed_health.test.mjs`. 예약 실행은 하루 한두 번만 돌아서(12/11~12 실측 13시간에 1번)
+cron-job.org가 수집과 같은 토큰으로 매시 23분에 `workflow_dispatch`로 부른다(설정은 RUNBOOK §1).
 
 한 회차는 Flutter 캐시가 있으면 40초쯤, 전부 받는 회차는 2~4분 걸린다.
 첫 회차에 `tot.knue.ac.kr`(종합연수원·영유아연수원)만 20초 시간 초과가 났고

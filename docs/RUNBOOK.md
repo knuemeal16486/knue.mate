@@ -38,10 +38,20 @@ cron-job.org 실패 메일, 앱에 "공지 갱신이 늦어지고 있어요".
 기기가 학교로 몰려가지 않는다(학교 요청 사항).
 
 **60일 규칙** — 공개 저장소는 60일 동안 커밋이 없으면 GitHub **예약 실행**이 꺼진다.
-꺼지는 건 예약 실행뿐이다. cron-job.org가 부르는 수집은 계속 돌지만, **공지 수집 감시도 예약 실행**이라
-같이 멈춘다. 1/20 동결 전 마지막 커밋 날짜: `____-__-__` → 감시가 멈추는 날: 그 날짜 + 60일.
-(1/20에 커밋하면 3/21. 귀국(2/20)보다 뒤라 괜찮다.) 빈 커밋 자동화는 하지 않는다(GitHub 약관 위반 선례).
-GitHub 예약 실행은 원래 몇 시간씩 늦을 수 있어서, 감시 메일도 늦게 올 수 있다.
+꺼지는 건 예약 실행뿐이다. 수집과 **공지 수집 감시** 둘 다 cron-job.org가 부르므로 계속 돈다
+(감시는 2026-12-12부터 — 그 전엔 예약 실행만이라 하루 한두 번만 돌았다). 빈 커밋 자동화는 하지 않는다
+(GitHub 약관 위반 선례).
+
+**cron-job.org 작업 두 개**(같은 토큰을 쓴다 — 토큰을 바꾸면 **둘 다** 헤더를 고친다)
+
+| 작업 | 시각 | 주소(POST) |
+| --- | --- | --- |
+| 공지 수집 | 매시 7·37분 | `https://api.github.com/repos/knuemeal16486/knue.mate/actions/workflows/collect-notices.yml/dispatches` |
+| 공지 수집 감시 | 매시 23분 | `https://api.github.com/repos/knuemeal16486/knue.mate/actions/workflows/feed-health.yml/dispatches` |
+
+둘 다 본문 `{"ref":"main"}`, 헤더 `Authorization: Bearer <토큰>`·`Accept: application/vnd.github+json`·
+`X-GitHub-Api-Version: 2026-03-10`. 성공 응답은 200. cron-job.org가 통째로 멈추면 둘 다 멈추므로,
+GitHub 예약 실행을 예비로 남겨 둔다(늦게라도 돈다).
 
 ---
 
