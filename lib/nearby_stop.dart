@@ -25,6 +25,8 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import 'bus_any_stop.dart';
+
 /// 청주시 도시 코드(TAGO).
 const int kCheongjuCityCode = 33010;
 
@@ -73,6 +75,16 @@ class NearbyStop {
     required this.longitude,
     required this.distanceMeters,
   });
+
+  /// 검색·즐겨찾기가 쓰는 같은 정류장 표현.
+  BusStopRef get ref => BusStopRef(
+        nodeId: nodeId,
+        name: name,
+        nodeNo: nodeNo,
+        sources: sources,
+        latitude: latitude,
+        longitude: longitude,
+      );
 }
 
 class StopArrival {
@@ -154,7 +166,7 @@ double? _num(dynamic v) => v is num ? v.toDouble() : double.tryParse('$v');
 
 /// 같은 정류장으로 합칠 거리. 길 건너 정류장(약 30m 이상, 번호도 다르다)과
 /// 섞이지 않게 번호가 같을 때만 합친다.
-const double _kSameStopMeters = 40;
+const double kSameStopMeters = 40;
 
 /// 근처 정류장 응답 → 가까운 순. [kNearbyStopMaxMeters]보다 먼 것은 빼고,
 /// 같은 번호·같은 자리로 겹친 다른 도시 정류장은 하나로 합친다(청주 이름을
@@ -202,7 +214,7 @@ List<NearbyStop> parseNearbyStops(
     final i = out.indexWhere((o) =>
         stop.nodeNo != null &&
         o.nodeNo == stop.nodeNo &&
-        distanceMeters(o.latitude, o.longitude, stop.latitude, stop.longitude) < _kSameStopMeters);
+        distanceMeters(o.latitude, o.longitude, stop.latitude, stop.longitude) < kSameStopMeters);
     if (i < 0) {
       out.add(stop);
       continue;
