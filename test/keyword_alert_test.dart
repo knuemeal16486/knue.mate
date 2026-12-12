@@ -7,6 +7,7 @@ Notice _n(int id, String category, String title) => Notice(
     date: '2026-07-16', author: '', link: '');
 
 void main() {
+  _alertLinkTests();
   test('키워드 매칭 + 이미 알린 공지 제외', () {
     final result = KeywordAlertService.filterNewMatches(
       notices: [
@@ -85,6 +86,30 @@ void main() {
         lastDigestSentAt: DateTime(2026, 9, 17, 18, 30), // 이틀 전 마지막 발송
       );
       expect(due, isTrue);
+    });
+  });
+}
+
+// 알림을 누르면 그 공지를 연다(2026-12-12). 알림에 공지 하나만 담길 때만 링크를 싣는다.
+void _alertLinkTests() {
+  Notice withLink(int id, String link) => Notice(
+      id: id, category: '학사공지', group: 'MAIN', title: '제목',
+      date: '2026-12-12', author: '', link: link);
+  const ok = 'https://www.knue.ac.kr/www/selectBbsNttView.do?nttNo=1';
+
+  group('noticeAlertLink', () {
+    test('새 글 하나뿐이면 그 링크', () {
+      expect(KeywordAlertService.noticeAlertLink(fresh: [withLink(1, ok)], stranded: 0), ok);
+    });
+    test('여러 건을 묶은 알림엔 링크가 없다(앱만 연다)', () {
+      expect(KeywordAlertService.noticeAlertLink(fresh: [withLink(1, ok), withLink(2, ok)], stranded: 0), isNull);
+      expect(KeywordAlertService.noticeAlertLink(fresh: [withLink(1, ok)], stranded: 1), isNull);
+      expect(KeywordAlertService.noticeAlertLink(fresh: const [], stranded: 0), isNull);
+    });
+    test('https·knue.ac.kr 계열이 아니면 싣지 않는다', () {
+      for (final bad in ['', 'http://www.knue.ac.kr/a', 'https://evil.com/a', 'https://knue.ac.kr.evil.com/a']) {
+        expect(KeywordAlertService.noticeAlertLink(fresh: [withLink(1, bad)], stranded: 0), isNull, reason: bad);
+      }
     });
   });
 }

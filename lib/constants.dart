@@ -14,7 +14,8 @@ import 'package:home_widget/home_widget.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:flutter/services.dart';
 import 'firebase_sync_service.dart';
-import 'home_widgets.dart' show pushNoticeWidget, redrawBusNoticeWidgets;
+import 'home_widgets.dart' show pushNoticeWidget, redrawBusNoticeWidgets, widgetLinkAllowed;
+import 'package:url_launcher/url_launcher.dart';
 import 'meal_widget.dart'
     show clearMealWidgetSourceOverride, pushMealWidgetWeek;
 import 'meal_api.dart';
@@ -1716,6 +1717,7 @@ class NotificationService {
     try {
       await flutterLocalNotificationsPlugin.initialize(
         settings: const InitializationSettings(android: android, iOS: ios),
+        onDidReceiveNotificationResponse: (r) => openNoticeAlertLink(r.payload),
       );
     } on PlatformException catch (e) {
       debugPrint(
@@ -1843,8 +1845,25 @@ class NotificationService {
     }
   }
 
+  /// 앱이 꺼져 있다가 공지 알림을 눌러 열렸으면 그 글을 연다. 메인 isolate에서만 부른다
+  /// (백그라운드 작업도 [init]을 부르므로 거기에 두지 않는다).
+  Future<void> openLaunchNotice() async {
+    if (kIsWeb || (!Platform.isAndroid && !Platform.isIOS)) return;
+    try {
+      final details =
+          await flutterLocalNotificationsPlugin.getNotificationAppLaunchDetails();
+      if (details?.didNotificationLaunchApp ?? false) {
+        await openNoticeAlertLink(details!.notificationResponse?.payload);
+      }
+    } catch (e) {
+      debugPrint("알림으로 연 공지 열기 실패: $e");
+    }
+  }
+
   // FCM 포그라운드 수신용 즉시 알림 메서드
-  Future<void> showNotification(int id, String title, String body) async {
+  /// [payload]에 공지 링크를 실으면 알림을 눌렀을 때 그 글을 연다([openNoticeAlertLink]).
+  Future<void> showNotification(int id, String title, String body,
+      {String? payload}) async {
     const android = AndroidNotificationDetails(
       'fcm_general_channel',
       '기본 알림',
@@ -1866,10 +1885,26 @@ class NotificationService {
           android: android,
           iOS: ios,
         ),
+        payload: payload,
       );
     } catch (e) {
       // 알림 권한이 없거나 플랫폼 제약으로 실패한 경우 — 앱 크래시 방지
       debugPrint("showNotification 실패 (권한 없음 또는 플랫폼 오류): $e");
     }
+  }
+}
+
+/// 공지 알림을 눌렀을 때 — 실린 링크가 https·knue.ac.kr 계열이면 인앱 브라우저로 연다.
+/// 링크가 없거나(여러 건 묶음·다른 알림) 허용 밖이면 아무것도 안 한다(앱만 열린다).
+Future<void> openNoticeAlertLink(String? payload) async {
+  if (payload == null || !widgetLinkAllowed(payload)) return;
+  final uri = Uri.parse(payload);
+  try {
+    if (await launchUrl(uri, mode: LaunchMode.inAppBrowserView)) return;
+  } catch (_) {}
+  try {
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  } catch (e) {
+    debugPrint("공지 알림 링크 열기 실패: $e");
   }
 }

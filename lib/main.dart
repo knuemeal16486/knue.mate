@@ -219,7 +219,11 @@ Future<void> _initializeServicesInBackground() async {
           const Duration(seconds: 2),
           onTimeout: () => debugPrint("HomeWidget init 타임아웃"),
         ),
-        NotificationService().init().timeout(
+        // 꺼진 앱을 공지 알림으로 열었으면 그 글을 연다.
+        NotificationService()
+            .init()
+            .then((_) => NotificationService().openLaunchNotice())
+            .timeout(
           const Duration(seconds: 2),
           onTimeout: () => debugPrint("NotificationService init 타임아웃"),
         ),

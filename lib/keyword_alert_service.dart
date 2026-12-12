@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workmanager/workmanager.dart';
 import 'constants.dart';
+import 'home_widgets.dart';
 import 'notice_feed.dart';
 import 'notice_model.dart';
 import 'notice_service.dart';
@@ -63,6 +64,15 @@ List<Notice> alertCandidates({
 
 /// 온디바이스 키워드 알림 (MoA notification_service.dart 로직 이식, Hive 제거)
 class KeywordAlertService {
+  /// 알림에 실을 공지 링크 — 누르면 그 글을 연다. 알림이 공지 하나만 담을 때만
+  /// (여러 건을 묶은 알림은 앱만 연다). https·knue.ac.kr 계열만.
+  static String? noticeAlertLink(
+      {required List<Notice> fresh, required int stranded}) {
+    if (stranded != 0 || fresh.length != 1) return null;
+    final link = fresh.single.link;
+    return widgetLinkAllowed(link) ? link : null;
+  }
+
   /// 새로 알릴 공지 선별. 순수 함수 — 테스트 대상.
   /// 키워드가 비어 있으면 관심 게시판의 새 글 전부가 대상.
   static List<Notice> filterNewMatches({
@@ -224,7 +234,9 @@ class KeywordAlertService {
         await prefs.setStringList(_kPendingTitlesKey, []);
       }
       if (toSend.isEmpty) return;
-      await _sendDigest(toSend);
+      await _sendDigest(toSend,
+          link: noticeAlertLink(
+              fresh: newItems, stranded: strandedPending.length));
       return;
     }
 
@@ -281,13 +293,15 @@ class KeywordAlertService {
 
   /// "[게시판] 제목" 형태로 미리 포맷된 목록을 알림 1건으로 내보낸다.
   /// instant 모드의 방금 찾은 새 글, scheduled 모드의 그동안 쌓인 목록 둘 다 이걸 쓴다.
-  static Future<void> _sendDigest(List<String> formattedTitles) async {
+  static Future<void> _sendDigest(List<String> formattedTitles,
+      {String? link}) async {
     if (formattedTitles.isEmpty) return;
     final ns = NotificationService();
     await ns.init();
     final id = DateTime.now().millisecondsSinceEpoch ~/ 1000;
     if (formattedTitles.length == 1) {
-      await ns.showNotification(id, '새 공지사항', formattedTitles.first);
+      await ns.showNotification(id, '새 공지사항', formattedTitles.first,
+          payload: link);
     } else {
       await ns.showNotification(
         id,
