@@ -89,9 +89,7 @@ void main() {
         textDirection: TextDirection.ltr,
         child: RepaintBoundary(
           key: key,
-          child: Row(
-            children: [pane(Brightness.light), pane(Brightness.dark)],
-          ),
+          child: Row(children: [pane(Brightness.light), pane(Brightness.dark)]),
         ),
       ),
     );
@@ -160,6 +158,25 @@ void main() {
     }
     await tester.pumpAndSettle();
     await shoot('semesters_12');
+    for (var i = 0; i < 2; i++) {
+      final back = find.byType(BackButton);
+      if (back.evaluate().isEmpty) break;
+      await tester.tap(back.first, warnIfMissed: false);
+      await tester.pumpAndSettle();
+    }
+
+    // 학점 계산 → 남은 학기 설계.
+    for (final l in find.text('학점 계산').evaluate().toList()) {
+      await tester.tap(find.byWidget(l.widget).first, warnIfMissed: false);
+    }
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 2; i++) {
+      final card = find.byKey(const ValueKey('open-plan'));
+      if (card.evaluate().isEmpty) break;
+      await tester.tap(card.first, warnIfMissed: false);
+      await tester.pumpAndSettle();
+    }
+    await shoot('plan');
     for (var i = 0; i < 2; i++) {
       final back = find.byType(BackButton);
       if (back.evaluate().isEmpty) break;

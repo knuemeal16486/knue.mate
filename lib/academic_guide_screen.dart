@@ -15,6 +15,8 @@ import 'academic_calendar.dart' show CalendarCache, academicYearOf;
 import 'academic_courses.dart';
 import 'academic_data.dart';
 import 'academic_home.dart';
+import 'academic_plan.dart';
+import 'academic_plan_screen.dart';
 import 'academic_progress.dart';
 import 'academic_semesters.dart';
 import 'academic_store.dart';
@@ -335,6 +337,43 @@ class _AcademicGuideScreenState extends State<AcademicGuideScreen> {
       transfer: profile.transfer,
       now: _now,
     );
+    final template = year.templates[dept.template];
+    final universe = courseYear == null || template == null
+        ? const <PlanCourse>[]
+        : courseUniverse(
+            courseYear,
+            template: template,
+            deptId: dept.id,
+            college: dept.college,
+            doubleDeptId: doubleDept?.id,
+            trackId: track?.id,
+          );
+    final planStart = nextRegistrationSemester(
+      admissionYear: profile.admissionYear,
+      transfer: profile.transfer,
+      now: _now,
+    );
+    // 체크한 과목 학점을 더한 입력(내 학사 칸의 답도 같은 값을 쓴다).
+    final effective = withTicked(
+      _input,
+      tickedCredits(universe, _input.taken),
+      defaultSemestersLeft: semestersFrom(planStart),
+    );
+    void openPlan(RemainingPlan plan) => Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => AcademicPlanScreen(
+          plan: plan,
+          disclaimer: academicDisclaimer(courseYear?.source ?? year.source),
+          ink: ink,
+          mail: academicMailUri(
+            '남은 학기 설계',
+            year: profile.admissionYear,
+            dept: dept.name,
+          ),
+        ),
+      ),
+    );
     void openSemesters() {
       if (courseYear == null) return;
       Navigator.push(
@@ -354,6 +393,9 @@ class _AcademicGuideScreenState extends State<AcademicGuideScreen> {
               year: profile.admissionYear,
               dept: dept.name,
             ),
+            taken: _input.taken,
+            onTakenChanged: (t) =>
+                setState(() => _onInput(withTaken(_input, t))),
           ),
         ),
       );
@@ -380,7 +422,7 @@ class _AcademicGuideScreenState extends State<AcademicGuideScreen> {
                 doubleDept: doubleDept,
                 topics: topics,
                 regs: b.regulations,
-                input: _input,
+                input: effective,
               );
               return AcademicHomeView(
                 assistant: assistant,
@@ -434,6 +476,10 @@ class _AcademicGuideScreenState extends State<AcademicGuideScreen> {
               regs: b.regulations,
               ink: ink,
               mail: mail,
+              universe: universe,
+              planStart: courseYear == null ? null : planStart,
+              onOpenPlan: openPlan,
+              onOpenCourses: courseYear == null ? null : openSemesters,
             ),
             AcademicSection.topics => TopicsView(
               topics: topics,

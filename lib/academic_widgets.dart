@@ -2,11 +2,14 @@
 // 계산·검색은 academic_progress.dart·academic_data.dart의 순수 함수가 한다.
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'academic_data.dart';
+import 'academic_plan.dart';
+import 'academic_plan_screen.dart' show PlanSummaryCard;
 import 'academic_progress.dart';
 import 'constants.dart' show themeColor;
 import 'ui_utils.dart';
@@ -843,6 +846,16 @@ class CalculatorView extends StatefulWidget {
   final Regulations regs;
   final Color ink;
   final Uri mail;
+
+  /// 이 학생이 볼 과목(체크 학점·계획용). 비면 예전처럼 숫자만.
+  final List<PlanCourse> universe;
+
+  /// 다음 수강 신청 학기. 있으면 맨 위에 남은 학기 설계 카드.
+  final String? planStart;
+  final void Function(RemainingPlan plan)? onOpenPlan;
+
+  /// 학기별 과목 화면(들은 과목 체크)으로.
+  final VoidCallback? onOpenCourses;
   const CalculatorView({
     super.key,
     required this.year,
@@ -853,6 +866,10 @@ class CalculatorView extends StatefulWidget {
     required this.regs,
     required this.ink,
     required this.mail,
+    this.universe = const [],
+    this.planStart,
+    this.onOpenPlan,
+    this.onOpenCourses,
   });
 
   @override
@@ -862,6 +879,15 @@ class CalculatorView extends StatefulWidget {
 class _CalculatorViewState extends State<CalculatorView> {
   late ProgressInput _in = widget.input;
   final Map<String, TextEditingController> _ctl = {};
+
+  @override
+  void didUpdateWidget(CalculatorView old) {
+    super.didUpdateWidget(old);
+    // 학기별 과목 화면에서 체크를 바꾸고 돌아오면 그 값만 받는다.
+    if (!setEquals(widget.input.taken, _in.taken)) {
+      _in = withTaken(_in, widget.input.taken);
+    }
+  }
 
   @override
   void dispose() {
@@ -893,6 +919,7 @@ class _CalculatorViewState extends State<CalculatorView> {
     checkedRules: checkedRules ?? _in.checkedRules,
     semestersLeft: semestersLeft == null ? _in.semestersLeft : semestersLeft(),
     lastGpa: lastGpa == null ? _in.lastGpa : lastGpa(),
+    taken: _in.taken,
   );
 
   @override
@@ -904,14 +931,31 @@ class _CalculatorViewState extends State<CalculatorView> {
     final col = dd == null || y.templates[dd.template] == null
         ? null
         : pickDoubleColumn(y.templates[dd.template]!, widget.dept.template);
+    final ticked = tickedCredits(widget.universe, _in.taken);
+    final covered = coveredRows(widget.universe);
+    final start = widget.planStart;
     final p = computeGraduationProgress(
       template: t,
       graduationCredits: y.graduationCredits,
       checks: y.checks,
-      input: _in,
+      input: withTicked(
+        _in,
+        ticked,
+        defaultSemestersLeft: start == null ? null : semestersFrom(start),
+      ),
       doubleColumn: col,
       deptRules: widget.dept.rules,
     );
+    final plan = start == null || widget.universe.isEmpty
+        ? null
+        : planRemaining(
+            universe: widget.universe,
+            taken: _in.taken,
+            progress: p,
+            start: start,
+            cap: p.cap,
+            semesters: _in.semestersLeft,
+          );
     final ink = widget.ink;
     final groups = groupAreas(p.areas);
     final warnings = p.notes;
@@ -920,6 +964,32 @@ class _CalculatorViewState extends State<CalculatorView> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
       children: [
+        if (plan != null)
+          PlanSummaryCard(
+            plan: plan,
+            ink: ink,
+            onTap: widget.onOpenPlan == null
+                ? null
+                : () => widget.onOpenPlan!(plan),
+          ),
+        if (widget.onOpenCourses != null)
+          AcademicGroupCard(
+            children: [
+              AcademicRow(
+                key: const ValueKey('open-courses'),
+                leading: AcademicIconBadge(
+                  icon: Icons.checklist_rounded,
+                  color: ink,
+                ),
+                title: '들은 과목 체크하기',
+                subtitle: _in.taken.isEmpty
+                    ? '학기별 과목에서 체크하면 아래 학점에 더해져요'
+                    : '${widget.universe.where((c) => _in.taken.contains(c.id)).length}과목 체크함',
+                trailing: academicChevron(isDark),
+                onTap: widget.onOpenCourses,
+              ),
+            ],
+          ),
         AcademicCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1116,10 +1186,15 @@ class _CalculatorViewState extends State<CalculatorView> {
               for (final a in g.areas)
                 _numberRow(
                   id: 'earned:${a.key}',
-                  label: a.path.length == 1
-                      ? a.path.single
-                      : a.path.skip(1).join(' · '),
-                  hint: '',
+                  // 과목 목록이 있는 칸은 체크 학점에 더할 "추가 인정"(편입·타과 인정 등)만 넣는다.
+                  label:
+                      (a.path.length == 1
+                          ? a.path.single
+                          : a.path.skip(1).join(' · ')) +
+                      (covered.contains(a.key)
+                          ? ' (체크 ${ticked[a.key] ?? 0}학점)'
+                          : ''),
+                  hint: covered.contains(a.key) ? '추가' : '',
                   trailing: a.required == 0
                       ? '면제'
                       : a.remaining == 0

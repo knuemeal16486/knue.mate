@@ -22,6 +22,10 @@ class AcademicSemesterScreen extends StatefulWidget {
   final String disclaimer;
   final Color ink;
   final Uri mail;
+
+  /// 들은(듣고 있는) 과목 id(`PlanEntry.id`). null이면 체크 칸을 안 보인다.
+  final Set<String>? taken;
+  final ValueChanged<Set<String>>? onTakenChanged;
   const AcademicSemesterScreen({
     super.key,
     required this.year,
@@ -33,6 +37,8 @@ class AcademicSemesterScreen extends StatefulWidget {
     required this.disclaimer,
     required this.ink,
     required this.mail,
+    this.taken,
+    this.onTakenChanged,
   });
 
   @override
@@ -50,6 +56,17 @@ class _AcademicSemesterScreenState extends State<AcademicSemesterScreen> {
     doubleDeptId: widget.doubleDept?.id,
     trackId: widget.track?.id,
   );
+  late final Set<String>? _taken = widget.taken == null
+      ? null
+      : {...widget.taken!};
+
+  void _toggle(PlanEntry e) {
+    final t = _taken;
+    if (t == null) return;
+    KnueHaptics.selection();
+    setState(() => t.contains(e.id) ? t.remove(e.id) : t.add(e.id));
+    widget.onTakenChanged?.call({...t});
+  }
 
   String _groupTitle(PlanKind k) => switch (k) {
     PlanKind.major => '전공 · ${widget.dept.name}',
@@ -116,6 +133,16 @@ class _AcademicSemesterScreenState extends State<AcademicSemesterScreen> {
                         const SizedBox(width: 8),
                         KnueStatusChip(label: '지금(추정)', isDark: isDark),
                       ],
+                      const Spacer(),
+                      if (_taken != null && entries.isNotEmpty)
+                        Text(
+                          '들은 과목 ${entries.where((e) => _taken.contains(e.id)).length}/${entries.length}',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: KnueTokens.caption(isDark),
+                            fontFeatures: KnueTokens.tabularFigures,
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -142,6 +169,8 @@ class _AcademicSemesterScreenState extends State<AcademicSemesterScreen> {
                     if (banded)
                       '이 학과는 일부 과목을 "1~2학년 중"처럼 두 학년에 묶어 편성해서, 두 학년 모두에 보여요.',
                     '같은 과목이 여러 학기에 편성돼 있으면 한 번만 들으면 돼요.',
+                    if (_taken != null)
+                      '들은(듣고 있는) 과목을 체크하면 학점 계산과 남은 학기 설계에 들어가요. 체크는 이 기기에만 저장돼요.',
                     if (teachingGroup(widget.dept.college) == null)
                       '이 학과는 교직과정 편제표에 없어 교직·교육실습을 넣지 않았어요.',
                   ],
@@ -206,7 +235,12 @@ class _AcademicSemesterScreenState extends State<AcademicSemesterScreen> {
               indent: 14,
               color: KnueTokens.hairline(isDark),
             ),
-            _CourseRow(entry: list[i], isDark: isDark),
+            _CourseRow(
+              entry: list[i],
+              isDark: isDark,
+              taken: _taken?.contains(list[i].id),
+              onToggle: _taken == null ? null : () => _toggle(list[i]),
+            ),
           ],
         ],
       ),
@@ -311,7 +345,14 @@ class _SemesterPicker extends StatelessWidget {
 class _CourseRow extends StatelessWidget {
   final PlanEntry entry;
   final bool isDark;
-  const _CourseRow({required this.entry, required this.isDark});
+  final bool? taken;
+  final VoidCallback? onToggle;
+  const _CourseRow({
+    required this.entry,
+    required this.isDark,
+    this.taken,
+    this.onToggle,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -329,8 +370,8 @@ class _CourseRow extends StatelessWidget {
         .where((s) => !RegExp(r'^\(\d+\)$').hasMatch(s))
         .join(' · ');
     final sub = [?credit, if (area.isNotEmpty) area, ?e.band].join(' · ');
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+    final body = Padding(
+      padding: EdgeInsets.fromLTRB(14, 10, taken == null ? 14 : 4, 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -360,6 +401,21 @@ class _CourseRow extends StatelessWidget {
                 ],
               ),
             ),
+        ],
+      ),
+    );
+    if (taken == null) return body;
+    return InkWell(
+      onTap: onToggle,
+      child: Row(
+        children: [
+          Expanded(child: body),
+          Checkbox(
+            key: ValueKey('take:${e.id}'),
+            value: taken,
+            onChanged: (_) => onToggle?.call(),
+          ),
+          const SizedBox(width: 4),
         ],
       ),
     );

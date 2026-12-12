@@ -80,6 +80,7 @@ Map<String, dynamic> progressInputToJson(ProgressInput i) => {
   'checkedRules': i.checkedRules.toList(),
   if (i.semestersLeft != null) 'semestersLeft': i.semestersLeft,
   if (i.lastGpa != null) 'lastGpa': i.lastGpa,
+  if (i.taken.isNotEmpty) 'taken': (i.taken.toList()..sort()),
 };
 
 /// 기기에 적어 둔 값이 깨져 있으면 빈 입력.
@@ -100,6 +101,7 @@ ProgressInput progressInputFromJson(Object? raw) {
       },
       semestersLeft: (j['semestersLeft'] as num?)?.toInt(),
       lastGpa: (j['lastGpa'] as num?)?.toDouble(),
+      taken: {for (final s in (j['taken'] as List? ?? const [])) s as String},
     );
   } catch (_) {
     return const ProgressInput();

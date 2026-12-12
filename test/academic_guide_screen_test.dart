@@ -77,8 +77,28 @@ void main() {
     await pumpScreen(tester);
     await openSection(tester, '학점 계산');
     expect(find.text('135학점'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('earned:교양>청람탐구')),
+      300,
+      scrollable: find
+          .descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
     await tester.enterText(find.byKey(const ValueKey('earned:교양>청람탐구')), '14');
     await tester.pump();
+    await tester.scrollUntilVisible(
+      find.text('121학점'),
+      -300,
+      scrollable: find
+          .descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
     expect(find.text('121학점'), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 600));
     final saved = await AcademicRepository.readInput();
@@ -181,6 +201,52 @@ void main() {
       ),
     );
     expect(find.text('교육실습Ⅰ'), findsOneWidget);
+    expect(find.textContaining('졸업 가능'), findsNothing);
+  });
+
+  testWidgets('ticking a course adds its credits to the calculator', (
+    tester,
+  ) async {
+    await pumpScreen(tester);
+    await openSection(tester, '학점 계산');
+    expect(find.text('135학점'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('open-courses')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('들은 과목 0/'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('take:211-101')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('들은 과목 1/'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('132학점'), findsOneWidget);
+    expect(find.textContaining('1과목 체크함'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 600));
+    final saved = await AcademicRepository.readInput();
+    expect(saved.taken, {'211-101'});
+  });
+
+  testWidgets('plan screen lays out remaining semesters', (tester) async {
+    await pumpScreen(tester);
+    await openSection(tester, '학점 계산');
+    await tester.tap(find.byKey(const ValueKey('open-plan')));
+    await tester.pumpAndSettle();
+    expect(find.text('남은 학기 설계'), findsOneWidget);
+    expect(find.text('2학년 1학기'), findsOneWidget);
+    final list = find.descendant(
+      of: find.byType(ListView),
+      matching: find.byType(Scrollable),
+    );
+    await tester.scrollUntilVisible(
+      find.text('교육실습Ⅰ'),
+      400,
+      scrollable: list.first,
+    );
+    expect(find.text('교육실습Ⅰ'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.textContaining('예시 계획'),
+      400,
+      scrollable: list.first,
+    );
     expect(find.textContaining('졸업 가능'), findsNothing);
   });
 

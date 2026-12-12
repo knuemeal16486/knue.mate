@@ -228,6 +228,20 @@ class AcademicHomeView extends StatelessWidget {
                 trailing: academicChevron(isDark),
                 onTap: onOpenSemesters,
               ),
+              AcademicRow(
+                key: const ValueKey('open-plan-home'),
+                leading: AcademicIconBadge(
+                  icon: Icons.route_rounded,
+                  color: KnueTokens.inkAt(4, isDark),
+                ),
+                title: '남은 학기 설계',
+                subtitle: p.totalRemaining == 0
+                    ? '들은 과목을 체크하면 남은 학기에 과목을 놓아 줘요'
+                    : '남은 ${p.totalRemaining}학점을 학기마다 나눠 보기',
+                subtitleLines: 2,
+                trailing: academicChevron(isDark),
+                onTap: onOpenCalculator,
+              ),
             ],
           ),
         ],

@@ -72,12 +72,16 @@ class ProgressInput {
   final Set<String> checkedRules;
   final int? semestersLeft;
   final double? lastGpa;
+
+  /// 들은(또는 듣고 있는) 과목 번호. 교육실습은 `practicum:{이름}`.
+  final Set<String> taken;
   const ProgressInput({
     this.earned = const {},
     this.checkValues = const {},
     this.checkedRules = const {},
     this.semestersLeft,
     this.lastGpa,
+    this.taken = const {},
   });
 }
 

@@ -202,6 +202,9 @@ enum PlanKind {
   final String label;
 }
 
+/// 교육실습은 과목 번호가 없어 이름으로 체크를 적는다.
+String practicumId(String name) => 'practicum:$name';
+
 class PlanEntry {
   final PlanKind kind;
   final String name;
@@ -229,6 +232,9 @@ class PlanEntry {
     this.band,
     this.otherSlots = const [],
   });
+
+  /// 체크에 쓰는 번호(과목 번호, 교육실습은 [practicumId]).
+  String get id => no ?? practicumId(name);
 }
 
 /// '1~2-1' → ['1-1', '2-1'], '3-2' → ['3-2'].
