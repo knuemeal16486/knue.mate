@@ -52,6 +52,10 @@ jobs:
           PREV="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/feed"
           mkdir -p site
           cp tool/feed_site/index.html site/index.html
+          # 학사 길잡이 덮어쓰기(lib/academic_store.dart). 운영자는 JSON만 고치고,
+          # 해시는 여기서 다시 적는다 — 휴대폰으로 해시까지 손보지 않게.
+          cp -r tool/feed_site/academic site/academic
+          python3 tool/academic_index.py site/academic
           dart run tool/collect_notices.dart --out site/feed --prev "$PREV" | tee collect.log
           tail -n 1 collect.log >> "$GITHUB_STEP_SUMMARY"
 
