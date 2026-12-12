@@ -875,12 +875,11 @@ class _BusAppScreenState extends State<BusAppScreen>
 
     final toCheongju = heading == BusHeading.cheongju;
     return [
+      // 방면은 제목 글자로 가른다 — 방면마다 색을 달리하면 버스 탭 강조색이 너무 많아진다.
       _buildDirectionHeader(
         title: heading.title,
         subtitle: heading.subtitle,
-        color: toCheongju
-            ? (isDark ? Colors.orangeAccent : Colors.deepOrange.shade600)
-            : (isDark ? Colors.blueAccent : Colors.blue.shade700),
+        color: themeColor.value,
         isDark: isDark,
       ),
       if (direct.isNotEmpty) ...[
@@ -927,7 +926,7 @@ class _BusAppScreenState extends State<BusAppScreen>
               fontSize: 17,
               fontWeight: FontWeight.w800,
               letterSpacing: -0.3,
-              color: color,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
           const SizedBox(width: 8),
