@@ -109,6 +109,20 @@ void main() {
     expect(b.single.routeId, 'A');
   });
 
+  test('stopRoutes: 한 도시만 실패하면 그 결과는 캐시하지 않는다', () async {
+    svc = make((u) => u.queryParameters['cityCode'] == '33010'
+        ? _err('22')
+        : _ok({'item': {'routeid': 'S1', 'routeno': '900'}}));
+    final stop = BusStopRef(nodeId: 'N', name: 'x', sources: [
+      (cityCode: 33010, nodeId: 'N'),
+      (cityCode: 12, nodeId: 'M'),
+    ]);
+    expect((await svc.stopRoutes(stop)).single.routeId, 'S1');
+    expect(calls, hasLength(2));
+    await svc.stopRoutes(stop);
+    expect(calls, hasLength(4));
+  });
+
   test('routeStops: cityCode·routeId를 보내고 캐시한다', () async {
     svc = make((_) => _ok({
           'item': [

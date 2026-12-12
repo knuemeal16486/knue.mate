@@ -418,6 +418,7 @@ class NearbyStopService {
       }
     }
     if (raw.isEmpty) {
+      var partial = false;
       raw.addAll(await _gather([
         for (final src in stop.sources)
           _get('BusSttnInfoInqireService/getSttnThrghRouteList', {
@@ -426,9 +427,13 @@ class NearbyStopService {
             'numOfRows': '100',
           }).then((j) => [
                 for (final i in tagoItems(j)) {'c': src.cityCode, 'i': i},
-              ]),
+              ]).catchError((Object e) {
+                partial = true;
+                throw e;
+              }),
       ]));
-      await JsonCache.save(key, raw);
+      // 일부 도시가 실패한 값·빈 값은 7일 동안 굳히지 않는다.
+      if (!partial && raw.isNotEmpty) await JsonCache.save(key, raw);
     }
     final seen = <String>{};
     return [
