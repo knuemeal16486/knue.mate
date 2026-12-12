@@ -1729,10 +1729,9 @@ class _HousingScreenState extends State<HousingScreen>
                     titleSpacing: 16,
                     title: GestureDetector(
                       onLongPress: () => _promptDeveloperMode(isDark, color),
-                      child: Text(
-                        "자취방 구하기",
-                        style: KnueTokens.appBarTitleStyle(color),
-                      ),
+                      // 앱 테마의 appBarTheme.titleTextStyle(같은 appBarTitleStyle)을 물려받는다.
+                      // 여기서 다시 부르면 테스트에서 google_fonts가 ExtraBold를 못 찾아 실패한다.
+                      child: const Text("자취방 구하기"),
                     ),
                     backgroundColor: Colors.transparent,
                     flexibleSpace: AppleAppBarFlexibleSpace(
