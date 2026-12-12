@@ -101,6 +101,40 @@ void main() {
     expect(() => parseRequirements(j), throwsFormatException);
   });
 
+  group('rejects inconsistent requirements', () {
+    Map<String, dynamic> year(Map<String, dynamic> j) =>
+        (j['years'] as Map)['2026'] as Map<String, dynamic>;
+    List rows(Map<String, dynamic> j) =>
+        (year(j)['templates'] as Map)['secondary']['rows'] as List;
+
+    test('dept points to missing template', () {
+      final j = minimalRequirements();
+      (year(j)['departments'] as List).first['template'] = 'gone';
+      expect(() => parseRequirements(j), throwsFormatException);
+    });
+
+    test('empty path', () {
+      final j = minimalRequirements();
+      rows(j).first['path'] = [];
+      expect(() => parseRequirements(j), throwsFormatException);
+    });
+
+    test('duplicate dept id', () {
+      final j =
+          jsonDecode(jsonEncode(minimalRequirements())) as Map<String, dynamic>;
+      final depts = year(j)['departments'] as List;
+      depts.add(depts.first);
+      expect(() => parseRequirements(j), throwsFormatException);
+    });
+
+    test('duplicate row key', () {
+      final j =
+          jsonDecode(jsonEncode(minimalRequirements())) as Map<String, dynamic>;
+      rows(j).add(rows(j).first);
+      expect(() => parseRequirements(j), throwsFormatException);
+    });
+  });
+
   test('parseAcademicFile routes by name', () {
     final topics = jsonEncode({
       'schema': 1,

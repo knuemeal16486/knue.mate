@@ -24,12 +24,7 @@ class Cite {
   final String? article;
   final int? page;
   final String label;
-  const Cite({
-    required this.doc,
-    this.article,
-    this.page,
-    required this.label,
-  });
+  const Cite({required this.doc, this.article, this.page, required this.label});
 }
 
 class Rule {
@@ -326,22 +321,24 @@ ReqTemplate _template(String id, Object? v) {
         input: m['input'] as bool,
       );
     }).toList(),
-    doubleColumns: _list(j['doubleColumns'] ?? const [], 'doubleColumns').map(
-      (c) {
-        final m = _map(c, 'doubleColumn');
-        return DoubleColumn(
-          id: m['id'] as String,
-          label: m['label'] as String,
-          credits: _map(m['credits'], 'credits').map(
-            (k, v) => MapEntry(k, v as int),
-          ),
-          printed: _map(m['printed'] ?? const {}, 'printed').map(
-            (k, v) => MapEntry(k, v as String),
-          ),
-          uncertain: (m['uncertain'] as bool?) ?? false,
-        );
-      },
-    ).toList(),
+    doubleColumns: _list(j['doubleColumns'] ?? const [], 'doubleColumns').map((
+      c,
+    ) {
+      final m = _map(c, 'doubleColumn');
+      return DoubleColumn(
+        id: m['id'] as String,
+        label: m['label'] as String,
+        credits: _map(
+          m['credits'],
+          'credits',
+        ).map((k, v) => MapEntry(k, v as int)),
+        printed: _map(
+          m['printed'] ?? const {},
+          'printed',
+        ).map((k, v) => MapEntry(k, v as String)),
+        uncertain: (m['uncertain'] as bool?) ?? false,
+      );
+    }).toList(),
     footnotes: _list(
       j['footnotes'] ?? const [],
       'footnotes',
@@ -362,6 +359,27 @@ YearChecks _checks(Object? v) {
     majorScore: j['majorScore'] as int,
     teachingScore: j['teachingScore'] as int,
   );
+}
+
+/// 형은 맞아도 서로 어긋난 자료(휴대폰으로 고친 덮어쓰기 등)를 거른다 — 화면이
+/// `templates[dept.template]!`·`path.last`·학과 드롭다운에서 죽지 않게.
+void _checkYear(YearData y) {
+  final ids = <String>{};
+  for (final d in y.departments) {
+    if (!ids.add(d.id)) throw FormatException('${y.year} 학과 id 중복: ${d.id}');
+    if (!y.templates.containsKey(d.template)) {
+      throw FormatException('${y.year} ${d.id}: 없는 틀 ${d.template}');
+    }
+  }
+  y.templates.forEach((id, t) {
+    final keys = <String>{};
+    for (final r in t.rows) {
+      if (r.path.isEmpty) throw FormatException('${y.year} $id: 빈 path');
+      if (!keys.add(r.key)) {
+        throw FormatException('${y.year} $id: 행 중복 ${r.key}');
+      }
+    }
+  });
 }
 
 Requirements parseRequirements(Map<String, dynamic> j) =>
@@ -393,6 +411,7 @@ Requirements parseRequirements(Map<String, dynamic> j) =>
           }).toList(),
           checks: _checks(y['checks']),
         );
+        _checkYear(years[year]!);
       });
       if (years.isEmpty) throw const FormatException('years 비어 있음');
       return Requirements(asOf: j['asOf'] as String, years: years);
@@ -446,9 +465,10 @@ Regulations parseRegulations(Map<String, dynamic> j) =>
                 title: x['title'] as String,
                 afterArticle: x['afterArticle'] as String?,
                 columns: _list(x['columns'], 'columns').cast<String>().toList(),
-                rows: _list(x['rows'], 'rows')
-                    .map((r) => _list(r, 'row').cast<String>().toList())
-                    .toList(),
+                rows: _list(
+                  x['rows'],
+                  'rows',
+                ).map((r) => _list(r, 'row').cast<String>().toList()).toList(),
               );
             }).toList(),
           );
