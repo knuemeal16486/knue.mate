@@ -26,6 +26,8 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import 'bus_any_stop.dart';
+import 'bus_model.dart';
+import 'offline_cache.dart';
 
 /// 청주시 도시 코드(TAGO).
 const int kCheongjuCityCode = 33010;
@@ -317,7 +319,11 @@ class NearbyStopService {
   /// 정류장에 오는 버스. 겹친 정류장([NearbyStop.sources])은 각자의 도시 코드로
   /// 물어 합친다. [force]가 아니면 [kNearbyArrivalMinGap] 안에서는 지난 값을
   /// 준다. 돌려주는 시각은 그 값을 받은 때다.
-  Future<(DateTime, List<StopArrival>)> arrivals(NearbyStop stop, {bool force = false}) async {
+  Future<(DateTime, List<StopArrival>)> arrivals(NearbyStop stop, {bool force = false}) =>
+      arrivalsFor(stop.ref, force: force);
+
+  /// [arrivals]와 같은 일을 검색·즐겨찾기 정류장([BusStopRef])으로 한다.
+  Future<(DateTime, List<StopArrival>)> arrivalsFor(BusStopRef stop, {bool force = false}) async {
     final cached = _arrivalCache[stop.nodeId];
     final now = DateTime.now();
     if (!force && cached != null && now.difference(cached.$1) < kNearbyArrivalMinGap) {
@@ -335,6 +341,136 @@ class NearbyStopService {
       ..sort((a, b) => a.arrivalSeconds.compareTo(b.arrivalSeconds));
     final result = (now, merged);
     _arrivalCache[stop.nodeId] = result;
+    return result;
+  }
+
+  // ---- 아무 정류장·노선 조회(2026-12-13) ----
+  // 오류는 삼키지 않는다(한도 초과가 "결과 없음"으로 읽히면 안 된다).
+
+  final Map<String, (DateTime, List<BusLocation>)> _vehicleCache = {};
+
+  /// 여러 출처를 한꺼번에 묻고 일부만 실패하면 성공한 것만 쓴다. 전부 실패하면 첫 예외.
+  Future<List<T>> _gather<T>(List<Future<List<T>>> jobs) async {
+    final out = <T>[];
+    Object? firstError;
+    for (final r in await Future.wait([
+      for (final j in jobs) j.then<Object>((v) => v, onError: (Object e) => e),
+    ])) {
+      if (r is List<T>) {
+        out.addAll(r);
+      } else {
+        firstError ??= r;
+      }
+    }
+    if (out.isEmpty && firstError != null) throw firstError;
+    return out;
+  }
+
+  /// 캐시에는 TAGO 원본 item을 두고 읽을 때 다시 해석한다(RouteStop에 toJson이 없다).
+  static Map<String, dynamic> _wrap(List items) => {
+        'response': {
+          'header': {'resultCode': '00'},
+          'body': {'items': {'item': items}},
+        },
+      };
+
+  /// 이름(숫자만이면 정류장 번호)으로 청주·세종 정류장을 찾는다.
+  Future<List<BusStopRef>> searchStops(String query) async {
+    final q = query.trim();
+    final byNo = RegExp(r'^\d+$').hasMatch(q);
+    final found = await _gather([
+      for (final city in kBusSearchCities)
+        _get('BusSttnInfoInqireService/getSttnNoList', {
+          'cityCode': '$city',
+          if (byNo) 'nodeNo': q else 'nodeNm': q,
+          'numOfRows': '50',
+        }).then((j) => parseStopSearch(j, city)),
+    ]);
+    return rankStopSearch(mergeSameStops(found), q);
+  }
+
+  /// 노선 번호로 찾는다. 번호꼴이 아니면 묻지 않는다.
+  Future<List<BusRouteRef>> searchRoutes(String routeNo) async {
+    final q = routeNo.trim();
+    if (!RegExp(r'^[0-9A-Za-z-]{1,6}$').hasMatch(q)) return const [];
+    final found = await _gather([
+      for (final city in kBusSearchCities)
+        _get('BusRouteInfoInqireService/getRouteNoList', {
+          'cityCode': '$city',
+          'routeNo': q,
+          'numOfRows': '50',
+        }).then((j) => parseRouteList(j, city)),
+    ]);
+    // 부분 일치로 오는 값(1513 등)은 뺀다.
+    return [for (final r in found) if (r.routeNo.startsWith(q)) r];
+  }
+
+  /// 정류장을 지나는 노선(7일 캐시, routeId로 중복 제거).
+  Future<List<BusRouteRef>> stopRoutes(BusStopRef stop) async {
+    final key = 'bus_stop_routes_${stop.nodeId}';
+    final hit = await JsonCache.load(key, maxAge: kBusLookupCacheAge);
+    final raw = <Map<String, dynamic>>[];
+    if (hit is List) {
+      for (final e in hit) {
+        if (e is Map && e['c'] is int && e['i'] is Map) {
+          raw.add({'c': e['c'], 'i': (e['i'] as Map).cast<String, dynamic>()});
+        }
+      }
+    }
+    if (raw.isEmpty) {
+      raw.addAll(await _gather([
+        for (final src in stop.sources)
+          _get('BusSttnInfoInqireService/getSttnThrghRouteList', {
+            'cityCode': '${src.cityCode}',
+            'nodeid': src.nodeId,
+            'numOfRows': '100',
+          }).then((j) => [
+                for (final i in tagoItems(j)) {'c': src.cityCode, 'i': i},
+              ]),
+      ]));
+      await JsonCache.save(key, raw);
+    }
+    final seen = <String>{};
+    return [
+      for (final e in raw)
+        for (final r in parseRouteList(_wrap([e['i']]), e['c'] as int))
+          if (seen.add(r.routeId)) r,
+    ];
+  }
+
+  /// 노선이 지나는 정류장 전부(양방향, 7일 캐시).
+  Future<List<RouteStop>> routeStops(BusRouteRef route) async {
+    final key = 'bus_route_stops_${route.cityCode}_${route.routeId}';
+    final hit = await JsonCache.load(key, maxAge: kBusLookupCacheAge);
+    List<Map<String, dynamic>> items;
+    if (hit is List && hit.isNotEmpty) {
+      items = [for (final e in hit) if (e is Map) e.cast<String, dynamic>()];
+    } else {
+      items = tagoItems(await _get('BusRouteInfoInqireService/getRouteAcctoThrghSttnList', {
+        'cityCode': '${route.cityCode}',
+        'routeId': route.routeId,
+        'numOfRows': '300',
+      }));
+      if (items.isNotEmpty) await JsonCache.save(key, items);
+    }
+    return [for (final e in items) RouteStop.fromJson(e)];
+  }
+
+  /// 노선의 지금 차 위치. [force]가 아니면 [kRouteVehicleMinGap] 안엔 지난 값.
+  Future<(DateTime, List<BusLocation>)> routeVehicles(BusRouteRef route, {bool force = false}) async {
+    final key = '${route.cityCode}_${route.routeId}';
+    final cached = _vehicleCache[key];
+    final now = DateTime.now();
+    if (!force && cached != null && now.difference(cached.$1) < kRouteVehicleMinGap) {
+      return cached;
+    }
+    final json = await _get('BusLcInfoInqireService/getRouteAcctoBusLcList', {
+      'cityCode': '${route.cityCode}',
+      'routeId': route.routeId,
+      'numOfRows': '100',
+    });
+    final result = (now, [for (final e in tagoItems(json)) BusLocation.fromJson(e)]);
+    _vehicleCache[key] = result;
     return result;
   }
 

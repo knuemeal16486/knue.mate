@@ -10,6 +10,12 @@ import 'nearby_stop.dart';
 
 const int kSejongCityCode = 12;
 
+/// 차 위치를 다시 받는 최소 간격(당겨서 새로 고침은 무시).
+const Duration kRouteVehicleMinGap = Duration(seconds: 20);
+
+/// 정류장 경유 노선·노선 정류장 목록을 기기에 두는 기간.
+const Duration kBusLookupCacheAge = Duration(days: 7);
+
 /// 검색할 도시들.
 const List<int> kBusSearchCities = [kCheongjuCityCode, kSejongCityCode];
 
