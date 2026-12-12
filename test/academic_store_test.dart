@@ -128,6 +128,10 @@ void main() {
   test('academicBaseFrom', () {
     expect(academicBaseFrom(_base), _academic);
     expect(academicBaseFrom('https://y/z/'), 'https://y/z/academic');
+    expect(
+      academicBaseFrom(kNoticeFeedBase),
+      'https://knuemeal16486.github.io/knue.mate/academic',
+    );
   });
 
   test('shouldCheckRemote', () {
