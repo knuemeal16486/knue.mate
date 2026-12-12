@@ -7,6 +7,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'ad_service.dart';
 import 'admin_auth_service.dart';
 import 'analytics.dart';
@@ -285,6 +286,23 @@ Future<void> _activateAppCheck() async {
   }
 }
 
+/// 잡히지 않은 오류를 Crashlytics로 보낸다(앱이 죽는 네이티브 오류는 플러그인이 알아서 보낸다).
+/// 개발 빌드는 보내지 않는다. 화면 오류는 앱이 죽은 게 아니므로 치명적(fatal)으로 세지 않는다.
+void _initCrashlytics() {
+  if (kIsWeb || Firebase.apps.isEmpty) return;
+  try {
+    final crashlytics = FirebaseCrashlytics.instance;
+    unawaited(crashlytics.setCrashlyticsCollectionEnabled(!kDebugMode));
+    FlutterError.onError = crashlytics.recordFlutterError;
+    PlatformDispatcher.instance.onError = (error, stack) {
+      crashlytics.recordError(error, stack);
+      return true;
+    };
+  } catch (e) {
+    debugPrint("Crashlytics 켜기 실패: $e");
+  }
+}
+
 Future<void> _initializeFirebase() async {
   try {
     await Firebase.initializeApp(
@@ -301,6 +319,7 @@ Future<void> _initializeFirebase() async {
           debugPrint("Firebase.initializeApp error: $e");
           return Firebase.app();
         });
+    _initCrashlytics();
     await _activateAppCheck();
     // 익명 로그인. Firestore 쓰기 규칙이 로그인을 요구하므로 제보·별점 같은
     // 기본 기능보다 먼저 끝나 있어야 한다. 실패해도 읽기는 되므로 앱은 뜬다.

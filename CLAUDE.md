@@ -611,6 +611,12 @@ Firebase Analytics(`lib/analytics.dart`)로 **하단 탭 조회만** 센다 — 
 라벨)와 개인정보처리방침을 고친다(아직 안 고쳤다). iOS에는 `GoogleService-Info.plist`가 없어서
 (Dart 옵션으로만 초기화) 앱이 켜진 직후의 자동 이벤트 일부가 빠질 수 있다.
 
+**Crashlytics**(2026-12-12, 1.7.0): 잡히지 않은 Dart 오류(`FlutterError.onError`·`PlatformDispatcher.onError`, 둘 다
+non-fatal — 화면 오류는 앱이 죽은 게 아니다)와 네이티브 크래시를 보낸다(`_initCrashlytics`, main.dart). 개발 빌드는 안 보낸다.
+백그라운드 작업(workmanager)은 넣지 않았다. Android는 Crashlytics Gradle 플러그인 3.x라 google-services 4.4.1 이상이 필요하다
+(4.4.2로 올렸다). **iOS는 dSYM 업로드를 아직 안 넣어서** 네이티브 크래시의 스택이 기호 없이 보인다(Dart 스택은 그대로 읽힌다) —
+필요하면 Codemagic에 dSYM 업로드 단계를 더한다. 스토어 고지에 "비정상 종료 기록·진단"을 더해야 한다(위 사용자 할 일과 같이).
+
 ## 1주년 카드·리뷰 요청 (2026-12-11, 1.7.0)
 
 - **홈 1주년 카드**(`lib/anniversary.dart`): Firestore `app_settings/anniversary`를 앱 실행당 한 번 읽고 기기에 적어 둔다
