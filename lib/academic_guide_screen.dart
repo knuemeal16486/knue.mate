@@ -1,0 +1,806 @@
+// 학사 길잡이: 졸업요건·내 학점 계산·알아 둘 것·규정 찾아보기.
+//
+// 자료는 에셋에서 바로 읽고, 열 때 하루 한 번 수집 사이트의 덮어쓰기를 본다
+// (academic_store.dart). 학교 서버·Firestore에는 요청하지 않는다. 학교 공식
+// 안내처럼 보이지 않게 맨 위에 늘 안내 문구를 두고, "졸업 가능" 같은 판정은
+// 하지 않는다 — 판정은 포털 졸업 자가진단과 학과 사무실의 몫이다.
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import 'academic_assistant.dart';
+import 'academic_calendar.dart' show CalendarCache, academicYearOf;
+import 'academic_courses.dart';
+import 'academic_data.dart';
+import 'academic_home.dart';
+import 'academic_plan.dart';
+import 'academic_plan_screen.dart';
+import 'academic_progress.dart';
+import 'academic_semesters.dart';
+import 'academic_store.dart';
+import 'academic_widgets.dart';
+import 'constants.dart' show themeColor;
+import 'notice_model.dart';
+import 'ui_utils.dart';
+
+enum AcademicSection {
+  home('내 학사'),
+  requirements('졸업요건'),
+  calculator('학점 계산'),
+  topics('알아 둘 것'),
+  regulations('규정');
+
+  const AcademicSection(this.label);
+  final String label;
+}
+
+class AcademicGuideScreen extends StatefulWidget {
+  const AcademicGuideScreen({
+    super.key,
+    this.previewBundle,
+    this.previewEvents,
+    this.previewNow,
+    this.chatTypingDelay = const Duration(milliseconds: 450),
+  });
+
+  /// 있으면 에셋·원격을 건너뛴다(테스트·미리보기용).
+  final AcademicBundle? previewBundle;
+
+  /// 있으면 기기 학사일정 캐시 대신 쓴다(테스트·미리보기용).
+  final List<CalendarEvent>? previewEvents;
+  final DateTime? previewNow;
+  final Duration chatTypingDelay;
+
+  @override
+  State<AcademicGuideScreen> createState() => _AcademicGuideScreenState();
+}
+
+class _AcademicGuideScreenState extends State<AcademicGuideScreen> {
+  AcademicBundle? _bundle;
+  AcademicProfile? _profile;
+  ProgressInput _input = const ProgressInput();
+  bool _ready = false;
+  AcademicSection _section = AcademicSection.home;
+  List<CalendarEvent> _events = const [];
+
+  DateTime get _now => widget.previewNow ?? DateTime.now();
+  Timer? _saveTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    AcademicRepository.bundle.addListener(_onBundle);
+    _start();
+  }
+
+  Future<void> _start() async {
+    if (widget.previewBundle != null) {
+      _bundle = widget.previewBundle;
+    } else {
+      try {
+        await AcademicRepository.load(rootBundle);
+      } catch (e) {
+        debugPrint('학사 자료 읽기 실패: $e');
+      }
+      _bundle = AcademicRepository.bundle.value;
+      unawaited(AcademicRepository.syncRemote());
+    }
+    final profile = await AcademicRepository.readProfile();
+    final input = await AcademicRepository.readInput();
+    final events = widget.previewEvents ?? await _cachedEvents();
+    if (!mounted) return;
+    setState(() {
+      _profile = profile;
+      _input = input;
+      _events = events;
+      _ready = true;
+    });
+  }
+
+  /// 홈 카드가 받아 둔 학사일정만 읽는다 — 학교·Firestore에 새로 묻지 않는다.
+  Future<List<CalendarEvent>> _cachedEvents() async {
+    final now = _now;
+    final ay = academicYearOf(now.year, now.month);
+    final out = <CalendarEvent>[];
+    for (final y in [ay, if (now.month == 2) ay + 1]) {
+      try {
+        final c = await CalendarCache.load(y);
+        if (c != null) out.addAll(c.events);
+      } catch (_) {}
+    }
+    return out;
+  }
+
+  Future<void> _openChat(
+    AssistantContext assistant,
+    String disclaimer,
+    AssistantQuestion? q,
+  ) async {
+    final link = await Navigator.push<AssistantLink>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => AcademicChatScreen(
+          assistant: assistant,
+          disclaimer: disclaimer,
+          initialQuestion: q,
+          focusInput: q == null,
+          typingDelay: widget.chatTypingDelay,
+        ),
+      ),
+    );
+    if (!mounted || link == null) return;
+    setState(
+      () => _section = switch (link) {
+        AssistantLink.calculator => AcademicSection.calculator,
+        AssistantLink.requirements => AcademicSection.requirements,
+        AssistantLink.regulations => AcademicSection.regulations,
+      },
+    );
+  }
+
+  void _onBundle() {
+    if (widget.previewBundle != null || !mounted) return;
+    final b = AcademicRepository.bundle.value;
+    if (b != null) setState(() => _bundle = b);
+  }
+
+  @override
+  void dispose() {
+    AcademicRepository.bundle.removeListener(_onBundle);
+    // 디바운스 중이던 입력도 저장한다.
+    if (_saveTimer?.isActive ?? false) {
+      _saveTimer!.cancel();
+      unawaited(AcademicRepository.saveInput(_input));
+    }
+    super.dispose();
+  }
+
+  void _onInput(ProgressInput i) {
+    _input = i;
+    _saveTimer?.cancel();
+    _saveTimer = Timer(
+      const Duration(milliseconds: 500),
+      () => AcademicRepository.saveInput(_input),
+    );
+  }
+
+  Future<void> _saveProfile(AcademicProfile p) async {
+    await AcademicRepository.saveProfile(p);
+    if (mounted) setState(() => _profile = p);
+  }
+
+  void _editProfile(AcademicBundle b, AcademicProfile? current) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        final isDark = Theme.of(ctx).brightness == Brightness.dark;
+        return Container(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(ctx).size.height * 0.85,
+          ),
+          decoration: BoxDecoration(
+            color: KnueTokens.bg(isDark),
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(KnueTokens.radiusSheet),
+            ),
+          ),
+          child: SafeArea(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(ctx).viewInsets.bottom,
+              ),
+              child: AcademicProfileForm(
+                requirements: b.requirements,
+                courses: b.courses,
+                initial: current,
+                onSave: (p) {
+                  Navigator.pop(ctx);
+                  _saveProfile(p);
+                },
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<Color>(
+      valueListenable: themeColor,
+      builder: (context, color, _) {
+        final isDark = Theme.of(context).brightness == Brightness.dark;
+        final ink = KnueTokens.accentForeground(color, isDark);
+        final b = _bundle;
+        final profile = b == null
+            ? null
+            : validProfile(_profile, b.requirements);
+        final summary = b == null || profile == null || profile.deptId.isEmpty
+            ? null
+            : _profileSummary(b, profile);
+        final onBrand = KnueTokens.onAccent(color);
+        return Scaffold(
+          backgroundColor: KnueTokens.bg(isDark),
+          appBar: AppBar(
+            toolbarHeight: summary == null ? kToolbarHeight : 64,
+            title: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('학사 길잡이', style: academicTitleStyle(color)),
+                if (summary != null)
+                  // 내 학적은 제목 아래에. 누르면 고친다.
+                  InkWell(
+                    borderRadius: BorderRadius.circular(6),
+                    onTap: () => _editProfile(b!, profile),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 2),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              summary,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                                color: onBrand.withValues(alpha: 0.88),
+                                shadows: KnueTokens.headerShadows(color),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 3),
+                          Icon(
+                            Icons.expand_more_rounded,
+                            size: 16,
+                            color: onBrand.withValues(alpha: 0.88),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            backgroundColor: Colors.transparent,
+            flexibleSpace: AppleAppBarFlexibleSpace(
+              themeColor: color,
+              isDark: isDark,
+            ),
+            iconTheme: IconThemeData(color: onBrand),
+          ),
+          body: _body(color, ink, isDark),
+        );
+      },
+    );
+  }
+
+  String _profileSummary(AcademicBundle b, AcademicProfile p) {
+    final year = b.requirements.years[p.admissionYear]!;
+    final dept = year.dept(p.deptId)!;
+    final dbl = p.doubleDeptId == null ? null : year.dept(p.doubleDeptId!);
+    final track = b.courses.years[p.admissionYear]?.track(p.trackId);
+    return [
+      '${p.admissionYear % 100}학번 ${dept.name}',
+      if (dbl != null) '복수전공 ${dbl.name}',
+      if (track != null) '심화 ${track.shortName}',
+      if (p.transfer) '편입',
+    ].join(' · ');
+  }
+
+  Widget _body(Color color, Color ink, bool isDark) {
+    final b = _bundle;
+    if (!_ready) return const Center(child: CircularProgressIndicator());
+    if (b == null) {
+      return const Center(child: Text('학사 자료를 읽지 못했어요'));
+    }
+    final profile = validProfile(_profile, b.requirements);
+    if (profile == null || profile.deptId.isEmpty) {
+      return ListView(
+        children: [
+          AcademicDisclaimerStrip(text: academicDisclaimer(_regsBasis(b))),
+          AcademicProfileForm(
+            requirements: b.requirements,
+            courses: b.courses,
+            initial: profile,
+            onSave: _saveProfile,
+          ),
+        ],
+      );
+    }
+    final year = b.requirements.years[profile.admissionYear]!;
+    final dept = year.dept(profile.deptId)!;
+    final doubleDept = profile.doubleDeptId == null
+        ? null
+        : year.dept(profile.doubleDeptId!);
+    final mail = academicMailUri(
+      _section.label,
+      year: profile.admissionYear,
+      dept: dept.name,
+    );
+    final basis = switch (_section) {
+      AcademicSection.requirements || AcademicSection.calculator => year.source,
+      AcademicSection.home => '${year.source}, ${_regsBasis(b)}',
+      _ => _regsBasis(b),
+    };
+    final topics = [if (profile.transfer) kTransferTopic, ...b.topics.topics];
+    final courseYear = b.courses.years[profile.admissionYear];
+    final track = courseYear?.track(profile.trackId);
+    final semester = estimateSemester(
+      admissionYear: profile.admissionYear,
+      transfer: profile.transfer,
+      now: _now,
+    );
+    final template = year.templates[dept.template];
+    final universe = courseYear == null || template == null
+        ? const <PlanCourse>[]
+        : courseUniverse(
+            courseYear,
+            template: template,
+            deptId: dept.id,
+            college: dept.college,
+            doubleDeptId: doubleDept?.id,
+            trackId: track?.id,
+          );
+    final planStart = nextRegistrationSemester(
+      admissionYear: profile.admissionYear,
+      transfer: profile.transfer,
+      now: _now,
+    );
+    // 체크한 과목 학점을 더한 입력(내 학사 칸의 답도 같은 값을 쓴다).
+    final effective = withTicked(
+      _input,
+      tickedCredits(universe, _input.taken),
+      defaultSemestersLeft: semestersFrom(planStart),
+    );
+    void openPlan(RemainingPlan plan) => Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => AcademicPlanScreen(
+          plan: plan,
+          disclaimer: academicDisclaimer(courseYear?.source ?? year.source),
+          ink: ink,
+          mail: academicMailUri(
+            '남은 학기 설계',
+            year: profile.admissionYear,
+            dept: dept.name,
+          ),
+        ),
+      ),
+    );
+    void openSemesters() {
+      if (courseYear == null) return;
+      Navigator.push(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => AcademicSemesterScreen(
+            year: courseYear,
+            dept: dept,
+            doubleDept: doubleDept,
+            track: track,
+            initial: semester,
+            current: semester,
+            disclaimer: academicDisclaimer(courseYear.source),
+            ink: ink,
+            mail: academicMailUri(
+              '학기별 과목',
+              year: profile.admissionYear,
+              dept: dept.name,
+            ),
+            taken: _input.taken,
+            onTakenChanged: (t) =>
+                setState(() => _onInput(withTaken(_input, t))),
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      children: [
+        AcademicDisclaimerStrip(text: academicDisclaimer(basis)),
+        KnueSegmentedControl<AcademicSection>(
+          items: [
+            for (final s in AcademicSection.values) (value: s, label: s.label),
+          ],
+          selected: _section,
+          onChanged: (s) => setState(() => _section = s),
+          accentColor: color,
+          isDark: isDark,
+        ),
+        Expanded(
+          child: switch (_section) {
+            AcademicSection.home => () {
+              final assistant = buildAssistantContext(
+                year: year,
+                dept: dept,
+                doubleDept: doubleDept,
+                topics: topics,
+                regs: b.regulations,
+                input: effective,
+              );
+              return AcademicHomeView(
+                assistant: assistant,
+                grade: estimateGrade(
+                  admissionYear: profile.admissionYear,
+                  transfer: profile.transfer,
+                  now: _now,
+                ),
+                transfer: profile.transfer,
+                events: _events,
+                now: _now,
+                ink: ink,
+                mail: mail,
+                onOpenCalculator: () =>
+                    setState(() => _section = AcademicSection.calculator),
+                onAsk: (q) =>
+                    _openChat(assistant, academicDisclaimer(basis), q),
+                semester: courseYear == null ? null : semester,
+                semesterSummary: courseYear == null
+                    ? null
+                    : planSummary(
+                        semesterPlan(
+                          courseYear,
+                          deptId: dept.id,
+                          college: dept.college,
+                          doubleDeptId: doubleDept?.id,
+                          trackId: track?.id,
+                        )[semester]!,
+                      ),
+                onOpenSemesters: openSemesters,
+              );
+            }(),
+            AcademicSection.requirements => RequirementsView(
+              year: year,
+              dept: dept,
+              doubleDept: doubleDept,
+              regs: b.regulations,
+              ink: ink,
+              mail: mail,
+            ),
+            AcademicSection.calculator => CalculatorView(
+              // 프로필이 바뀌면 입력 칸을 새로 만든다.
+              key: ValueKey(
+                'calc-${profile.admissionYear}-${dept.id}-${doubleDept?.id}',
+              ),
+              year: year,
+              dept: dept,
+              doubleDept: doubleDept,
+              input: _input,
+              onChanged: _onInput,
+              regs: b.regulations,
+              ink: ink,
+              mail: mail,
+              universe: universe,
+              planStart: courseYear == null ? null : planStart,
+              onOpenPlan: openPlan,
+              onOpenCourses: courseYear == null ? null : openSemesters,
+            ),
+            AcademicSection.topics => TopicsView(
+              topics: topics,
+              regs: b.regulations,
+              ink: ink,
+              mail: mail,
+            ),
+            AcademicSection.regulations => RegulationsView(
+              regs: b.regulations,
+              accent: color,
+              mail: mail,
+            ),
+          },
+        ),
+      ],
+    );
+  }
+
+  String _regsBasis(AcademicBundle b) => '학칙·학사 규정 (${b.regulations.asOf} 정리)';
+}
+
+/// 입학년도·학과·편입·복수전공 고르기.
+class AcademicProfileForm extends StatefulWidget {
+  final Requirements requirements;
+  final Courses courses;
+  final AcademicProfile? initial;
+  final ValueChanged<AcademicProfile> onSave;
+  const AcademicProfileForm({
+    super.key,
+    required this.requirements,
+    required this.courses,
+    required this.initial,
+    required this.onSave,
+  });
+
+  @override
+  State<AcademicProfileForm> createState() => _AcademicProfileFormState();
+}
+
+class _AcademicProfileFormState extends State<AcademicProfileForm> {
+  /// null = "2021 이전".
+  late int? _year = widget.initial?.admissionYear ?? _years.last;
+  late String _dept = widget.initial?.deptId ?? '';
+  late bool _transfer = widget.initial?.transfer ?? false;
+  late String? _double = widget.initial?.doubleDeptId;
+  late String? _track = widget.initial?.trackId;
+
+  List<int> get _years => widget.requirements.years.keys.toList()..sort();
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final ink = KnueTokens.accentForeground(themeColor.value, isDark);
+    final y = _year == null ? null : widget.requirements.years[_year];
+    final mains =
+        y?.departments.where((d) => d.selectable).toList() ?? const [];
+    final doubles = y == null ? const <Dept>[] : doubleMajorOptions(y, _dept);
+    final dept = mains.any((d) => d.id == _dept) ? _dept : null;
+    final dbl = doubles.any((d) => d.id == _double) ? _double : null;
+    // 초등 심화과정은 복수전공이 없을 때만 고른다(복수전공이면 심화과정이 0학점).
+    final tracks = dept == 'elementary' && dbl == null
+        ? widget.courses.years[_year]?.tracks ?? const <CourseTrack>[]
+        : const <CourseTrack>[];
+    final track = tracks.any((t) => t.id == _track) ? _track : null;
+    Widget dropdownRow({
+      required IconData icon,
+      required Color tint,
+      required String title,
+      required Widget field,
+    }) => Padding(
+      padding: const EdgeInsets.fromLTRB(14, 6, 10, 6),
+      child: Row(
+        children: [
+          AcademicIconBadge(icon: icon, color: tint),
+          const SizedBox(width: 12),
+          SizedBox(
+            width: 64,
+            child: Text(
+              title,
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+            ),
+          ),
+          Expanded(child: DropdownButtonHideUnderline(child: field)),
+        ],
+      ),
+    );
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              AcademicIconBadge(
+                icon: Icons.school_rounded,
+                color: ink,
+                size: 44,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      '내 학적 정보',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '입학년도마다 졸업요건이 달라요. 이 기기에만 저장돼요.',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: KnueTokens.caption(isDark),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          const KnueSectionHeader(title: '입학년도'),
+          AcademicCard(
+            padding: const EdgeInsets.all(12),
+            child: SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.start,
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final yr in _years.reversed)
+                    ChoiceChip(
+                      label: Text('$yr'),
+                      selected: _year == yr,
+                      showCheckmark: false,
+                      backgroundColor: Colors.transparent,
+                      side: BorderSide(color: KnueTokens.hairline(isDark)),
+                      selectedColor: ink.withValues(
+                        alpha: isDark ? 0.28 : 0.16,
+                      ),
+                      onSelected: (_) => setState(() => _year = yr),
+                    ),
+                  ChoiceChip(
+                    label: const Text('2021 이전'),
+                    selected: _year == null,
+                    showCheckmark: false,
+                    backgroundColor: Colors.transparent,
+                    side: BorderSide(color: KnueTokens.hairline(isDark)),
+                    selectedColor: ink.withValues(alpha: isDark ? 0.28 : 0.16),
+                    onSelected: (_) => setState(() => _year = null),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (y == null)
+            AcademicCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    '아직 자료가 없어요',
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '2021학년도 이전 입학생의 교육과정 자료는 아직 넣지 못했어요. '
+                    '자료를 보내 주시면 추가할게요.',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: KnueTokens.caption(isDark),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () async {
+                      try {
+                        await launchUrl(
+                          academicMailUri('자료 요청', dept: '2021 이전'),
+                        );
+                      } catch (_) {}
+                    },
+                    child: Text('메일로 알려 주기', style: TextStyle(color: ink)),
+                  ),
+                ],
+              ),
+            )
+          else ...[
+            const SizedBox(height: 4),
+            const KnueSectionHeader(title: '학과'),
+            AcademicGroupCard(
+              children: [
+                dropdownRow(
+                  icon: Icons.menu_book_rounded,
+                  tint: academicAreaColor('전공', isDark),
+                  title: '주전공',
+                  field: DropdownButton<String>(
+                    isExpanded: true,
+                    value: dept,
+                    hint: const Text('학과를 골라 주세요'),
+                    items: [
+                      for (final d in mains)
+                        DropdownMenuItem(value: d.id, child: Text(d.name)),
+                    ],
+                    onChanged: (v) => setState(() {
+                      _dept = v ?? '';
+                      if (_double == _dept) _double = null;
+                    }),
+                  ),
+                ),
+                dropdownRow(
+                  icon: Icons.call_split_rounded,
+                  tint: academicAreaColor(kDoubleMajorPrefix, isDark),
+                  title: '복수전공',
+                  field: DropdownButton<String?>(
+                    isExpanded: true,
+                    value: dbl,
+                    items: [
+                      const DropdownMenuItem<String?>(
+                        value: null,
+                        child: Text('없음'),
+                      ),
+                      for (final d in doubles)
+                        DropdownMenuItem<String?>(
+                          value: d.id,
+                          child: Text(d.name),
+                        ),
+                    ],
+                    onChanged: (v) => setState(() => _double = v),
+                  ),
+                ),
+                if (tracks.isNotEmpty)
+                  dropdownRow(
+                    icon: Icons.auto_stories_rounded,
+                    tint: KnueTokens.inkAt(5, isDark),
+                    title: '심화과정',
+                    field: DropdownButton<String?>(
+                      key: const ValueKey('track-dropdown'),
+                      isExpanded: true,
+                      value: track,
+                      items: [
+                        const DropdownMenuItem<String?>(
+                          value: null,
+                          child: Text('아직 안 정함'),
+                        ),
+                        for (final t in tracks)
+                          DropdownMenuItem<String?>(
+                            value: t.id,
+                            child: Text(t.shortName),
+                          ),
+                      ],
+                      onChanged: (v) => setState(() => _track = v),
+                    ),
+                  ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 4, 8, 4),
+                  child: Row(
+                    children: [
+                      AcademicIconBadge(
+                        icon: Icons.swap_horiz_rounded,
+                        color: KnueTokens.inkAt(2, isDark),
+                      ),
+                      const SizedBox(width: 12),
+                      const Expanded(
+                        child: Text(
+                          '편입생이에요',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      Switch(
+                        value: _transfer,
+                        activeThumbColor: ink,
+                        onChanged: (v) => setState(() => _transfer = v),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              height: 48,
+              child: FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: themeColor.value,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                onPressed: dept == null
+                    ? null
+                    : () => widget.onSave(
+                        AcademicProfile(
+                          admissionYear: _year!,
+                          deptId: dept,
+                          transfer: _transfer,
+                          doubleDeptId: dbl,
+                          trackId: track,
+                        ),
+                      ),
+                child: Text(
+                  '저장',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: KnueTokens.onAccent(themeColor.value),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}

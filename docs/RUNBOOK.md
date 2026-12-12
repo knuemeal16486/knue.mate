@@ -153,6 +153,33 @@ Could you share the exact device and steps? We will fix it promptly.
 
 ---
 
+## §8. 학사 길잡이 자료가 틀렸다는 제보
+
+**증상** — 메일 제목 `[학사 길잡이] {화면} {입학년도} {학과}`. 졸업요건 학점·규정 조문·주제 카드 문장이 원문과 다르다.
+
+**확인할 곳** — 원문(교육과정 안내 PDF의 그 쪽, 학교 홈페이지 규정집). 앱 화면의 "근거: … 쪽"이 원문 위치다.
+
+**조치** — 휴대폰 브라우저로 GitHub 저장소:
+1. `assets/academic/`에서 틀린 파일(`requirements.json`·`topics.json`·`regulations.json`)을 연다 → Raw → 전체 복사.
+2. `tool/feed_site/academic/`에서 **Add file → Create new file**, 이름은 같은 파일 이름, 내용을 붙여 넣고 틀린 곳을 고친다.
+   맨 위 `"asOf"`를 오늘 날짜(`2027-01-05` 형식)로 바꾼다. 자신 없는 값이면 그 항목에 `"uncertain": true`.
+3. Commit(main). `index.json`은 건드리지 않는다(워크플로가 해시를 적는다).
+4. 다음 수집 회차(30분 안) 뒤 `https://knuemeal16486.github.io/knue.mate/academic/index.json`에 그 파일 이름이 보이면 끝.
+   기기는 학사 화면을 열 때 하루 한 번 확인하므로 사용자에게는 최대 하루 늦게 간다.
+
+JSON이 깨지면 기기가 그 파일을 버리고 이전 자료를 쓴다(앱이 망가지지 않는다). 다음 앱 배포 때 고친 내용을 `assets/academic/`에
+넣고 덮어쓰기 파일은 지운다.
+
+**되돌리기** — `tool/feed_site/academic/`의 그 파일을 지운다. 이미 받은 기기는 그 파일을 계속 쓴다 — 되돌리려면 지우는 대신
+원래 내용에 `asOf`만 오늘로 올려 다시 올린다.
+
+**사용자 영향** — 자료 하나만 바뀐다. 학교 서버·Firestore 요청은 없다.
+
+**첫 배포 뒤 한 번** — `curl -sI https://knuemeal16486.github.io/knue.mate/academic/index.json`이 200인지 본다
+(워크플로의 `cp -r tool/feed_site/academic site/academic` 줄이 Pages에 올리는지).
+
+---
+
 ## 만료일 표
 
 값(토큰·키 자체)은 **절대 적지 않는다.** 날짜만 적는다.

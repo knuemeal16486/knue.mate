@@ -623,6 +623,70 @@ Firebase Analytics(`lib/analytics.dart`)로 **하단 탭 조회만** 센다 — 
   식단을 본 날이 서로 다른 날로 3일 이상(`shouldAskForReview`). 식단 탭이 그려질 때 판정한다. 보상·유도 문구는
   넣지 않는다(양 스토어 정책). 기록은 기기에만 두고 설정 초기화에도 남는다.
 
+## 학사 길잡이 (2026-12-12, 1.7.0)
+
+홈 빠른 메뉴 **학사**(예전 캠퍼스런 자리) → `AcademicGuideScreen`(`lib/academic_guide_screen.dart`, 조각은
+`lib/academic_widgets.dart`). 내 학사·졸업요건 표·내 학점 계산·알아 둘 것·규정 찾아보기 다섯 칸. 학교 서버·Firestore 요청 없음.
+
+- **모양**: 앱 공용 부품(`KnueCard`·`KnueSectionHeader`·`KnueStatusChip`)과 설정 화면식 색 네모 아이콘 줄을 쓴다.
+  영역(교양·교직·전공·복수전공·자유선택)의 아이콘·색은 `academicAreaIcon`·`academicAreaColor` 하나로 맞춘다.
+  학적은 앱바 제목 아래(누르면 수정). 그림 확인: `flutter test test/academic_preview.dart` → build/academic_preview_*.png.
+- **내 학사 칸**(`lib/academic_home.dart`, 순수 함수는 `lib/academic_assistant.dart`): 내 카드(학년은 입학년도로 어림한
+  "추정"), 다음에 챙길 것(기기에 저장된 학사일정 `CalendarCache.load`만 읽는다 — 새 요청 없음 — 45일 안 3개 + 덜 채운
+  점검 항목), 물어보기. **대화형 길잡이는 AI가 아니다** — `answerAssistant`가 낱말로 의도·주제를 고르고 요건표·주제 카드·
+  내 입력으로 답하며, 없으면 규정 검색 상위 3개. 대화는 저장하지 않는다. 질문·낱말을 더하면 `_personalWords`·`_topicWords`.
+- **학기별 과목**(내 학사 칸의 줄 → `AcademicSemesterScreen`, `lib/academic_semesters.dart`; 순수 함수는
+  `lib/academic_courses.dart`의 `semesterPlan`): 1학년 1학기~4학년 2학기에 전공·복수전공·초등 심화·교직(제1·2대학 /
+  제3·4대학)·교육실습을 놓는다. 학기는 교육과정의 **편성** 학기라 화면에 "실제 개설은 수강편람"을 적는다. 교양은 학기가
+  없다. 국어교육과는 원문이 "1~2학년 / 3~4학년"으로만 묶어 두어 두 학년에 다 보인다. 같은 과목이 여러 학기에 편성되면
+  "…에도" 칩. 대학이 없는 학과(반도체·바이오의약)는 교직·교육실습을 넣지 않는다. 지금 학기는 `estimateSemester`(휴학 모름).
+- **들은 과목 체크·남은 학기 설계**(`lib/academic_plan.dart` 순수 함수, 화면 `lib/academic_plan_screen.dart`):
+  학기별 과목 화면의 체크(`ProgressInput.taken`, 과목 번호·교육실습은 `practicum:{이름}`)가 그 과목의 요건 칸 학점으로
+  더해진다(`courseRowKey` — 원문 구분 → 요건표 칸, `withTicked`). 손으로 적은 칸 값은 그대로 두고 체크 학점을 **더한다**.
+  학점 계산 칸 맨 위 카드 → 계획 화면: 다음 신청 학기(`nextRegistrationSemester` — 방학이면 곧 시작할 학기)부터 남은 학기
+  수(학생이 적은 값, 없으면 4학년 2학기까지 — 넘으면 "추가 학기 N")만큼 안 들은 과목을 놓는다(`planRemaining`: 교육실습 →
+  ★ → 기본 → 교직 → 나머지, 편성 학기와 같은 차례(1·2학기)에, 학기 합계는 신청 상한 이하). 과목 목록이 없는 칸(교양·
+  자유선택)은 남는 자리에 학점만, 끝내 못 넣은 학점은 주황 안내. 과목은 해마다 같은 차례에 열린다고 보는 **예시**라
+  "실제 개설은 수강편람"을 적는다. 기술교육과 '융합' 과목은 요건 칸이 없어 체크해도 학점에 안 들어간다.
+  성적표 사진 읽기(AI)는 수요가 있으면 나중에(사용자 결정).
+- **학적 고르기**: 복수전공 후보는 `doubleMajorOptions`(복수전공 지침 제2·6조 — 주전공 빼고, 특수교육과 안의 다른 과정은
+  빼고, 연계전공은 관련 학과 학생만). 초등교육과이고 복수전공이 없으면 **심화과정**(11개, `trackId`)을 고른다.
+
+- **학교 공식 안내처럼 보이지 않게** 맨 위에 늘 안내 문구(`academicDisclaimer`)를 두고 학교 로고를 쓰지 않는다.
+  "졸업 가능" 같은 판정 문구는 쓰지 않는다(테스트가 잡는다) — 판정은 포털 졸업 자가진단·학과 사무실 몫.
+  원문이 모호하거나 문서끼리 다른 값은 `uncertain`(주황 "확인 필요" 칩, 누르면 사유).
+- **자료 네 파일**(`assets/academic/`, 모두 `schema: 1`·`asOf`): `requirements.json`(2022~2026 입학년도별 요건표
+  틀·학과·그해 규칙·교원자격 점검값), `topics.json`(주제 카드 9개, 문장마다 근거 조문·쪽), `regulations.json`(규정 9개
+  조문 전문·표), `courses.json`(학과 과목표·초등 심화 11개·교직이론/소양·교육실습 시기, 과목 하나가 한 줄 — 약 1.2MB).
+  2021 이전 입학년도는 없다("아직 자료가 없어요" + 메일).
+- **다시 만들기**: 원문 PDF(교육과정 안내 2022~2026, 학칙·규정)는 **저장소에 넣지 않는다**. PyMuPDF는 도구 전용이다.
+  ```bash
+  python -I tool/build_academic.py <PDF 폴더> --part regulations    # → regulations.json
+  python -I tool/build_academic.py <PDF 폴더> --part requirements   # → requirements.json
+  python -I tool/build_academic.py <PDF 폴더> --part courses        # → courses.json (약 2분)
+  ```
+  `courses`는 표 칸이 아니라 **글자 좌표**로 읽는다 — PDF가 과목명 끝 글자를 옆 칸 R.E.I.와, 학점을 소계와 한 단어로
+  붙여 놓는 곳이 많아서다. 학점은 과목 번호 줄에서 찾아 가장 가까운 학기 칸에 붙이고(칸 경계에 걸친 것도),
+  두 줄로 쓴 과목명은 위아래 과목 번호의 중간까지 읽는다. 학과마다 8과목 이상·심화 11개·심화마다 21학점 이상·
+  교직이론 대학 묶음마다 9과목인지 보고 아니면 멈춘다. 교육실습 시기는 표 모양이 해마다 달라 빌더에 적어 두고
+  원문에 그 글자가 있는지만 본다. 원문의 오타(2022 윤리 "사회사상사" 학점 "3-30")·같은 과목 두 번(2026 음악
+  511-116)은 그대로 받거나 합친다.
+  `-I`라 스크립트 폴더가 import 경로에 안 들어간다 — 빌더는 한 파일로 둔다. 결과는 결정적이다(두 번 돌려 같은 파일).
+  사람이 고친 값(PDF가 글자를 붙여 뽑은 곳, 손으로 넣은 표, 각주 띄어쓰기, 학과 규칙 `uncertain`)은
+  `tool/academic_src/fixes.json`. 빌더는 PDF의 소계·합계와 제11조 졸업학점으로 스스로 검산하고, 고침 하나라도 안 맞으면
+  멈춘다. `topics.json`은 손으로 쓴 자료다 — 인용(`quote`)은 그 조문 본문에 글자 그대로 있어야 한다
+  (`academic_regulations_test`). 무엇을 어떻게 확인했는지는 `docs/academic_audit.md`.
+- **새 학년도 교육과정이 나오면**: 빌더의 `YEARS`에 해를 더하고(학과가 늘면 `DEPTS`도) 다시 만든다.
+- **계산**(`computeGraduationProgress`, 순수 함수): 초과분은 전공 기본 → 같은 과정의 선택 → 자유선택 순으로 넘긴다.
+  복수전공이면 그 학과 틀의 복수전공 열을 더하고 자유선택(초등이면 심화과정도)을 0으로. 학기당 상한은 직전 평점 3.1
+  이상 24, 아니면 21. 입력은 기기에만(`academic_input`, 설정 초기화에도 남는다).
+- **휴대폰으로 고치기(덮어쓰기)**: 고친 파일 전체를 GitHub 웹에서 `tool/feed_site/academic/`에 올린다
+  (`asOf`는 에셋과 같거나 더 늦게). `index.json`의 해시는 collect-notices 워크플로가 `tool/academic_index.py`로
+  다시 적으므로 손대지 않는다. 다음 수집 회차(30분) 뒤 Pages `…/knue.mate/academic/`에 올라가고, 기기는 학사 화면을
+  열 때 하루 한 번 `index.json`만 보고 해시가 바뀐 파일만 받는다(`lib/academic_store.dart`). 형식이 틀리거나 `schema`가
+  다르거나 에셋보다 `asOf`가 오래된 파일은 기기가 버린다. 고친 내용을 에셋에 넣어 배포한 뒤에는 덮어쓰기 파일을 지운다.
+  주소는 `NoticeFeedSettings.base`의 `/feed` → `/academic`(`academicBaseFrom`).
+
 ## 식단 탭 광고 자리 (2026-11-12, 사용자 결정)
 
 식단 탭은 가장 자주 보는 화면이라 **광고를 식단 카드 아래**에 둔다(0309885에서
@@ -700,6 +764,10 @@ flutter test test/bus_preview.dart         # 버스 탭 화면 → build/bus_pre
   없으면 심사에서 걸린다.
 
 ## 남은 일
+
+**캠퍼스런 입구 없음**(2026-12-12, 사용자 결정) — 홈 빠른 메뉴 자리를 학사에 넘겼고, `AppTab.run`은
+하단 탭(`navigableTabs`)에서 이미 빠져 있어 지금은 들어갈 길이 없다. 쓰는 사람이 거의 없어 지우되,
+**나중에 캠퍼스맵의 부가 기능으로 다시 붙인다**. 그때까지 `lib/campus_run_screen.dart`는 지우지 않는다.
 
 **사용자 입력이 필요**
 - 태성탑연로 386 **디저트39** — 위치를 모른다. 382(x=122)와 396-28(x=158) 사이,
