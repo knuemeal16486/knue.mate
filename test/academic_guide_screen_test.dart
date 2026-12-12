@@ -122,6 +122,8 @@ void main() {
 
   testWidgets('question opens chat, answers, and links back', (tester) async {
     await pumpScreen(tester);
+    await tester.ensureVisible(find.text('남은 학점은?'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('남은 학점은?'));
     await tester.pumpAndSettle();
     await tester.pump(const Duration(milliseconds: 10));
@@ -143,6 +145,59 @@ void main() {
     await tester.pump(const Duration(milliseconds: 10));
     await tester.pumpAndSettle();
     expect(find.textContaining('제55조 수강 신청 학점'), findsWidgets);
+  });
+
+  testWidgets('semester screen shows courses for each of 8 semesters', (
+    tester,
+  ) async {
+    await pumpScreen(tester);
+    expect(find.text('1학년 2학기 과목'), findsOneWidget); // 2026-12 → 1-2
+    await tester.ensureVisible(find.byKey(const ValueKey('open-semesters')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('open-semesters')));
+    await tester.pumpAndSettle();
+    expect(find.text('학기별 과목'), findsOneWidget);
+    expect(find.text('지금(추정)'), findsOneWidget);
+    expect(find.text('국어교육론'), findsOneWidget);
+    expect(find.textContaining('1~2학년 중'), findsWidgets);
+    await tester.scrollUntilVisible(
+      find.text('교육학개론'), // 제1·2대학 교직 1-2
+      300,
+      scrollable: find.descendant(
+        of: find.byKey(const PageStorageKey('semester-1-2')),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    expect(find.text('교육학개론'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('sem-3-2')));
+    await tester.pumpAndSettle();
+    expect(find.text('3학년 2학기'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('교육실습Ⅰ'),
+      300,
+      scrollable: find.descendant(
+        of: find.byKey(const PageStorageKey('semester-3-2')),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    expect(find.text('교육실습Ⅰ'), findsOneWidget);
+    expect(find.textContaining('졸업 가능'), findsNothing);
+  });
+
+  testWidgets('elementary asks for 심화과정 only without a double major', (
+    tester,
+  ) async {
+    await pumpScreen(tester, profile: false);
+    await tester.tap(find.text('학과를 골라 주세요'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('초등교육과').last);
+    await tester.pumpAndSettle();
+    expect(find.text('심화과정'), findsOneWidget);
+    await tester.tap(find.text('없음'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('국어교육과').last);
+    await tester.pumpAndSettle();
+    expect(find.text('심화과정'), findsNothing);
   });
 
   test('mail subject format', () {

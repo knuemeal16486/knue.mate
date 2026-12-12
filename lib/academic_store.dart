@@ -11,6 +11,7 @@ import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'academic_courses.dart';
 import 'academic_data.dart';
 import 'academic_progress.dart';
 import 'notice_feed.dart' show NoticeFeedSettings;
@@ -20,11 +21,6 @@ const String kAcademicInputKey = 'academic_input';
 const String kAcademicRemoteCheckedKey = 'academic_remote_checked';
 const String kAcademicRemoteHashesKey = 'academic_remote_hashes';
 const String kAcademicRemoteFilePrefix = 'academic_remote_';
-const List<String> kAcademicFiles = [
-  'requirements.json',
-  'topics.json',
-  'regulations.json',
-];
 
 class AcademicProfile {
   final int admissionYear;
@@ -33,11 +29,15 @@ class AcademicProfile {
   final String deptId;
   final bool transfer;
   final String? doubleDeptId;
+
+  /// 초등교육과 심화과정(courses.json의 트랙 id). 복수전공이면 쓰지 않는다.
+  final String? trackId;
   const AcademicProfile({
     required this.admissionYear,
     required this.deptId,
     required this.transfer,
     this.doubleDeptId,
+    this.trackId,
   });
 
   Map<String, dynamic> toJson() => {
@@ -45,6 +45,7 @@ class AcademicProfile {
     'deptId': deptId,
     'transfer': transfer,
     if (doubleDeptId != null) 'doubleDeptId': doubleDeptId,
+    if (trackId != null) 'trackId': trackId,
   };
 
   factory AcademicProfile.fromJson(Map<String, dynamic> j) => AcademicProfile(
@@ -52,6 +53,7 @@ class AcademicProfile {
     deptId: j['deptId'] as String? ?? '',
     transfer: j['transfer'] == true,
     doubleDeptId: j['doubleDeptId'] as String?,
+    trackId: j['trackId'] as String?,
   );
 }
 
@@ -68,6 +70,7 @@ AcademicProfile? validProfile(AcademicProfile? p, Requirements r) {
     transfer: p.transfer,
     // 연계전공은 주전공으로는 못 고르지만 복수전공으로는 고른다.
     doubleDeptId: double?.id,
+    trackId: p.deptId == 'elementary' && double == null ? p.trackId : null,
   );
 }
 
@@ -124,6 +127,7 @@ String _asOf(Object parsed) => switch (parsed) {
   Requirements r => r.asOf,
   Topics t => t.asOf,
   Regulations g => g.asOf,
+  Courses c => c.asOf,
   _ => '',
 };
 
@@ -131,11 +135,13 @@ AcademicBundle _replace(AcademicBundle b, Object parsed) => AcademicBundle(
   requirements: parsed is Requirements ? parsed : b.requirements,
   topics: parsed is Topics ? parsed : b.topics,
   regulations: parsed is Regulations ? parsed : b.regulations,
+  courses: parsed is Courses ? parsed : b.courses,
 );
 
 Object _part(AcademicBundle b, String name) => switch (name) {
   'requirements.json' => b.requirements,
   'topics.json' => b.topics,
+  'courses.json' => b.courses,
   _ => b.regulations,
 };
 

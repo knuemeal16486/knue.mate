@@ -10,7 +10,7 @@ import sys
 folder = sys.argv[1]
 files = {
     name: hashlib.sha256(open(os.path.join(folder, name), 'rb').read()).hexdigest()[:16]
-    for name in ('requirements.json', 'topics.json', 'regulations.json')
+    for name in ('requirements.json', 'topics.json', 'regulations.json', 'courses.json')
     if os.path.exists(os.path.join(folder, name))
 }
 with open(os.path.join(folder, 'index.json'), 'w') as f:

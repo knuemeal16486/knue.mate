@@ -12,9 +12,11 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'academic_assistant.dart';
 import 'academic_calendar.dart' show CalendarCache, academicYearOf;
+import 'academic_courses.dart';
 import 'academic_data.dart';
 import 'academic_home.dart';
 import 'academic_progress.dart';
+import 'academic_semesters.dart';
 import 'academic_store.dart';
 import 'academic_widgets.dart';
 import 'constants.dart' show themeColor;
@@ -191,6 +193,7 @@ class _AcademicGuideScreenState extends State<AcademicGuideScreen> {
               ),
               child: AcademicProfileForm(
                 requirements: b.requirements,
+                courses: b.courses,
                 initial: current,
                 onSave: (p) {
                   Navigator.pop(ctx);
@@ -280,9 +283,11 @@ class _AcademicGuideScreenState extends State<AcademicGuideScreen> {
     final year = b.requirements.years[p.admissionYear]!;
     final dept = year.dept(p.deptId)!;
     final dbl = p.doubleDeptId == null ? null : year.dept(p.doubleDeptId!);
+    final track = b.courses.years[p.admissionYear]?.track(p.trackId);
     return [
       '${p.admissionYear % 100}학번 ${dept.name}',
       if (dbl != null) '복수전공 ${dbl.name}',
+      if (track != null) '심화 ${track.shortName}',
       if (p.transfer) '편입',
     ].join(' · ');
   }
@@ -300,6 +305,7 @@ class _AcademicGuideScreenState extends State<AcademicGuideScreen> {
           AcademicDisclaimerStrip(text: academicDisclaimer(_regsBasis(b))),
           AcademicProfileForm(
             requirements: b.requirements,
+            courses: b.courses,
             initial: profile,
             onSave: _saveProfile,
           ),
@@ -322,6 +328,36 @@ class _AcademicGuideScreenState extends State<AcademicGuideScreen> {
       _ => _regsBasis(b),
     };
     final topics = [if (profile.transfer) kTransferTopic, ...b.topics.topics];
+    final courseYear = b.courses.years[profile.admissionYear];
+    final track = courseYear?.track(profile.trackId);
+    final semester = estimateSemester(
+      admissionYear: profile.admissionYear,
+      transfer: profile.transfer,
+      now: _now,
+    );
+    void openSemesters() {
+      if (courseYear == null) return;
+      Navigator.push(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => AcademicSemesterScreen(
+            year: courseYear,
+            dept: dept,
+            doubleDept: doubleDept,
+            track: track,
+            initial: semester,
+            current: semester,
+            disclaimer: academicDisclaimer(courseYear.source),
+            ink: ink,
+            mail: academicMailUri(
+              '학기별 과목',
+              year: profile.admissionYear,
+              dept: dept.name,
+            ),
+          ),
+        ),
+      );
+    }
 
     return Column(
       children: [
@@ -362,6 +398,19 @@ class _AcademicGuideScreenState extends State<AcademicGuideScreen> {
                     setState(() => _section = AcademicSection.calculator),
                 onAsk: (q) =>
                     _openChat(assistant, academicDisclaimer(basis), q),
+                semester: courseYear == null ? null : semester,
+                semesterSummary: courseYear == null
+                    ? null
+                    : planSummary(
+                        semesterPlan(
+                          courseYear,
+                          deptId: dept.id,
+                          college: dept.college,
+                          doubleDeptId: doubleDept?.id,
+                          trackId: track?.id,
+                        )[semester]!,
+                      ),
+                onOpenSemesters: openSemesters,
               );
             }(),
             AcademicSection.requirements => RequirementsView(
@@ -409,11 +458,13 @@ class _AcademicGuideScreenState extends State<AcademicGuideScreen> {
 /// 입학년도·학과·편입·복수전공 고르기.
 class AcademicProfileForm extends StatefulWidget {
   final Requirements requirements;
+  final Courses courses;
   final AcademicProfile? initial;
   final ValueChanged<AcademicProfile> onSave;
   const AcademicProfileForm({
     super.key,
     required this.requirements,
+    required this.courses,
     required this.initial,
     required this.onSave,
   });
@@ -428,6 +479,7 @@ class _AcademicProfileFormState extends State<AcademicProfileForm> {
   late String _dept = widget.initial?.deptId ?? '';
   late bool _transfer = widget.initial?.transfer ?? false;
   late String? _double = widget.initial?.doubleDeptId;
+  late String? _track = widget.initial?.trackId;
 
   List<int> get _years => widget.requirements.years.keys.toList()..sort();
 
@@ -438,10 +490,14 @@ class _AcademicProfileFormState extends State<AcademicProfileForm> {
     final y = _year == null ? null : widget.requirements.years[_year];
     final mains =
         y?.departments.where((d) => d.selectable).toList() ?? const [];
-    final doubles =
-        y?.departments.where((d) => d.id != _dept).toList() ?? const [];
+    final doubles = y == null ? const <Dept>[] : doubleMajorOptions(y, _dept);
     final dept = mains.any((d) => d.id == _dept) ? _dept : null;
     final dbl = doubles.any((d) => d.id == _double) ? _double : null;
+    // 초등 심화과정은 복수전공이 없을 때만 고른다(복수전공이면 심화과정이 0학점).
+    final tracks = dept == 'elementary' && dbl == null
+        ? widget.courses.years[_year]?.tracks ?? const <CourseTrack>[]
+        : const <CourseTrack>[];
+    final track = tracks.any((t) => t.id == _track) ? _track : null;
     Widget dropdownRow({
       required IconData icon,
       required Color tint,
@@ -613,6 +669,29 @@ class _AcademicProfileFormState extends State<AcademicProfileForm> {
                     onChanged: (v) => setState(() => _double = v),
                   ),
                 ),
+                if (tracks.isNotEmpty)
+                  dropdownRow(
+                    icon: Icons.auto_stories_rounded,
+                    tint: KnueTokens.inkAt(5, isDark),
+                    title: '심화과정',
+                    field: DropdownButton<String?>(
+                      key: const ValueKey('track-dropdown'),
+                      isExpanded: true,
+                      value: track,
+                      items: [
+                        const DropdownMenuItem<String?>(
+                          value: null,
+                          child: Text('아직 안 정함'),
+                        ),
+                        for (final t in tracks)
+                          DropdownMenuItem<String?>(
+                            value: t.id,
+                            child: Text(t.shortName),
+                          ),
+                      ],
+                      onChanged: (v) => setState(() => _track = v),
+                    ),
+                  ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(14, 4, 8, 4),
                   child: Row(
@@ -660,6 +739,7 @@ class _AcademicProfileFormState extends State<AcademicProfileForm> {
                           deptId: dept,
                           transfer: _transfer,
                           doubleDeptId: dbl,
+                          trackId: track,
                         ),
                       ),
                 child: Text(

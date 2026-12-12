@@ -3,6 +3,7 @@
 
     python -I tool/build_academic.py <원문 PDF 폴더> --part regulations
     python -I tool/build_academic.py <원문 PDF 폴더> --part requirements
+    python -I tool/build_academic.py <원문 PDF 폴더> --part courses
 
 원문 PDF는 저장소에 넣지 않는다(학교 문서). PyMuPDF(pymupdf)가 필요하다 —
 도구 전용이고 앱 의존성이 아니다. 사람이 고친 값은 tool/academic_src/fixes.json.
@@ -569,6 +570,25 @@ def _page_footnotes(page, tables, spaced):
     return out
 
 
+def _dept_spans(pages_ns):
+    """학과 쪽 범위: "학과이름" 제목 다음에 소개("…은/는" 또는 "▣ 학과(전공) 소개")가 오는 쪽부터 다음 학과 앞까지."""
+    names = []
+    for did, name, tpl, college in DEPTS:
+        if name not in [n for n, _ in names]:
+            pg = next((i + 1 for i, t in enumerate(pages_ns) if i > 40 and re.search(
+                re.escape(name) + r'(?:(?:본|한국교원대학교)?' + re.escape(name) + r'[은는]|' + re.escape(name[:-1]) + r'[은는]|▣학과)',
+                t)), None)
+            names.append((name, pg))
+    starts = sorted(pg for _, pg in names if pg)
+    rng, span = {}, {}
+    for name, pg in names:
+        if pg:
+            nxt = next((s for s in starts if s > pg), pg + 8)
+            rng[name] = ''.join(pages_ns[pg - 1:nxt - 1])
+            span[name] = (pg, nxt)
+    return names, rng, span
+
+
 def build_requirements(folder, fixes):
     import pymupdf  # 도구 전용
     years = {}
@@ -610,21 +630,7 @@ def build_requirements(folder, fixes):
         if want - set(templates):
             sys.exit(f'{year}: 틀이 빠짐 {want - set(templates)}')
 
-        # 학과 쪽 범위: "학과이름" 제목 다음에 소개("…은/는" 또는 "▣ 학과(전공) 소개")가 오는 쪽부터 다음 학과 앞까지.
-        names = []
-        for did, name, tpl, college in DEPTS:
-            if name not in [n for n, _ in names]:
-                pg = next((i + 1 for i, t in enumerate(pages_ns) if i > 40 and re.search(
-                    re.escape(name) + r'(?:(?:본|한국교원대학교)?' + re.escape(name) + r'[은는]|' + re.escape(name[:-1]) + r'[은는]|▣학과)',
-                    t)), None)
-                names.append((name, pg))
-        starts = sorted(pg for _, pg in names if pg)
-        rng, span = {}, {}
-        for name, pg in names:
-            if pg:
-                nxt = next((s for s in starts if s > pg), pg + 8)
-                rng[name] = ''.join(pages_ns[pg - 1:nxt - 1])
-                span[name] = (pg, nxt)
+        names, rng, span = _dept_spans(pages_ns)
 
         def page_in(name, key):
             a, b = span[name]
@@ -698,24 +704,328 @@ def build_requirements(folder, fixes):
     return {'schema': SCHEMA, 'asOf': fixes['asOf'], 'years': {str(k): v for k, v in years.items()}}
 
 
+# ---------------------------------------------------------------- 학기별 과목표
+
+COURSE_NO = re.compile(r'^\d{3}-\d{3}$')
+HOURS = re.compile(r'^\d+-\d+-\d+$')
+SPECIAL_HEADS = [('유아특수', 'special_kinder'), ('초등특수', 'special_elem'), ('중등특수', 'special_secondary')]
+TRACK_IDS = {'초등교육학': 'education', '국어': 'korean', '영어': 'english', '도덕': 'ethics', '사회': 'social',
+             '수학': 'math', '과학': 'science', '실과': 'practical', '음악': 'music', '미술': 'art', '체육': 'pe'}
+
+
+def _col_bounds(t):
+    """열마다 가장 좁은 칸의 x 범위 — 가로로 병합된 칸에 끌려가지 않는다."""
+    n = len(t.rows[0].cells)
+    best = [None] * n
+    for row in t.rows:
+        for i, c in enumerate(row.cells):
+            if c and (best[i] is None or c[2] - c[0] < best[i][1] - best[i][0]):
+                best[i] = (c[0], c[2])
+    return best
+
+
+def _page_chars(page):
+    return [(c['bbox'], c['c']) for b in page.get_text('rawdict')['blocks']
+            for ln in b.get('lines', []) for sp in ln['spans'] for c in sp['chars']]
+
+
+def _mid(a, b):
+    return (a + b) / 2
+
+
+# 학점-이론-실습은 한 자리씩이다. 2022 윤리교육과 "사회사상사"는 원문이 "3-30"(가운데 붙임표 빠짐)이라 붙임표를 하나 빠뜨려도 받는다.
+HOURS_IN = re.compile(r'(?<!\d)\d-\d-?\d(?!\d)|P/F')
+
+
+def _hours_on_line(chars, y, x_from):
+    """높이 [y] 줄에서 x_from 오른쪽의 학점 표기("3-3-0", "P/F")와 그 가운데 x.
+    PDF가 옆 칸 글자와 붙여 놓거나 칸 경계에 걸쳐 찍은 표기도 잡는다."""
+    line = sorted(((bb, ch) for bb, ch in chars
+                   if abs(_mid(bb[1], bb[3]) - y) < 4 and _mid(bb[0], bb[2]) > x_from),
+                  key=lambda e: e[0][0])
+    # 글자 사이가 4pt 넘게 벌어지거나 빈칸이 있으면 다른 칸이다(학점 "3-3-0" 뒤 소계 "3"이 붙어 "3-3-03"이 되지 않게).
+    text, idx = '', []
+    for k, (bb, ch) in enumerate(line):
+        if k and bb[0] - line[k - 1][0][2] > 4:
+            text += ' '
+            idx.append(None)
+        text += ch if ch.strip() else ' '  # PDF의 빈칸도 칸 경계로 본다("H2 3-3-0")
+        idx.append(k)
+    return [(_mid(line[idx[m.start()]][0][0], line[idx[m.end() - 1]][0][2]),
+             m.group(0) if m.group(0) == 'P/F' else '-'.join(m.group(0).replace('-', '')))
+            for m in HOURS_IN.finditer(text)]
+
+
+def _nearest_slot(x, slots, xb):
+    """가운데가 가장 가까운 칸. 칸 폭의 1.2배 밖이면 None."""
+    best = min(slots, key=lambda s: abs(_mid(*xb[s[0]]) - x))
+    i = best[0]
+    return best if abs(_mid(*xb[i]) - x) <= (xb[i][1] - xb[i][0]) * 1.2 else None
+
+
+def _chars_in(chars, xr, y):
+    """[xr] 칸 안, 높이 [y] 줄의 글자를 이어 붙인다(PDF가 옆 칸 글자와 한 단어로 붙여 놓는 일이 있다)."""
+    return _ns(''.join(ch for bb, ch in sorted(chars, key=lambda e: e[0][0])
+                       if abs(_mid(bb[1], bb[3]) - y) < 4 and xr[0] - 0.5 <= _mid(bb[0], bb[2]) <= xr[1] + 0.5))
+
+
+def _read_lines(cs):
+    """글자들을 줄(높이 차 4pt 안) 단위로 묶어 위 줄부터, 줄 안은 왼쪽부터 잇는다(로마 숫자 "Ⅱ"는 조금 높게 찍힌다)."""
+    lines = []
+    for bb, ch in sorted(cs, key=lambda e: _mid(e[0][1], e[0][3])):
+        y = _mid(bb[1], bb[3])
+        if lines and y - lines[-1][0] < 4:
+            lines[-1][1].append((bb, ch))
+        else:
+            lines.append((y, [(bb, ch)]))
+    return ''.join(ch for _, line in lines for _, ch in sorted(line, key=lambda e: _mid(e[0][0], e[0][2])))
+
+
+def _course_table(page, t, carry):
+    """학과 과목표 한 개 → [과목]. carry: 열 번호 → 바로 위 과목의 구분 글(쪽을 넘어 이어지는 병합 칸용)."""
+    raw = t.extract()
+    if len(raw) < 3:
+        return None
+    h0 = [_ns(c) for c in raw[0]]
+    # 학기 머리글은 보통 둘째 줄, 머리 칸이 세 줄로 쪼개진 표(2023 초등 심화 2쪽)는 셋째 줄이다.
+    hr = next((r for r in (1, 2) if any(_ns(c) in ('1학기', '2학기') for c in raw[r])), None)
+    if not any('학년' in c for c in h0) or hr is None:
+        return None
+    h1 = [_ns(c) for c in raw[hr]]
+    xb = _col_bounds(t)
+    no_col = next((i for i, c in enumerate(h0) if "번호" in c or "교과목" in c), None)
+    if no_col is None:
+        print("  번호 칸 없음:", page.number + 1, h0, file=sys.stderr)
+        return None
+    after = next(i for i in range(no_col + 2, len(h0)) if h0[i])  # 과목명 다음 첫 머리 칸(R.E.I. 등)
+    slots, grade = [], None
+    for i in range(len(h0)):
+        if h0[i]:
+            grade = h0[i]
+        if h1[i] in ('1학기', '2학기'):
+            g = grade.replace('학년', '')
+            slots.append((i, f'{g}-{h1[i][0]}'))
+    words = page.get_text('words')
+    chars = _page_chars(page)
+    body_top = t.rows[hr].bbox[3]
+    out = []
+    nos = [_mid(v[1], v[3]) for v in words
+           if COURSE_NO.match(v[4]) and xb[no_col] and xb[no_col][0] - 1 <= _mid(v[0], v[2]) <= xb[no_col][1] + 1
+           and _mid(v[1], v[3]) > body_top]
+    for w in sorted(words, key=lambda v: (v[1], v[0])):
+        if not (COURSE_NO.match(w[4]) and xb[no_col] and xb[no_col][0] - 1 <= _mid(w[0], w[2]) <= xb[no_col][1] + 1):
+            continue
+        if _mid(w[1], w[3]) <= body_top:  # 첫 줄 글자 윗변이 머리 칸 아랫선과 겹치기도 한다
+            continue
+        y = _mid(w[1], w[3])
+        # 과목명은 위아래 과목 번호와의 중간까지(최대 ±12pt)에서 줄 순서대로 읽는다 —
+        # 두 줄로 쓴 이름은 번호가 두 줄 가운데에 찍히고, 가로줄 없는 표가 있어 칸 경계는 못 믿는다.
+        prev = max((v for v in nos if v < y - 1), default=y - 24)
+        nxt = min((v for v in nos if v > y + 1), default=y + 24)
+        top, bot = max((prev + y) / 2, y - 12, body_top), min((nxt + y) / 2, y + 12, t.bbox[3])
+        name = _ns(_read_lines([(bb, ch) for bb, ch in chars
+                                if top < _mid(bb[1], bb[3]) < bot and w[2] < _mid(bb[0], bb[2]) < xb[after][0]]))
+        found = []
+        for x, txt in _hours_on_line(chars, y, xb[slots[0][0]][0] - 4):
+            hit = _nearest_slot(x, slots, xb)
+            if hit and xb[slots[-1][0]][1] + 4 > x:
+                found.append((hit[1], txt))
+        area, seen = [], set()
+        for ci in range(no_col):
+            if not xb[ci]:
+                continue
+            x = _mid(*xb[ci])
+            cell = next((c for c in t.cells if c and c[0] - 1 <= x <= c[2] + 1 and c[1] - 1 <= y <= c[3] + 1
+                         and c[1] >= body_top - 1), None)
+            if cell is None or tuple(cell) in seen:
+                continue
+            seen.add(tuple(cell))
+            txt = _ns(page.get_textbox(cell))
+            if not txt:
+                txt = carry.get(ci, '')
+            carry[ci] = txt
+            if txt:
+                area.append(txt)
+        hours = found[0][1] if found else ''
+        out.append({'no': w[4], 'name': name.replace('★', ''), 'star': '★' in name,
+                    'credits': int(hours.split('-')[0]) if HOURS.match(hours) else None,
+                    'hours': hours, 'slots': [lab for lab, _ in found], 'area': '>'.join(area)})
+    return out
+
+
+def _check_course(year, where, c):
+    if not c['name'] or not c['slots'] or not c['hours']:
+        sys.exit(f'{year} {where}: 과목을 못 읽음 {c}')
+    if len({h for h in [c['hours']]}) != 1:
+        sys.exit(f'{year} {where}: 학점 표기 이상 {c}')
+
+
+def _teaching(doc, year):
+    """교직이론(대학별 1~8학기)·교직소양(대학별 1~6학기)."""
+    out = {}
+    for pi, page in enumerate(doc):
+        t_ns = _ns(page.get_text())
+        if '교직이론영역편제' not in t_ns and '교직소양영역편제' not in t_ns:
+            continue
+        kind = None
+        for t in page.find_tables().tables:
+            raw = t.extract()
+            if len(raw) < 3:
+                continue
+            h0 = [_ns(c) for c in raw[0]]
+            h1 = [_ns(c) for c in raw[1]]
+            if not any('학년' in c for c in h0):
+                continue
+            sem_cols = [(i, int(c)) for i, c in enumerate(h1) if c.isdigit() and 1 <= int(c) <= 8]
+            if not sem_cols:
+                continue
+            above = _ns(page.get_textbox((0, t.bbox[1] - 70, page.rect.width, t.bbox[1])))
+            if '교직소양' in above:
+                kind = '교직소양'
+            elif '교직이론' in above:
+                kind = '교직이론'
+            if '3,4대학' in above[-20:] or '3·4대학' in above[-20:]:
+                group = '34'
+            elif '1,2대학' in above[-20:] or '1·2대학' in above[-20:]:
+                group = '12'
+            else:
+                group = None
+            xb = _col_bounds(t)
+            first_sem = sem_cols[0][0]
+            words = page.get_text('words')
+            chars = _page_chars(page)
+            for w in words:
+                if not COURSE_NO.match(w[4]) or w[1] < t.bbox[1] or w[3] > t.bbox[3]:
+                    continue
+                y = _mid(w[1], w[3])
+                name = _ns(''.join(ch for bb, ch in sorted(chars, key=lambda e: e[0][0])
+                                   if abs(_mid(bb[1], bb[3]) - y) < 4 and w[2] < _mid(bb[0], bb[2]) < xb[first_sem][0]))
+                g = group
+                if g is None:
+                    lab = next((_ns(page.get_textbox(c)) for c in t.cells
+                                if c and c[2] <= w[0] + 1 and c[1] - 1 <= y <= c[3] + 1), '')
+                    g = '34' if '3' in lab else '12'
+                for x, cell in _hours_on_line(chars, y, xb[first_sem][0] - 4):
+                    hit = _nearest_slot(x, sem_cols, xb)
+                    if hit and HOURS.match(cell):
+                        sem = hit[1]
+                        grade, term = (sem + 1) // 2, 2 - sem % 2
+                        out.setdefault(g, []).append({
+                            'no': w[4], 'name': name, 'star': False,
+                            'credits': int(cell.split('-')[0]), 'hours': cell,
+                            'slots': [f'{grade}-{term}'], 'area': kind})
+    for g, cs in out.items():
+        theory = [c for c in cs if c['area'] == '교직이론']
+        if len(theory) != 9:
+            sys.exit(f'{year} 교직이론 {g}: 과목 {len(theory)}개(9개여야 함)')
+    if set(out) != {'12', '34'}:
+        sys.exit(f'{year} 교직: 대학 묶음 {set(out)}')
+    return out
+
+
+def _practicum(pages_ns, year):
+    """교육실습 이수 시기(교육실습 편제표의 "이수 시기" 칸). 표 모양이 해마다 달라 값은 여기 적고, 원문에 그대로 있는지만 본다."""
+    second = ('교육실습ⅡA(학교) 또는 ⅡB(학교 외)', ['ⅡA(학교)', 'ⅡB(학교외)']) if year >= 2025 else ('교육실습Ⅱ', ['Ⅱ'])
+    items = [
+        {'name': '초등교육참관실습', 'slots': ['2-1'], 'term': '3학기', 'elementaryOnly': True, 'need': ['초등교육참관실습']},
+        {'name': '교육실습Ⅰ', 'slots': ['3-2'], 'term': '6학기', 'elementaryOnly': False, 'need': ['교육실습Ⅰ']},
+        {'name': second[0], 'slots': ['4-1'], 'term': '7학기', 'elementaryOnly': False, 'need': second[1]},
+    ]
+    # 2022는 로마 숫자를 영문 I로 썼다.
+    page = next((t.replace('II', 'Ⅱ').replace('I', 'Ⅰ') for t in pages_ns
+                 if '이수시기' in t and '교육실습' in t and '6학기' in t and '7학기' in t), None)
+    if page is None:
+        sys.exit(f'{year} 교육실습 이수 시기 표를 못 찾음')
+    for it in items:
+        for n in it.pop('need') + [it['term']]:
+            if n not in page:
+                sys.exit(f'{year} 교육실습: 원문에 "{n}" 없음')
+    return items
+
+
+def build_courses(folder, fixes):
+    import pymupdf  # 도구 전용
+    years = {}
+    for year, needle in YEARS.items():
+        hits = [p for p in glob.glob(os.path.join(folder, '*.pdf')) if needle in os.path.basename(p)]
+        if len(hits) != 1:
+            sys.exit(f'{needle}: PDF가 하나가 아님 {hits}')
+        doc = pymupdf.open(hits[0])
+        pages_ns = [_ns(pg.get_text()) for pg in doc]
+        _, _, span = _dept_spans(pages_ns)
+        depts, tracks = {}, {}
+        for name, (a, b) in sorted(span.items(), key=lambda e: e[1]):
+            ids = [d for d, n, _, _ in DEPTS if n == name]
+            current = ids[0]
+            carry = {}
+            for pi in range(a - 1, b - 1):
+                page = doc[pi]
+                for t in page.find_tables().tables:
+                    above = _ns(page.get_textbox((0, t.bbox[1] - 60, page.rect.width, t.bbox[1])))
+                    for key, did in SPECIAL_HEADS:
+                        if len(ids) > 1 and key in above:
+                            current, carry = did, {}
+                    cs = _course_table(page, t, carry)
+                    if not cs:
+                        continue
+                    for c in cs:
+                        _check_course(year, current, c)
+                        lv = c['area'].split('>')
+                        if current == 'elementary' and len(lv) >= 3 and lv[-1].endswith('심화'):
+                            core = lv[-1].removesuffix('심화')
+                            tid = TRACK_IDS.get(core) or TRACK_IDS.get(core.removeprefix('초등'))
+                            if tid is None:
+                                sys.exit(f'{year} 심화 트랙 이름 모름: {lv[-1]}')
+                            tracks.setdefault(tid, {'id': tid, 'name': lv[-1], 'courses': []})['courses'].append(c)
+                        elif c not in depts.setdefault(current, []):  # 학과 경계 쪽은 두 학과 범위에 다 들어 같은 표를 두 번 읽는다
+                            depts[current].append(c)
+        for did, _, _, _ in DEPTS:
+            if did in [d for d, n, _, _ in DEPTS if n in span] and len(depts.get(did, [])) < 8:
+                sys.exit(f'{year} {did}: 과목이 {len(depts.get(did, []))}개뿐')
+        if len(tracks) != 11:
+            sys.exit(f'{year} 초등 심화 트랙 {len(tracks)}개(11개여야 함): {sorted(tracks)}')
+        for tr in tracks.values():
+            total = sum(c['credits'] or 0 for c in tr['courses'])
+            if total < 21:
+                sys.exit(f'{year} 심화 {tr["name"]}: 개설 학점 {total} < 21')
+        years[str(year)] = {
+            'source': f'{year}학년도 교육과정 안내 학과 과목표·교직과정',
+            'teaching': _teaching(doc, year),
+            'practicum': _practicum(pages_ns, year),
+            'departments': depts,
+            'tracks': [tracks[k] for k in TRACK_IDS.values() if k in tracks],
+        }
+    return {'schema': SCHEMA, 'asOf': fixes['asOf'], 'years': years}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('pdf_dir')
-    ap.add_argument('--part', choices=['regulations', 'requirements'], required=True)
+    ap.add_argument('--part', choices=['regulations', 'requirements', 'courses'], required=True)
     a = ap.parse_args()
     fixes = json.load(open(FIXES, encoding='utf-8'))
     if a.part == 'regulations':
         data = build_regulations(a.pdf_dir, fixes)
         name = 'regulations.json'
-    else:
+    elif a.part == 'requirements':
         data = build_requirements(a.pdf_dir, fixes)
         name = 'requirements.json'
+    else:
+        data = build_courses(a.pdf_dir, fixes)
+        name = 'courses.json'
     os.makedirs(OUT, exist_ok=True)
     with open(os.path.join(OUT, name), 'w', encoding='utf-8') as f:
-        json.dump(data, f, ensure_ascii=False, indent=1)
-        f.write('\n')
+        text = json.dumps(data, ensure_ascii=False, indent=1)
+        if name == 'courses.json':  # 과목 하나를 한 줄로(1.7MB → 약 1.2MB, diff는 과목 단위로 읽힌다)
+            text = re.sub(r'\{\n\s+"no"[^{}]*\}',
+                          lambda m: json.dumps(json.loads(m.group(0)), ensure_ascii=False, separators=(',', ':')), text)
+        f.write(text + '\n')
     if 'docs' in data:
         print(f'{name}: ' + ', '.join(f"{d['id']} {len(d['articles'])}조" for d in data['docs']))
+    elif name == 'courses.json':
+        print(f'{name}: ' + ', '.join(f"{y} 학과 {len(v['departments'])}·심화 {len(v['tracks'])}"
+                                      f"·과목 {sum(len(c) for c in v['departments'].values())}"
+                                      for y, v in data['years'].items()))
     else:
         print(f'{name}: ' + ', '.join(f"{y} 틀 {len(v['templates'])}·학과 {len(v['departments'])}"
                                       for y, v in data['years'].items()))

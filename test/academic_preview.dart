@@ -143,6 +143,30 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    // 내 학사 → 학기별 과목(편입 26학번 → 지금 3학년 2학기), 1학년 2학기도.
+    // 한쪽을 열면 그쪽 홈이 가려져 찾는 수가 준다 — 남은 첫 번째를 두 번 누른다.
+    for (var i = 0; i < 2; i++) {
+      final row = find.byKey(const ValueKey('open-semesters'));
+      if (row.evaluate().isEmpty) break;
+      await tester.ensureVisible(row.first);
+      await tester.pumpAndSettle();
+      await tester.tap(row.first, warnIfMissed: false);
+      await tester.pumpAndSettle();
+    }
+    await shoot('semesters');
+    final s12 = find.byKey(const ValueKey('sem-1-2'));
+    for (var i = 0; i < s12.evaluate().length; i++) {
+      await tester.tap(s12.at(i), warnIfMissed: false);
+    }
+    await tester.pumpAndSettle();
+    await shoot('semesters_12');
+    for (var i = 0; i < 2; i++) {
+      final back = find.byType(BackButton);
+      if (back.evaluate().isEmpty) break;
+      await tester.tap(back.first, warnIfMissed: false);
+      await tester.pumpAndSettle();
+    }
+
     // 앱바의 학적 줄을 누르면 뜨는 수정 시트.
     final rows = find.textContaining('26학번');
     for (var i = 0; i < rows.evaluate().length; i++) {

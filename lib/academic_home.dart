@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'academic_assistant.dart';
+import 'academic_courses.dart' show semesterLabel;
 import 'academic_data.dart';
 import 'academic_progress.dart';
 import 'academic_widgets.dart';
@@ -37,6 +38,12 @@ class AcademicHomeView extends StatelessWidget {
   /// 대화 화면 열기. [question]이 있으면 그 질문을 바로 묻는다.
   final void Function(AssistantQuestion? question) onAsk;
 
+  /// 학기별 과목. [semester]는 지금 학기 어림값('2-1'), [semesterSummary]는
+  /// 그 학기 과목 수 요약. 자료가 없으면 null이라 줄을 안 그린다.
+  final String? semester;
+  final String? semesterSummary;
+  final VoidCallback? onOpenSemesters;
+
   const AcademicHomeView({
     super.key,
     required this.assistant,
@@ -48,6 +55,9 @@ class AcademicHomeView extends StatelessWidget {
     required this.mail,
     required this.onOpenCalculator,
     required this.onAsk,
+    this.semester,
+    this.semesterSummary,
+    this.onOpenSemesters,
   });
 
   @override
@@ -195,6 +205,32 @@ class AcademicHomeView extends StatelessWidget {
             ),
           ),
         ),
+
+        // ── 학기별 과목 ──
+        if (semester != null && onOpenSemesters != null) ...[
+          const Padding(
+            padding: EdgeInsets.only(top: 6),
+            child: KnueSectionHeader(title: '학기별 과목'),
+          ),
+          AcademicGroupCard(
+            children: [
+              AcademicRow(
+                key: const ValueKey('open-semesters'),
+                leading: AcademicIconBadge(
+                  icon: Icons.view_week_rounded,
+                  color: KnueTokens.inkAt(3, isDark),
+                ),
+                title: '${semesterLabel(semester!)} 과목',
+                subtitle: semesterSummary == null
+                    ? '1학년 1학기부터 4학년 2학기까지 보기'
+                    : '$semesterSummary — 8개 학기 모두 보기',
+                subtitleLines: 2,
+                trailing: academicChevron(isDark),
+                onTap: onOpenSemesters,
+              ),
+            ],
+          ),
+        ],
 
         // ── 다음에 챙길 것 ──
         const Padding(

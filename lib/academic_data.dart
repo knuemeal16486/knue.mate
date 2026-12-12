@@ -9,6 +9,8 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 
+import 'academic_courses.dart';
+
 /// 자료 형식 번호. 형식이 바뀌면 올린다 — 옛 앱은 새 형식 덮어쓰기를 거부한다.
 const int kAcademicSchema = 1;
 
@@ -16,6 +18,7 @@ const List<String> kAcademicFiles = [
   'requirements.json',
   'topics.json',
   'regulations.json',
+  'courses.json',
 ];
 
 /// 근거. [label]은 화면에 그대로 나온다(예: "학칙 제55조", "2026 교육과정 33쪽").
@@ -243,10 +246,12 @@ class AcademicBundle {
   final Requirements requirements;
   final Topics topics;
   final Regulations regulations;
+  final Courses courses;
   const AcademicBundle({
     required this.requirements,
     required this.topics,
     required this.regulations,
+    required this.courses,
   });
 }
 
@@ -488,6 +493,8 @@ Object parseAcademicFile(String name, String raw) {
       return parseTopics(j);
     case 'regulations.json':
       return parseRegulations(j);
+    case 'courses.json':
+      return parseCourses(j);
   }
   throw FormatException('모르는 파일: $name');
 }
@@ -499,6 +506,7 @@ Future<AcademicBundle> loadAcademicAssets(AssetBundle bundle) async {
     requirements: await read('requirements.json') as Requirements,
     topics: await read('topics.json') as Topics,
     regulations: await read('regulations.json') as Regulations,
+    courses: await read('courses.json') as Courses,
   );
 }
 
