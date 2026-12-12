@@ -1,0 +1,128 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:knue_mate/bus_any_stop.dart';
+import 'package:knue_mate/bus_model.dart';
+import 'package:knue_mate/bus_route_live_screen.dart';
+import 'package:knue_mate/bus_stop_screen.dart';
+import 'package:knue_mate/nearby_stop.dart';
+import 'package:knue_mate/ui_utils.dart';
+
+const _stop = BusStopRef(
+  nodeId: 'CJB1',
+  name: '오송역',
+  nodeNo: '1234',
+  sources: [(cityCode: 33010, nodeId: 'CJB1')],
+);
+
+const _r511 = BusRouteRef(routeId: 'R511', routeNo: '511', cityCode: 33010);
+const _rB1 = BusRouteRef(routeId: 'RB1', routeNo: 'B1', cityCode: 33010);
+const _arr511 = StopArrival(
+    routeNo: '511', routeId: 'R511', routeType: null, stopsAway: 3, arrivalSeconds: 300, lowFloor: true);
+
+RouteStop _rs(String id, int ord, int ud, {String? name}) => RouteStop(
+    nodeId: id, nodeName: name ?? '정류장$id', nodeNo: '9$ord', nodeOrd: ord, upDownCd: ud);
+
+BusLocation _veh(int ord, String no) =>
+    BusLocation(nodeId: 'x', nodeOrd: ord, nodeNm: 'x', vehicleno: no);
+
+class _FailService extends NearbyStopService {
+  _FailService() : super(apiKey: 'x');
+  @override
+  Future<List<BusRouteRef>> stopRoutes(BusStopRef stop) async => throw TagoApiException('22 LIMITED_NUMBER');
+  @override
+  Future<(DateTime, List<StopArrival>)> arrivalsFor(BusStopRef stop, {bool force = false}) async =>
+      throw TagoApiException('22 LIMITED_NUMBER');
+}
+
+class _StubService extends NearbyStopService {
+  _StubService() : super(apiKey: 'x');
+  @override
+  Future<List<RouteStop>> routeStops(BusRouteRef route) async => [_rs('a', 1, 0), _rs('b', 2, 0)];
+  @override
+  Future<(DateTime, List<BusLocation>)> routeVehicles(BusRouteRef route, {bool force = false}) async =>
+      (DateTime.now(), <BusLocation>[]);
+}
+
+Widget _wrap(Widget w) => MaterialApp(home: w);
+
+void main() {
+  group('BusStopScreen', () {
+    testWidgets('preview: 도착 줄 뒤에 도착 없는 노선, 배지 색', (tester) async {
+      await tester.pumpWidget(_wrap(const BusStopScreen(
+        stop: _stop,
+        preview: ([_r511, _rB1], [_arr511]),
+      )));
+      await tester.pump();
+      expect(find.text('511'), findsOneWidget);
+      expect(find.text('B1'), findsOneWidget);
+      expect(find.text('도착 정보 없음'), findsOneWidget);
+      expect(find.text('정류장 번호 1234 · 청주'), findsOneWidget);
+      final primary = Theme.of(tester.element(find.text('511'))).colorScheme.primary;
+      expect(tester.widget<Text>(find.text('511')).style!.color, primary);
+      expect(tester.widget<Text>(find.text('B1')).style!.color, KnueTokens.caption(false));
+      expect(tester.getTopLeft(find.text('511')).dy < tester.getTopLeft(find.text('B1')).dy, isTrue);
+    });
+
+    testWidgets('줄 탭 → 노선 화면(focusNodeId = 정류장)', (tester) async {
+      await tester.pumpWidget(_wrap(BusStopScreen(
+        stop: _stop,
+        service: _StubService(),
+        preview: const ([_r511], [_arr511]),
+      )));
+      await tester.pump();
+      await tester.tap(find.text('511'));
+      await tester.pumpAndSettle();
+      final s = tester.widget<BusRouteLiveScreen>(find.byType(BusRouteLiveScreen));
+      expect(s.focusNodeId, _stop.nodeId);
+    });
+
+    testWidgets('한도 오류 문구', (tester) async {
+      await tester.pumpWidget(_wrap(BusStopScreen(stop: _stop, service: _FailService())));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('오늘 버스 조회 한도에 걸렸어요. 자정에 풀려요.'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+  });
+
+  group('BusRouteLiveScreen', () {
+    testWidgets('방향 토글·초기 방향·강조·차량', (tester) async {
+      await tester.pumpWidget(_wrap(BusRouteLiveScreen(
+        route: _r511,
+        focusNodeId: 'x1',
+        preview: (
+          [
+            _rs('p', 1, 0, name: '가'), _rs('q', 2, 0, name: '나'),
+            _rs('x1', 3, 1, name: '다'), _rs('r', 4, 1, name: '라'),
+          ],
+          [_veh(2, '1111'), _veh(99, '9999')],
+        ),
+      )));
+      await tester.pump();
+      final dirs = splitRouteDirections([
+        _rs('p', 1, 0, name: '가'), _rs('q', 2, 0, name: '나'),
+        _rs('x1', 3, 1, name: '다'), _rs('r', 4, 1, name: '라'),
+      ]);
+      expect(dirs.length, 2);
+      for (final d in dirs) {
+        expect(find.text(d.label), findsWidgets);
+      }
+      // 초기 선택은 focus 정류장이 든 둘째 방향.
+      expect(find.byKey(const Key('focus-stop')), findsOneWidget);
+      expect(find.text('1111'), findsNothing); // 첫 방향의 차
+      await tester.tap(find.text(dirs[0].label));
+      await tester.pump();
+      expect(find.text('1111'), findsOneWidget);
+      expect(find.text('9999'), findsNothing);
+      expect(find.byKey(const Key('focus-stop')), findsNothing);
+    });
+
+    testWidgets('정류장 목록이 비면 안내와 다시 시도', (tester) async {
+      await tester.pumpWidget(_wrap(const BusRouteLiveScreen(route: _r511, preview: (<RouteStop>[], <BusLocation>[]))));
+      await tester.pump();
+      expect(find.text('노선 정보를 못 받았어요.'), findsOneWidget);
+      expect(find.text('다시 시도'), findsOneWidget);
+    });
+
+  });
+}

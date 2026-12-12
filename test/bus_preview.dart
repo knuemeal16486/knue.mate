@@ -14,10 +14,13 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:knue_mate/bus_any_stop.dart';
 import 'package:knue_mate/bus_card.dart';
 import 'package:knue_mate/bus_model.dart';
+import 'package:knue_mate/bus_route_live_screen.dart';
 import 'package:knue_mate/bus_route_snapshot.dart';
 import 'package:knue_mate/bus_screen.dart';
+import 'package:knue_mate/bus_stop_screen.dart';
 import 'package:knue_mate/nearby_stop.dart';
 import 'package:knue_mate/ui_utils.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -195,6 +198,61 @@ void main() {
       await tester.tap(find.byType(BusCard));
       await tester.pump(const Duration(seconds: 1));
       await _shot(tester, 'route_sheet$suffix');
+    });
+
+    testWidgets('정류장 화면$suffix', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      const r = [
+        BusRouteRef(routeId: 'a', routeNo: '511', cityCode: 33010),
+        BusRouteRef(routeId: 'b', routeNo: '747', cityCode: 33010),
+        BusRouteRef(routeId: 'c', routeNo: '502', cityCode: 33010),
+        BusRouteRef(routeId: 'd', routeNo: 'B1', cityCode: 12),
+        BusRouteRef(routeId: 'e', routeNo: '900', cityCode: 33010),
+      ];
+      const arr = [
+        StopArrival(routeNo: '511', routeId: 'a', routeType: null, stopsAway: 1, arrivalSeconds: 100, lowFloor: true),
+        StopArrival(routeNo: 'B1', routeId: 'd', routeType: null, stopsAway: 4, arrivalSeconds: 420, lowFloor: false),
+        StopArrival(routeNo: '502', routeId: 'c', routeType: null, stopsAway: 9, arrivalSeconds: 960, lowFloor: true),
+      ];
+      await tester.pumpWidget(_app(
+        const BusStopScreen(
+          stop: BusStopRef(nodeId: 's', name: '오송역', nodeNo: '3201', sources: [(cityCode: 33010, nodeId: 's')]),
+          preview: (r, arr),
+        ),
+        dark: dark,
+      ));
+      await _shot(tester, 'stop_${dark ? 'dark' : 'light'}');
+    });
+
+    testWidgets('노선 실시간 화면$suffix', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      const names = ['교원대정문', '월탄1리', '탑연삼거리', '오송역', '오송생명과학단지', '청주공항'];
+      final stops = [
+        for (var i = 0; i < 6; i++)
+          RouteStop(nodeId: 'u$i', nodeName: names[i], nodeNo: '${3300 + i}', nodeOrd: i + 1, upDownCd: 0),
+        for (var i = 5; i >= 0; i--)
+          RouteStop(nodeId: 'd$i', nodeName: names[i], nodeNo: '${3400 + i}', nodeOrd: 12 - i, upDownCd: 1),
+      ];
+      final cars = [
+        const BusLocation(nodeId: 'u2', nodeOrd: 3, nodeNm: '탑연삼거리', vehicleno: '1234'),
+        const BusLocation(nodeId: 'u4', nodeOrd: 5, nodeNm: '오송생명과학단지', vehicleno: '5678'),
+      ];
+      await tester.pumpWidget(_app(
+        BusRouteLiveScreen(
+          route: const BusRouteRef(
+              routeId: 'a', routeNo: '511', cityCode: 33010, startName: '교원대', endName: '청주공항'),
+          focusNodeId: 'u3',
+          preview: (stops, cars),
+        ),
+        dark: dark,
+      ));
+      await _shot(tester, 'route_live_${dark ? 'dark' : 'light'}');
     });
   }
 }

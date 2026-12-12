@@ -8,6 +8,7 @@ import 'package:geolocator/geolocator.dart';
 
 import 'bus_model.dart';
 import 'bus_service.dart';
+import 'bus_stop_screen.dart';
 import 'nearby_stop.dart';
 import 'ui_utils.dart';
 
@@ -396,7 +397,14 @@ class NearbyStopCardState extends State<NearbyStopCard> with WidgetsBindingObser
                 style: TextStyle(fontSize: 13, color: KnueTokens.caption(isDark))),
           )
         else
-          for (final a in shown) _arrivalRow(isDark, primary, a, elapsed),
+          for (final a in shown)
+            StopArrivalRow(
+              routeNo: a.routeNo,
+              isAppRoute: a.isAppRoute,
+              arrival: a,
+              elapsed: elapsed,
+              isDark: isDark,
+            ),
 
         if (_arrivals.length > _collapsedCount)
           Align(
@@ -420,46 +428,5 @@ class NearbyStopCardState extends State<NearbyStopCard> with WidgetsBindingObser
     if (d.inSeconds < 10) return '방금';
     if (d.inSeconds < 60) return '${d.inSeconds}초 전';
     return '${d.inMinutes}분 전';
-  }
-
-  Widget _arrivalRow(bool isDark, Color primary, StopArrival a, Duration elapsed) {
-    final badgeColor = a.isAppRoute ? primary : KnueTokens.caption(isDark);
-    final soon = a.arrivalSeconds - elapsed.inSeconds < 180;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
-      child: Row(
-        children: [
-          Container(
-            constraints: const BoxConstraints(minWidth: 52),
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(
-              color: badgeColor.withValues(alpha: isDark ? 0.22 : 0.12),
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Text(
-              a.routeNo,
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: badgeColor),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Text(
-            formatArrivalIn(a.arrivalSeconds, elapsed),
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              fontFeatures: KnueTokens.tabularFigures,
-              color: soon ? KnueTokens.warm(isDark) : null,
-            ),
-          ),
-          const SizedBox(width: 8),
-          if (a.stopsAway != null)
-            Text('${a.stopsAway}정거장 전', style: TextStyle(fontSize: 12, color: KnueTokens.caption(isDark))),
-          const Spacer(),
-          if (a.lowFloor)
-            Text('저상', style: TextStyle(fontSize: 11, color: KnueTokens.caption(isDark))),
-        ],
-      ),
-    );
   }
 }
