@@ -200,5 +200,5 @@ JSON이 깨지면 기기가 그 파일을 버리고 이전 자료를 쓴다(앱�
 | Apple Developer Program | developer.apple.com → 멤버십 | | 자동 갱신 결제 확인 |
 | iOS 배포 인증서·프로비저닝 프로파일 | developer.apple.com → Certificates / Codemagic 코드 서명 | | Codemagic 서명 다시 받기 |
 | App Store Connect API 키(Codemagic 업로드) | App Store Connect → 사용자 및 액세스 → 키 | 만료 없음(지우면 끊김) | — |
-| 공공데이터포털 `BUS_API_KEY` 활용기간 | data.go.kr 마이페이지 → 개발계정 | | **같은 키로 활용 연장**(§4) |
+| 공공데이터포털 `BUS_API_KEY` 활용기간 | data.go.kr 마이페이지 → 활용신청 현황 | TAGO 버스도착정보 2027-12-21 · 버스노선정보 2028-09-19(2026-12-12 확인, 캘린더 30일 전 알림) | **같은 키로 활용 연장**(§4) |
 | 학교 메일·도메인 등 기타 | | | |
