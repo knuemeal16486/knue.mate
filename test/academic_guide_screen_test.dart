@@ -18,6 +18,20 @@ void main() {
     bundle = await loadAcademicAssets(rootBundle);
   });
 
+  // 수정 중 안내 띠가 위에 한 줄 들어가 아래 칩은 화면 밖이라 안 그려진다 — 스크롤해서 그린다.
+  Future<void> scrollTo(WidgetTester tester, Finder f) async {
+    await tester.scrollUntilVisible(
+      f,
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(ListView).first,
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+  }
+
   Future<void> pumpScreen(WidgetTester tester, {bool profile = true}) async {
     SharedPreferences.setMockInitialValues({
       if (profile)
@@ -137,12 +151,13 @@ void main() {
     expect(find.text('26학번 국어교육과'), findsNWidgets(2)); // 앱바·내 카드
     expect(find.text('2학기 기말고사'), findsOneWidget);
     expect(find.text('D-2'), findsOneWidget);
+    await scrollTo(tester, find.text('남은 학점은?'));
     expect(find.text('남은 학점은?'), findsOneWidget);
   });
 
   testWidgets('question opens chat, answers, and links back', (tester) async {
     await pumpScreen(tester);
-    await tester.ensureVisible(find.text('남은 학점은?'));
+    await scrollTo(tester, find.text('남은 학점은?'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('남은 학점은?'));
     await tester.pumpAndSettle();
@@ -156,7 +171,7 @@ void main() {
 
   testWidgets('free question searches regulations', (tester) async {
     await pumpScreen(tester);
-    await tester.ensureVisible(find.byKey(const ValueKey('ask-free')));
+    await scrollTo(tester, find.byKey(const ValueKey('ask-free')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('ask-free')));
     await tester.pumpAndSettle();

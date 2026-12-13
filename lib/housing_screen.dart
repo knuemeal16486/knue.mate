@@ -2027,7 +2027,10 @@ class _HousingScreenState extends State<HousingScreen>
           );
         }
         // 한 번 닫으면 다시 띄우지 않는다 — 폰에선 세 줄이나 차지해 지도를 가렸다.
-        if (_noticeDismissed) return const SizedBox.shrink();
+        // 캠퍼스맵 안에서는 안 띄운다 — 수정 중 안내는 학사 탭으로 옮겼다.
+        if (_noticeDismissed || widget.campusMode) {
+          return const SizedBox.shrink();
+        }
         return Container(
           width: double.infinity,
           color: Colors.blue.withValues(alpha: isDark ? 0.15 : 0.1),

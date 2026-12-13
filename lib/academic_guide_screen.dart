@@ -305,6 +305,7 @@ class _AcademicGuideScreenState extends State<AcademicGuideScreen> {
     if (profile == null || profile.deptId.isEmpty) {
       return ListView(
         children: [
+          const AcademicEditNotice(),
           AcademicDisclaimerStrip(text: academicDisclaimer(_regsBasis(b))),
           AcademicProfileForm(
             requirements: b.requirements,
@@ -404,6 +405,7 @@ class _AcademicGuideScreenState extends State<AcademicGuideScreen> {
 
     return Column(
       children: [
+        const AcademicEditNotice(),
         AcademicDisclaimerStrip(text: academicDisclaimer(basis)),
         KnueSegmentedControl<AcademicSection>(
           items: [

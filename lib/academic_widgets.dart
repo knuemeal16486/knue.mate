@@ -33,6 +33,33 @@ Uri academicMailUri(String screen, {int? year, String? dept}) {
 String academicDisclaimer(String basis) =>
     '학교 공식 안내가 아닙니다. 기준: $basis. 최종 확인은 학과 사무실·학사관리과에서 하세요.';
 
+/// 학사 화면 맨 위 "수정 중" 안내(파란 띠). 캠퍼스맵의 자취방 안내를 옮겨 왔다.
+class AcademicEditNotice extends StatelessWidget {
+  const AcademicEditNotice({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      width: double.infinity,
+      color: Colors.blue.withValues(alpha: isDark ? 0.15 : 0.1),
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+      child: const Row(
+        children: [
+          Icon(Icons.construction_rounded, color: Colors.blue, size: 18),
+          SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              '학사 길잡이는 지속적으로 수정 중이에요. 내용이 정확하지 않을 수 있어요',
+              style: TextStyle(color: Colors.blue, fontSize: 13),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// 학사 화면 맨 위 안내 띠. 스펙상 늘 보여야 해서 고정하되, 상자 없이 얇게 둔다.
 class AcademicDisclaimerStrip extends StatelessWidget {
   final String text;
