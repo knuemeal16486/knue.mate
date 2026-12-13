@@ -17,12 +17,37 @@ import 'meal_rating.dart';
 import 'native_ad_card.dart';
 import 'features/meal/cafeteria_info_sheet.dart';
 import 'meal_alarm_plan.dart';
+import 'meal_api.dart' show dietMondayOf;
 import 'meal_favorites.dart';
 import 'meal_week_grid.dart';
 import 'meal_favorites_sheet.dart';
 
-// [개편] 식단 탭 전용 페이지 (기존 MealMainScreen)
-// [복원] 식단 탭 전용 페이지 (기존 스타일 복구)
+Map<String, List<String>> _parseMealsMap(dynamic decoded) {
+  if (decoded is! Map) {
+    return {"breakfast": [], "lunch": [], "dinner": []};
+  }
+  final meals = decoded["meals"];
+  if (meals is! Map) {
+    return {"breakfast": [], "lunch": [], "dinner": []};
+  }
+  return {
+    "breakfast": asStringList(
+      meals["조식"] ?? meals["아침"] ?? meals["breakfast"],
+    ),
+    "lunch": asStringList(meals["중식"] ?? meals["점심"] ?? meals["lunch"]),
+    "dinner": asStringList(meals["석식"] ?? meals["저녁"] ?? meals["dinner"]),
+  };
+}
+
+bool _mealsEqual(
+  Map<String, List<String>> a,
+  Map<String, List<String>> b,
+) =>
+    listEquals(a["breakfast"], b["breakfast"]) &&
+    listEquals(a["lunch"], b["lunch"]) &&
+    listEquals(a["dinner"], b["dinner"]);
+
+// [개편] 식단 탭 전용 페이지 (오늘 / 주간 / 월간)
 class MealTabPage extends StatefulWidget {
   const MealTabPage({super.key});
   @override
@@ -63,13 +88,14 @@ class _MealTabPageState extends State<MealTabPage> {
       onPageChanged: (idx) => setState(() => _currentIndex = idx),
       children: [
         TodayMealPage(onSwitchTab: _onTabTapped),
+        WeeklyMealPage(onSwitchTab: _onTabTapped),
         MonthlyMealPage(onSwitchTab: _onTabTapped),
       ],
     );
   }
 }
 
-/// 상단 앱바에 자연스럽게 녹아드는 오늘/월간 뷰 모드 캡슐형 세그먼트 버튼
+/// 상단 앱바에 자연스럽게 녹아드는 오늘/주간/월간 뷰 모드 캡슐형 세그먼트 버튼
 Widget _buildMealModeSegment({
   required BuildContext context,
   required int selectedIndex,
@@ -79,80 +105,60 @@ Widget _buildMealModeSegment({
   final primaryColor = themeColor.value;
   final onBrand = KnueTokens.onAccent(primaryColor);
   final activeText = KnueTokens.accentForeground(primaryColor, false);
+  const items = [
+    (0, '오늘', '오늘 식단 보기'),
+    (1, '주간', '주간 식단 보기'),
+    (2, '월간', '월간 식단 보기'),
+  ];
   return Container(
-    height: 32,
+    height: 30,
     decoration: BoxDecoration(
       color: onBrand == Colors.white
           ? Colors.black.withValues(alpha: 0.18)
           : Colors.black.withValues(alpha: 0.10),
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(15),
       border: Border.all(color: onBrand.withValues(alpha: 0.22)),
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Semantics(
-          button: true,
-          selected: selectedIndex == 0,
-          label: "오늘 식단 보기",
-          child: GestureDetector(
-            onTap: () {
-              KnueHaptics.selection();
-              onSwitchTab(0);
-            },
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: selectedIndex == 0 ? Colors.white : Colors.transparent,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Text(
-                "오늘",
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: selectedIndex == 0
-                      ? FontWeight.w800
-                      : FontWeight.w600,
-                  color: selectedIndex == 0
-                      ? activeText
-                      : onBrand.withValues(alpha: 0.85),
+        for (final (idx, label, semantic) in items)
+          Semantics(
+            button: true,
+            selected: selectedIndex == idx,
+            label: semantic,
+            child: GestureDetector(
+              onTap: () {
+                KnueHaptics.selection();
+                onSwitchTab(idx);
+              },
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 7.5,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: selectedIndex == idx
+                      ? Colors.white
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: selectedIndex == idx
+                        ? FontWeight.w800
+                        : FontWeight.w600,
+                    color: selectedIndex == idx
+                        ? activeText
+                        : onBrand.withValues(alpha: 0.85),
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-        Semantics(
-          button: true,
-          selected: selectedIndex == 1,
-          label: "월간 식단 보기",
-          child: GestureDetector(
-            onTap: () {
-              KnueHaptics.selection();
-              onSwitchTab(1);
-            },
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: selectedIndex == 1 ? Colors.white : Colors.transparent,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Text(
-                "월간",
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: selectedIndex == 1
-                      ? FontWeight.w800
-                      : FontWeight.w600,
-                  color: selectedIndex == 1
-                      ? activeText
-                      : onBrand.withValues(alpha: 0.85),
-                ),
-              ),
-            ),
-          ),
-        ),
       ],
     ),
   );
@@ -211,14 +217,48 @@ class _TodayMealPageState extends State<TodayMealPage>
   void initState() {
     super.initState();
     _updateSelectionByTime();
+    final peek = MealCache.peek(_date, _source);
+    if (peek != null) {
+      _applyMealsFromBackend(peek);
+    }
+    MealCache.revision.addListener(_onMealCacheChanged);
+    defaultSourceNotifier.addListener(_onDefaultSourceChanged);
     _loadAlarmState();
     fetchMeals();
   }
 
   @override
   void dispose() {
+    MealCache.revision.removeListener(_onMealCacheChanged);
+    defaultSourceNotifier.removeListener(_onDefaultSourceChanged);
     _weatherBurst.dispose();
     super.dispose();
+  }
+
+  Future<void> _onMealCacheChanged() async {
+    final cached = await MealCache.load(_date, _source);
+    if (!mounted || cached == null) return;
+    final next = _parseMealsMap(cached);
+    final hasMenu = next.values.any((l) => l.isNotEmpty);
+    if (!_mealsEqual(_meals, next) || (_error != null && hasMenu) || _loading) {
+      setState(() {
+        _meals = next;
+        _loading = false;
+        if (hasMenu) _error = null;
+      });
+    }
+  }
+
+  void _onDefaultSourceChanged() {
+    final s = defaultSourceNotifier.value;
+    if (s == _source) return;
+    setState(() {
+      _source = s;
+      if (mealTimeRangeFor(_selected, s) == null) {
+        _selected = mealTabDefaultType(s, DateTime.now());
+      }
+    });
+    fetchMeals();
   }
 
   Future<void> _loadAlarmState() async {
@@ -247,16 +287,46 @@ class _TodayMealPageState extends State<TodayMealPage>
     _selected = mealTabDefaultType(_source, DateTime.now());
   }
 
-  Future<void> fetchMeals() async {
+  Future<void> fetchMeals({bool forceRefresh = false}) async {
     final int myReq = ++_reqId;
+    if (!forceRefresh) {
+      final cached =
+          MealCache.peek(_date, _source) ??
+          await MealCache.load(_date, _source);
+      if (myReq != _reqId) return;
+      if (cached != null) {
+        final next = _parseMealsMap(cached);
+        if (mounted &&
+            (!_mealsEqual(_meals, next) || _loading || _error != null)) {
+          setState(() {
+            _meals = next;
+            _loading = false;
+            _error = null;
+          });
+        }
+        unawaited(
+          fetchMealResult(_date, _source).catchError((Object e) {
+            debugPrint('배경 식단 확인 실패: $e');
+            return MealFetch(cached);
+          }),
+        );
+        return;
+      }
+    }
+
+    final hasCurrentMenu = _meals.values.any((l) => l.isNotEmpty);
     if (mounted) {
       setState(() {
-        _loading = true;
+        _loading = !forceRefresh || !hasCurrentMenu;
         _error = null;
       });
     }
     try {
-      final fetch = await fetchMealResult(_date, _source);
+      final fetch = await fetchMealResult(
+        _date,
+        _source,
+        forceRefresh: forceRefresh,
+      );
       if (myReq != _reqId) return;
       _applyMealsFromBackend(fetch.data);
       final hasMenu = _meals.values.any((l) => l.isNotEmpty);
@@ -279,16 +349,8 @@ class _TodayMealPageState extends State<TodayMealPage>
   }
 
   void _applyMealsFromBackend(dynamic decoded) {
-    if (decoded is! Map) return;
-    final meals = decoded["meals"];
-    if (meals is! Map) return;
-    _meals = {
-      "breakfast": asStringList(
-        meals["조식"] ?? meals["아침"] ?? meals["breakfast"],
-      ),
-      "lunch": asStringList(meals["중식"] ?? meals["점심"] ?? meals["lunch"]),
-      "dinner": asStringList(meals["석식"] ?? meals["저녁"] ?? meals["dinner"]),
-    };
+    if (decoded is! Map || decoded["meals"] is! Map) return;
+    _meals = _parseMealsMap(decoded);
   }
 
   void _goToday() {
@@ -385,13 +447,17 @@ class _TodayMealPageState extends State<TodayMealPage>
               elevation: 0,
               scrolledUnderElevation: 0,
               centerTitle: false,
-              titleSpacing: 16,
+              titleSpacing: 14,
               leading: null, // 햄버거 메뉴 제거
               title: Row(
                 children: [
-                  Text(
-                    "청람밥상",
-                    style: KnueTokens.appBarTitleStyle(primaryColor),
+                  Flexible(
+                    child: Text(
+                      "청람밥상",
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: KnueTokens.appBarTitleStyle(primaryColor),
+                    ),
                   ),
                   const SizedBox(width: 2),
                   GestureDetector(
@@ -408,7 +474,10 @@ class _TodayMealPageState extends State<TodayMealPage>
                           : '식당 운영 정보',
                       button: true,
                       child: Padding(
-                        padding: const EdgeInsets.all(10),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 8,
+                        ),
                         child: Stack(
                           clipBehavior: Clip.none,
                           children: [
@@ -440,16 +509,22 @@ class _TodayMealPageState extends State<TodayMealPage>
                   selectedIndex: 0,
                   onSwitchTab: widget.onSwitchTab,
                 ),
-                const SizedBox(width: 4),
+                const SizedBox(width: 2),
                 IconButton(
                   tooltip: '좋아하는 메뉴',
                   onPressed: () => showMealFavoritesSheet(context),
-                  iconSize: 22,
+                  iconSize: 20,
+                  visualDensity: VisualDensity.compact,
+                  constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+                  padding: EdgeInsets.zero,
                   icon: Icon(Icons.favorite_border, color: onBrand),
                 ),
                 IconButton(
                   onPressed: _handleAlarmToggle,
-                  iconSize: 22,
+                  iconSize: 20,
+                  visualDensity: VisualDensity.compact,
+                  constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+                  padding: EdgeInsets.zero,
                   icon: Icon(
                     _alarmOn
                         ? Icons.notifications_active
@@ -565,8 +640,11 @@ class _TodayMealPageState extends State<TodayMealPage>
             ),
           ];
         },
-        body: SingleChildScrollView(
-          child: Column(
+        body: RefreshIndicator(
+          onRefresh: () => fetchMeals(forceRefresh: true),
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            child: Column(
             children: [
               // [수정] Firebase 앱 초기화 여부 확인 후 Stream 사용
               StreamBuilder<QuerySnapshot>(
@@ -719,6 +797,7 @@ class _TodayMealPageState extends State<TodayMealPage>
             ],
           ),
         ),
+        ),
       ),
     );
   }
@@ -837,67 +916,73 @@ class MealDateSwitcher extends StatelessWidget {
               child: Icon(Icons.chevron_left, color: Colors.white, size: 28),
             ),
           ),
-          Column(
-            children: [
-              GestureDetector(
-                onTap: isToday ? null : onToday,
-                child: Semantics(
-                  button: !isToday,
-                  label: isToday ? null : '오늘 식단으로 돌아가기',
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      // 다른 날은 한 단계 옅게 — 오늘이 아님을 보여 주고, 누를 수 있다.
-                      color: isToday
-                          ? Colors.white
-                          : Colors.white.withValues(alpha: 0.22),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          mealDayBadge(date, DateTime.now()),
-                          style: TextStyle(
-                            color: isToday ? primaryColor : Colors.white,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w800,
+          Expanded(
+            child: Column(
+              children: [
+                GestureDetector(
+                  onTap: isToday ? null : onToday,
+                  child: Semantics(
+                    button: !isToday,
+                    label: isToday ? null : '오늘 식단으로 돌아가기',
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        // 다른 날은 한 단계 옅게 — 오늘이 아님을 보여 주고, 누를 수 있다.
+                        color: isToday
+                            ? Colors.white
+                            : Colors.white.withValues(alpha: 0.22),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            mealDayBadge(date, DateTime.now()),
+                            style: TextStyle(
+                              color: isToday ? primaryColor : Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
-                        ),
-                        if (!isToday) ...[
-                          const SizedBox(width: 4),
-                          const Icon(
-                            Icons.undo_rounded,
-                            size: 13,
-                            color: Colors.white,
-                          ),
+                          if (!isToday) ...[
+                            const SizedBox(width: 4),
+                            const Icon(
+                              Icons.undo_rounded,
+                              size: 13,
+                              color: Colors.white,
+                            ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                "${wd[date.weekday]}요일",
-                style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.9),
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
+                const SizedBox(height: 4),
+                Text(
+                  "${wd[date.weekday]}요일",
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.9),
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-              ),
-              Text(
-                "${date.year}년 ${date.month.toString().padLeft(2, '0')}월 ${date.day.toString().padLeft(2, '0')}일",
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    "${date.year}년 ${date.month.toString().padLeft(2, '0')}월 ${date.day.toString().padLeft(2, '0')}일",
+                    maxLines: 1,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           AnimatedScaleButton(
             onTap: onNext ?? () {},
@@ -913,7 +998,651 @@ class MealDateSwitcher extends StatelessWidget {
 }
 
 // =============================================================================
-// 3. 월간 식단 페이지
+// 3. 주간 식단 페이지
+// =============================================================================
+class WeeklyMealPage extends StatefulWidget {
+  final ValueChanged<int>? onSwitchTab;
+  const WeeklyMealPage({super.key, this.onSwitchTab});
+
+  @override
+  State<WeeklyMealPage> createState() => _WeeklyMealPageState();
+}
+
+class _WeeklyMealPageState extends State<WeeklyMealPage>
+    with AutomaticKeepAliveClientMixin {
+  DateTime _weekMonday = dietMondayOf(DateTime.now());
+  MealSource _source = defaultSourceNotifier.value;
+  DateTime _selectedDate = DateTime.now();
+  MealType? _filterType; // null = 전체
+  List<MealWeekRow> _rows = const [];
+  bool _loading = false;
+  bool _failed = false;
+  Set<String> _favorites = {};
+  int _reqId = 0;
+
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  void initState() {
+    super.initState();
+    MealFavorites.changes.addListener(_onFavoritesChanged);
+    MealCache.revision.addListener(_onMealCacheChanged);
+    defaultSourceNotifier.addListener(_onDefaultSourceChanged);
+    _loadWeek();
+  }
+
+  @override
+  void dispose() {
+    MealFavorites.changes.removeListener(_onFavoritesChanged);
+    MealCache.revision.removeListener(_onMealCacheChanged);
+    defaultSourceNotifier.removeListener(_onDefaultSourceChanged);
+    super.dispose();
+  }
+
+  bool get _hasAnyWeekMenu => _rows.any(
+    (r) => r.meals.values.any((items) => items.isNotEmpty),
+  );
+
+  Future<void> _onFavoritesChanged() async {
+    final favs = await MealFavorites.load();
+    if (mounted) setState(() => _favorites = favs);
+  }
+
+  Future<void> _onMealCacheChanged() async {
+    final rows = <MealWeekRow>[];
+    for (var i = 0; i < 7; i++) {
+      final date = _weekMonday.add(Duration(days: i));
+      final cached = await MealCache.load(date, _source);
+      final raw = cached?['meals'];
+      final day = raw is Map ? Map<String, dynamic>.from(raw) : null;
+      rows.add(
+        MealWeekRow(
+          date: date,
+          meals: {
+            for (final t in MealType.values)
+              if (mealTimeRangeFor(t, _source) != null) t: menusOf(day, t),
+          },
+        ),
+      );
+    }
+    if (!mounted) return;
+    final changed =
+        rows.length != _rows.length ||
+        Iterable.generate(rows.length).any(
+          (i) =>
+              rows[i].date != _rows[i].date ||
+              !_rowMealsEqual(rows[i].meals, _rows[i].meals),
+        );
+    if (changed) {
+      setState(() {
+        _rows = rows;
+        if (_rows.any((r) => r.meals.values.any((l) => l.isNotEmpty))) {
+          _failed = false;
+        }
+      });
+    }
+  }
+
+  bool _rowMealsEqual(
+    Map<MealType, List<String>> a,
+    Map<MealType, List<String>> b,
+  ) {
+    if (a.length != b.length) return false;
+    for (final k in a.keys) {
+      if (!listEquals(a[k], b[k])) return false;
+    }
+    return true;
+  }
+
+  void _onDefaultSourceChanged() {
+    final s = defaultSourceNotifier.value;
+    if (s == _source) return;
+    setState(() {
+      _source = s;
+      if (s == MealSource.b && _filterType == MealType.breakfast) {
+        _filterType = null;
+      }
+    });
+    _loadWeek();
+  }
+
+  Future<void> _loadWeek({bool forceRefresh = false}) async {
+    final myReq = ++_reqId;
+    if (mounted) {
+      setState(() {
+        _loading = true;
+        if (forceRefresh) _failed = false;
+      });
+    }
+    try {
+      final results = await Future.wait([
+        loadWeekMealResult(
+          _source,
+          weekDate: _weekMonday,
+          forceRefresh: forceRefresh,
+        ),
+        MealFavorites.load(),
+      ]);
+      if (!mounted || myReq != _reqId) return;
+      final weekRes = results[0] as MealWeekLoadResult;
+      final favs = results[1] as Set<String>;
+      setState(() {
+        _rows = weekRes.rows;
+        _favorites = favs;
+        _failed = weekRes.failed;
+        _loading = false;
+      });
+    } catch (_) {
+      if (mounted && myReq == _reqId) {
+        setState(() {
+          _loading = false;
+          if (!_hasAnyWeekMenu) _failed = true;
+        });
+      }
+    }
+  }
+
+  void _shiftWeek(int deltaWeeks) {
+    setState(() {
+      _weekMonday = _weekMonday.add(Duration(days: deltaWeeks * 7));
+      _rows = const [];
+      _failed = false;
+    });
+    _loadWeek();
+  }
+
+  void _goThisWeek() {
+    final thisMon = dietMondayOf(DateTime.now());
+    if (DateUtils.isSameDay(_weekMonday, thisMon)) return;
+    setState(() {
+      _weekMonday = thisMon;
+      _selectedDate = DateTime.now();
+      _rows = const [];
+      _failed = false;
+    });
+    _loadWeek();
+  }
+
+  void _openDayDetailSheet(DateTime date, MealType initialType) {
+    final match = _rows.where((r) => DateUtils.isSameDay(r.date, date)).toList();
+    final row = match.isNotEmpty ? match.first : null;
+    var activeType = initialType;
+    if (_source == MealSource.b && activeType == MealType.breakfast) {
+      activeType = MealType.lunch;
+    }
+    const wd = ['', '월', '화', '수', '목', '금', '토', '일'];
+    final isToday = DateUtils.isSameDay(date, DateTime.now());
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        final isDark = Theme.of(ctx).brightness == Brightness.dark;
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            final items = row?.meals[activeType] ?? const <String>[];
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox(height: 10),
+                  Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: isDark ? Colors.white24 : Colors.black12,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 12, 12, 8),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '${date.month}월 ${date.day}일 (${wd[date.weekday]}) · ${_source.shortLabel}',
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.close_rounded),
+                          onPressed: () => Navigator.pop(ctx),
+                        ),
+                      ],
+                    ),
+                  ),
+                  _MealTabs(
+                    selected: activeType,
+                    source: _source,
+                    onSelect: (t) {
+                      KnueHaptics.selection();
+                      setSheetState(() => activeType = t);
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  Flexible(
+                    child: SingleChildScrollView(
+                      child: _MealDetailCard(
+                        key: ValueKey('sheet-$date-$activeType-$_source'),
+                        status: statusFor(
+                          activeType,
+                          DateTime.now(),
+                          date,
+                          source: _source,
+                        ),
+                        type: activeType,
+                        source: _source,
+                        items: items,
+                        isToday: isToday,
+                        date: date,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    final primaryColor = themeColor.value;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final onBrand = KnueTokens.onAccent(primaryColor);
+    final accentFg = KnueTokens.accentForeground(primaryColor, isDark);
+    final today = DateTime.now();
+    final isThisWeek = DateUtils.isSameDay(_weekMonday, dietMondayOf(today));
+    final filterOptions = <(MealType?, String)>[
+      (null, '전체'),
+      for (final t in visibleMealTypesFor(_source)) (t, t.label),
+    ];
+
+    return Scaffold(
+      backgroundColor: KnueTokens.bg(isDark),
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        centerTitle: false,
+        titleSpacing: 16,
+        flexibleSpace: AppleAppBarFlexibleSpace(
+          themeColor: primaryColor,
+          isDark: isDark,
+        ),
+        iconTheme: IconThemeData(color: onBrand, size: 22),
+        title: Text("주간 식단", style: KnueTokens.appBarTitleStyle(primaryColor)),
+        actions: [
+          _buildMealModeSegment(
+            context: context,
+            selectedIndex: 1,
+            onSwitchTab: widget.onSwitchTab,
+          ),
+          const SizedBox(width: 2),
+          IconButton(
+            tooltip: '좋아하는 메뉴',
+            onPressed: () => showMealFavoritesSheet(context),
+            iconSize: 20,
+            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+            padding: EdgeInsets.zero,
+            icon: Icon(Icons.favorite_border, color: onBrand),
+          ),
+          const SizedBox(width: 4),
+        ],
+      ),
+      body: RefreshIndicator(
+        onRefresh: () => _loadWeek(forceRefresh: true),
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // 1. 식당 선택 토글
+              Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).cardColor,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: KnueTokens.hairline(isDark)),
+                ),
+                child: Row(
+                  children: [
+                    for (final s in MealSource.values)
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: () {
+                            if (_source == s) return;
+                            KnueHaptics.selection();
+                            setState(() {
+                              _source = s;
+                              if (s == MealSource.b &&
+                                  _filterType == MealType.breakfast) {
+                                _filterType = null;
+                              }
+                            });
+                            _loadWeek();
+                          },
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 180),
+                            padding: const EdgeInsets.symmetric(vertical: 9),
+                            decoration: BoxDecoration(
+                              color: _source == s
+                                  ? primaryColor
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              s.shortLabel,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: _source == s
+                                    ? FontWeight.w800
+                                    : FontWeight.w600,
+                                color: _source == s
+                                    ? onBrand
+                                    : KnueTokens.caption(isDark),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+
+              // 2. 주간 이동 바
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).cardColor,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: KnueTokens.hairline(isDark)),
+                ),
+                child: Row(
+                  children: [
+                    IconButton(
+                      tooltip: '이전 주',
+                      onPressed: () {
+                        KnueHaptics.selection();
+                        _shiftWeek(-1);
+                      },
+                      icon: const Icon(Icons.chevron_left_rounded),
+                    ),
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: isThisWeek ? null : _goThisWeek,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 9,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isThisWeek
+                                    ? primaryColor.withValues(alpha: 0.14)
+                                    : KnueTokens.surface(isDark),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: isThisWeek
+                                      ? primaryColor.withValues(alpha: 0.35)
+                                      : KnueTokens.hairline(isDark),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    weekOffsetBadge(_weekMonday, today),
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w800,
+                                      color: isThisWeek
+                                          ? accentFg
+                                          : KnueTokens.caption(isDark),
+                                    ),
+                                  ),
+                                  if (!isThisWeek) ...[
+                                    const SizedBox(width: 4),
+                                    Icon(
+                                      Icons.undo_rounded,
+                                      size: 12,
+                                      color: KnueTokens.caption(isDark),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              weekRangeLabel(_weekMonday),
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: '다음 주',
+                      onPressed: () {
+                        KnueHaptics.selection();
+                        _shiftWeek(1);
+                      },
+                      icon: const Icon(Icons.chevron_right_rounded),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+
+              // 3. 끼니 필터 칩 (전체 | 아침 | 점심 | 저녁)
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final (type, label) in filterOptions)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                          label: Text(label),
+                          selected: _filterType == type,
+                          showCheckmark: false,
+                          onSelected: (_) {
+                            KnueHaptics.selection();
+                            setState(() => _filterType = type);
+                          },
+                          selectedColor: primaryColor.withValues(
+                            alpha: isDark ? 0.32 : 0.16,
+                          ),
+                          labelStyle: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: _filterType == type
+                                ? FontWeight.w800
+                                : FontWeight.w600,
+                            color: _filterType == type
+                                ? accentFg
+                                : KnueTokens.caption(isDark),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+
+              // 4. 주간 식단 카드
+              Container(
+                padding: const EdgeInsets.fromLTRB(12, 14, 12, 10),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).cardColor,
+                  borderRadius: BorderRadius.circular(24),
+                  boxShadow: [
+                    BoxShadow(
+                      blurRadius: 20,
+                      color: Colors.black.withValues(alpha: 0.05),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(left: 4, bottom: 8),
+                      child: Row(
+                        children: [
+                          Text(
+                            "${_source.shortLabel} 주간 식단",
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const Spacer(),
+                          Text(
+                            "누르면 상세 보기",
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: KnueTokens.caption(isDark),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (_loading && _rows.isEmpty)
+                      _WeeklyCardSkeleton(isDark: isDark)
+                    else if (_failed && !_hasAnyWeekMenu)
+                      _ErrorCard(
+                        message: kMealOfflineMessage,
+                        onRetry: () => _loadWeek(forceRefresh: true),
+                      )
+                    else if (!_loading && !_hasAnyWeekMenu)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 28),
+                        child: Column(
+                          children: [
+                            Icon(
+                              Icons.calendar_today_rounded,
+                              size: 32,
+                              color: KnueTokens.caption(isDark),
+                            ),
+                            const SizedBox(height: 8),
+                            const Text(
+                              '등록된 주간 식단이 없습니다.',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              '이전·다음 주로 이동해 확인해 보세요.',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: KnueTokens.caption(isDark),
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    else
+                      MealWeekGrid(
+                        rows: _rows,
+                        favorites: _favorites,
+                        source: _source,
+                        today: today,
+                        selectedDate: _selectedDate,
+                        filterType: _filterType,
+                        color: primaryColor,
+                        loading: _loading,
+                        onTapDate: (d) {
+                          setState(() => _selectedDate = d);
+                          _openDayDetailSheet(
+                            d,
+                            _filterType ?? MealType.lunch,
+                          );
+                        },
+                        onTapMeal: (d, t) {
+                          setState(() => _selectedDate = d);
+                          _openDayDetailSheet(d, t);
+                        },
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              const KnueNativeAdCard(isCompact: true, placement: 'meal'),
+              const SizedBox(height: 28),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _WeeklyCardSkeleton extends StatelessWidget {
+  final bool isDark;
+  const _WeeklyCardSkeleton({required this.isDark});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+      child: Column(
+        children: [
+          for (var i = 0; i < 5; i++) ...[
+            Row(
+              children: [
+                KnueSkeleton(width: 38, height: 34, radius: 8, isDark: isDark),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: KnueSkeleton(
+                    width: double.infinity,
+                    height: 34,
+                    radius: 8,
+                    isDark: isDark,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: KnueSkeleton(
+                    width: double.infinity,
+                    height: 34,
+                    radius: 8,
+                    isDark: isDark,
+                  ),
+                ),
+              ],
+            ),
+            if (i < 4) const SizedBox(height: 10),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+// =============================================================================
+// 4. 월간 식단 페이지
 // =============================================================================
 class MonthlyMealPage extends StatefulWidget {
   final ValueChanged<int>? onSwitchTab;
@@ -940,80 +1669,121 @@ class _MonthlyMealPageState extends State<MonthlyMealPage>
   bool get wantKeepAlive => true;
 
   int _reqId = 0;
-
-  // 맨 위 "이번 주 한눈에" 표(캐시만 읽는다).
-  List<MealWeekRow> _weekRows = const [];
-  bool _weekLoading = false;
-  int _weekReq = 0;
-  Set<String> _favorites = {};
   Set<int> _favDays = {};
 
   @override
   void initState() {
     super.initState();
+    final peek = MealCache.peek(_selectedDate, _source);
+    if (peek != null) {
+      _meals = _parseMealsMap(peek);
+    }
+    MealFavorites.changes.addListener(_loadMonthFavorites);
+    MealCache.revision.addListener(_onMealCacheChanged);
+    defaultSourceNotifier.addListener(_onDefaultSourceChanged);
     _fetchForSelectedDate();
-    _loadWeek();
-    MealFavorites.changes.addListener(_loadWeek);
+    _loadMonthFavorites();
   }
 
   @override
   void dispose() {
-    MealFavorites.changes.removeListener(_loadWeek);
+    MealFavorites.changes.removeListener(_loadMonthFavorites);
+    MealCache.revision.removeListener(_onMealCacheChanged);
+    defaultSourceNotifier.removeListener(_onDefaultSourceChanged);
     super.dispose();
   }
 
-  Future<void> _loadWeek() async {
-    final myReq = ++_weekReq;
-    setState(() => _weekLoading = true);
+  Future<void> _loadMonthFavorites() async {
     try {
-      final rows = await loadWeekMealRows(_source);
       final favorites = await MealFavorites.load();
       final favDays = await favoriteDaysInMonth(
         _source,
         _focusedMonth,
         favorites,
       );
-      if (mounted && myReq == _weekReq) {
-        setState(() {
-          _weekRows = rows;
-          _favorites = favorites;
-          _favDays = favDays;
-        });
+      if (mounted) {
+        setState(() => _favDays = favDays);
       }
-    } catch (_) {
-      // 표만 비워 둔다 — 아래 일별 식단은 따로 보여 준다.
-    } finally {
-      if (mounted && myReq == _weekReq) setState(() => _weekLoading = false);
-    }
+    } catch (_) {}
   }
 
-  Future<void> _fetchForSelectedDate() async {
-    final myReq = ++_reqId;
+  Future<void> _onMealCacheChanged() async {
+    final cached = await MealCache.load(_selectedDate, _source);
+    if (mounted && cached != null) {
+      final next = _parseMealsMap(cached);
+      final hasMenu = next.values.any((l) => l.isNotEmpty);
+      if (!_mealsEqual(_meals, next) || (_error != null && hasMenu) || _loading) {
+        setState(() {
+          _meals = next;
+          _loading = false;
+          if (hasMenu) _error = null;
+        });
+      }
+    }
+    await _loadMonthFavorites();
+  }
+
+  void _onDefaultSourceChanged() {
+    final s = defaultSourceNotifier.value;
+    if (s == _source) return;
     setState(() {
-      _loading = true;
+      _source = s;
+      if (s == MealSource.b && _selectedType == MealType.breakfast) {
+        _selectedType = MealType.lunch;
+      }
+    });
+    _fetchForSelectedDate();
+    _loadMonthFavorites();
+  }
+
+  Future<void> _fetchForSelectedDate({bool forceRefresh = false}) async {
+    final myReq = ++_reqId;
+    if (!forceRefresh) {
+      final cached =
+          MealCache.peek(_selectedDate, _source) ??
+          await MealCache.load(_selectedDate, _source);
+      if (myReq != _reqId) return;
+      if (cached != null) {
+        final next = _parseMealsMap(cached);
+        if (mounted &&
+            (!_mealsEqual(_meals, next) || _loading || _error != null)) {
+          setState(() {
+            _meals = next;
+            _loading = false;
+            _error = null;
+          });
+        }
+        unawaited(
+          fetchMealResult(_selectedDate, _source).catchError((Object e) {
+            debugPrint('월간 배경 식단 확인 실패: $e');
+            return MealFetch(cached);
+          }),
+        );
+        return;
+      }
+    }
+
+    setState(() {
+      _loading = !forceRefresh || !_meals.values.any((l) => l.isNotEmpty);
       _error = null;
     });
     try {
-      final fetch = await fetchMealResult(_selectedDate, _source);
+      final fetch = await fetchMealResult(
+        _selectedDate,
+        _source,
+        forceRefresh: forceRefresh,
+      );
       if (myReq != _reqId) return;
-      final res = fetch.data;
-      final failedNow = fetch.failed;
+      final next = _parseMealsMap(fetch.data);
+      final hasMenu = next.values.any((l) => l.isNotEmpty);
+      final failedNow = fetch.failed && !hasMenu;
       if (mounted) {
-        setState(() => _error = failedNow ? kMealOfflineMessage : null);
+        setState(() {
+          _meals = next;
+          _error = failedNow ? kMealOfflineMessage : null;
+          _loading = false;
+        });
       }
-      if (res is Map && res["meals"] is Map) {
-        final meals = res["meals"] as Map;
-        _meals = {
-          "breakfast": asStringList(
-            meals["조식"] ?? meals["아침"] ?? meals["breakfast"],
-          ),
-          "lunch": asStringList(meals["중식"] ?? meals["점심"] ?? meals["lunch"]),
-          "dinner": asStringList(meals["석식"] ?? meals["저녁"] ?? meals["dinner"]),
-        };
-      } else {
-        _meals = {"breakfast": [], "lunch": [], "dinner": []};
-      }
-      if (mounted) setState(() => _loading = false);
     } catch (e) {
       if (mounted && myReq == _reqId) {
         setState(() {
@@ -1025,22 +1795,28 @@ class _MonthlyMealPageState extends State<MonthlyMealPage>
     }
   }
 
-  void _changeMonth(int delta) => setState(
-    () => _focusedMonth = DateTime(
-      _focusedMonth.year,
-      _focusedMonth.month + delta,
-      1,
-    ),
-  );
+  void _changeMonth(int delta) {
+    setState(
+      () => _focusedMonth = DateTime(
+        _focusedMonth.year,
+        _focusedMonth.month + delta,
+        1,
+      ),
+    );
+    _loadMonthFavorites();
+  }
 
   void _onDateSelected(DateTime date) {
+    final monthChanged =
+        _focusedMonth.year != date.year || _focusedMonth.month != date.month;
     setState(() {
       _selectedDate = date;
-      if (_focusedMonth.month != date.month) {
+      if (monthChanged) {
         _focusedMonth = DateTime(date.year, date.month, 1);
       }
     });
     _fetchForSelectedDate();
+    if (monthChanged) _loadMonthFavorites();
   }
 
   @override
@@ -1052,20 +1828,24 @@ class _MonthlyMealPageState extends State<MonthlyMealPage>
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         centerTitle: false,
-        titleSpacing: 16,
+        titleSpacing: 14,
         flexibleSpace: AppleAppBarFlexibleSpace(
           themeColor: primaryColor,
           isDark: Theme.of(context).brightness == Brightness.dark,
         ),
         iconTheme: IconThemeData(color: onBrand, size: 22),
-        title: Text("월간 식단", style: KnueTokens.appBarTitleStyle(primaryColor)),
+        title: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text("월간 식단", style: KnueTokens.appBarTitleStyle(primaryColor)),
+        ),
         actions: [
           _buildMealModeSegment(
             context: context,
-            selectedIndex: 1,
+            selectedIndex: 2,
             onSwitchTab: widget.onSwitchTab,
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: 4),
           GestureDetector(
             onTap: () {
               final nextSource = _source == MealSource.a
@@ -1082,11 +1862,11 @@ class _MonthlyMealPageState extends State<MonthlyMealPage>
                 }
               });
               _fetchForSelectedDate();
-              _loadWeek();
+              _loadMonthFavorites();
             },
             child: Container(
-              margin: const EdgeInsets.only(right: 14),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              margin: const EdgeInsets.only(right: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
               decoration: BoxDecoration(
                 color: onBrand.withValues(alpha: 0.18),
                 borderRadius: BorderRadius.circular(20),
@@ -1098,12 +1878,12 @@ class _MonthlyMealPageState extends State<MonthlyMealPage>
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.swap_horiz, size: 15, color: onBrand),
-                  const SizedBox(width: 4),
+                  Icon(Icons.swap_horiz, size: 14, color: onBrand),
+                  const SizedBox(width: 3),
                   Text(
                     _source.shortLabel,
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: 11.5,
                       fontWeight: FontWeight.bold,
                       color: onBrand,
                     ),
@@ -1114,51 +1894,16 @@ class _MonthlyMealPageState extends State<MonthlyMealPage>
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            Container(
-              padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
-              decoration: BoxDecoration(
-                color: Theme.of(context).cardColor,
-                borderRadius: BorderRadius.circular(24),
-                boxShadow: [
-                  BoxShadow(
-                    blurRadius: 20,
-                    color: Colors.black.withValues(alpha: 0.05),
-                  ),
-                ],
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(left: 6, bottom: 8),
-                    child: Text(
-                      "이번 주 한눈에 · ${_source.shortLabel}",
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                  MealWeekGrid(
-                    rows: _weekRows,
-                    favorites: _favorites,
-                    source: _source,
-                    today: DateTime.now(),
-                    selectedDate: _selectedDate,
-                    color: primaryColor,
-                    loading: _weekLoading,
-                    onTapDate: _onDateSelected,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.all(20),
+      body: RefreshIndicator(
+        onRefresh: () => _fetchForSelectedDate(forceRefresh: true),
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          child: Column(
+            children: [
+              Container(
+                margin: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
                 color: Theme.of(context).cardColor,
                 borderRadius: BorderRadius.circular(24),
@@ -1335,6 +2080,7 @@ class _MonthlyMealPageState extends State<MonthlyMealPage>
             ),
             const SizedBox(height: 32),
           ],
+        ),
         ),
       ),
     );
@@ -2689,53 +3435,61 @@ class _MealDetailCardState extends State<_MealDetailCard> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  InkWell(
-                    onTap: _isCalorieLoading ? null : _fetchCalories,
-                    borderRadius: BorderRadius.circular(12),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: aiTextColor.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: aiTextColor.withValues(alpha: 0.3),
+                  Flexible(
+                    child: InkWell(
+                      onTap: _isCalorieLoading ? null : _fetchCalories,
+                      borderRadius: BorderRadius.circular(12),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
                         ),
-                      ),
-                      child: Row(
-                        children: [
-                          if (_isCalorieLoading)
-                            SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: aiTextColor,
-                              ),
-                            )
-                          else
-                            Icon(
-                              Icons.auto_awesome,
-                              size: 16,
-                              color: aiIconColor,
-                            ),
-                          const SizedBox(width: 8),
-                          Text(
-                            _isCalorieLoading
-                                ? "분석 중..."
-                                : (_caloriesInfo ?? "AI 칼로리 계산"),
-                            style: TextStyle(
-                              color: aiTextColor,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 14,
-                            ),
+                        decoration: BoxDecoration(
+                          color: aiTextColor.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: aiTextColor.withValues(alpha: 0.3),
                           ),
-                        ],
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (_isCalorieLoading)
+                              SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: aiTextColor,
+                                ),
+                              )
+                            else
+                              Icon(
+                                Icons.auto_awesome,
+                                size: 16,
+                                color: aiIconColor,
+                              ),
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Text(
+                                _isCalorieLoading
+                                    ? "분석 중..."
+                                    : (_caloriesInfo ?? "AI 칼로리 계산"),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: aiTextColor,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 14,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
+                  const SizedBox(width: 8),
                   FilledButton.icon(
                     onPressed: () => shareMenu(
                       context,

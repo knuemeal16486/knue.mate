@@ -994,24 +994,39 @@ DateTime getWidgetTargetDateAt(MealSource source, DateTime now) {
 class MealCache {
   /// 백그라운드 갱신이 끝나면 값이 바뀐다. 화면은 이걸 구독해 다시 그린다.
   static final ValueNotifier<int> revision = ValueNotifier<int>(0);
+  static final Map<String, Map<String, dynamic>> _mem = {};
 
   static String _key(DateTime date, MealSource source) =>
       'mealCache_${date.year}-${date.month}-${date.day}_${source.name}';
 
+  /// 메모리 캐시에서 동기적으로 즉시 꺼낸다(위젯 빌드 첫 프레임 스켈레톤 방지).
+  static Map<String, dynamic>? peek(DateTime date, MealSource source) =>
+      _mem[_key(date, source)];
+
+  @visibleForTesting
+  static void clearMemory() => _mem.clear();
+
   static Future<Map<String, dynamic>?> load(
       DateTime date, MealSource source) async {
+    final key = _key(date, source);
     // 지난 식단은 바뀌지 않으므로 넉넉히 잡는다. 오래된 값이라도
     // 빈 화면보다는 낫고, 어차피 뒤에서 갱신된다.
-    final raw = await JsonCache.load(_key(date, source),
-        maxAge: const Duration(days: 7));
-    return raw is Map<String, dynamic> ? raw : null;
+    final raw = await JsonCache.load(key, maxAge: const Duration(days: 7));
+    if (raw is Map<String, dynamic>) {
+      _mem[key] = raw;
+      return raw;
+    }
+    _mem.remove(key);
+    return null;
   }
 
   static Future<void> save(
       DateTime date, MealSource source, Map<String, dynamic> data) async {
+    final key = _key(date, source);
+    _mem[key] = data;
     // 내용이 그대로면 revision을 올리지 않는다 — 올리면 화면이 다시 로드하고,
     // 그게 또 갱신을 부르는 무한 루프가 된다.
-    if (await JsonCache.save(_key(date, source), data)) {
+    if (await JsonCache.save(key, data)) {
       revision.value++;
       unawaited(pushMealWidgetWeek()); // 위젯이 스스로 끼니를 넘기게 한 주치를 넣는다
     }
@@ -1025,7 +1040,9 @@ class MealCache {
   ) async {
     var changed = false;
     for (final e in byDate.entries) {
-      if (await JsonCache.save(_key(e.key, source), e.value)) changed = true;
+      final key = _key(e.key, source);
+      _mem[key] = e.value;
+      if (await JsonCache.save(key, e.value)) changed = true;
     }
     if (changed) {
       revision.value++;
@@ -1083,12 +1100,25 @@ Future<MealFetch> fetchMealResult(
     if (cached != null) {
       // 메뉴가 있는 지난 날짜는 받아 둔 것을 그대로 쓴다 — 다시 물어도 같은 답이다.
       if (mealCacheIsFinal(cached, date, DateTime.now())) return MealFetch(cached);
-      // 캐시를 즉시 돌려주고 갱신은 await 없이 뒤에서 — 화면이 안 기다린다.
-      // throttle이 없으면 갱신→재로드→갱신으로 계속 네트워크를 두드린다.
-      RefreshThrottle.deferred(
-        MealCache._key(date, source),
-        () => _fetchMealFromNetwork(date, source),
-      );
+      final key = MealCache._key(date, source);
+      if (!mealHasMenu(cached)) {
+        // 빈 값이 캐시에 남아 있을 땐 2초 대기(warmupDelay) 없이 바로 백그라운드 확인.
+        if (RefreshThrottle.shouldRefresh(key)) {
+          unawaited(
+            _fetchMealFromNetwork(date, source).catchError((Object e) {
+              debugPrint('배경 식단 갱신 실패($key): $e');
+              return MealFetch(_emptyMeals(), failed: true);
+            }),
+          );
+        }
+      } else {
+        // 캐시를 즉시 돌려주고 갱신은 await 없이 뒤에서 — 화면이 안 기다린다.
+        // throttle이 없으면 갱신→재로드→갱신으로 계속 네트워크를 두드린다.
+        RefreshThrottle.deferred(
+          key,
+          () => _fetchMealFromNetwork(date, source),
+        );
+      }
       return MealFetch(cached);
     }
   }
@@ -1185,6 +1215,105 @@ Future<MealFetch> _fetchMealFromNetwork(DateTime date, MealSource source) async 
     debugPrint('fetchMealApi error: $e');
   }
   return MealFetch(_emptyMeals(), failed: true);
+}
+
+/// 한 주(월~일) 식단을 캐시·Firestore·학교 API 순으로 채운다.
+/// 기존처럼 월요일 1일만 Firestore에서 히트하고 화~일이 비는 구멍을 막는다.
+Future<MealFetch> fetchMealWeekResult(
+  MealSource source,
+  DateTime weekDate, {
+  bool forceRefresh = false,
+}) async {
+  final monday = dietMondayOf(weekDate);
+  final dates = [for (var i = 0; i < 7; i++) monday.add(Duration(days: i))];
+  final operatingDates =
+      source == MealSource.b ? dates.take(5).toList() : dates;
+  final byDate = <DateTime, Map<String, dynamic>>{};
+  var failed = false;
+
+  try {
+    if (!forceRefresh) {
+      final cachedList = await Future.wait(
+        dates.map((d) => MealCache.load(d, source)),
+      );
+      for (var i = 0; i < dates.length; i++) {
+        final c = cachedList[i];
+        if (c != null) byDate[dates[i]] = c;
+      }
+    }
+
+    final missingOp = [
+      for (final d in operatingDates)
+        if (!byDate.containsKey(d)) d,
+    ];
+
+    if (missingOp.isNotEmpty || forceRefresh) {
+      final fsTargets = forceRefresh ? operatingDates : missingOp;
+      final fsHits = <DateTime, Map<String, dynamic>>{};
+      if (FirestoreHealth.isAvailable && fsTargets.isNotEmpty) {
+        try {
+          final results = await Future.wait(
+            fsTargets.map(
+              (d) => FirebaseSyncService.getMealFromFirestore(d, source),
+            ),
+          ).timeout(const Duration(milliseconds: 1500));
+          for (var i = 0; i < fsTargets.length; i++) {
+            final data = results[i];
+            if (data != null) {
+              fsHits[fsTargets[i]] = {'meals': data['meals']};
+            }
+          }
+          if (fsHits.isNotEmpty) {
+            FirestoreHealth.reportSuccess();
+            byDate.addAll(fsHits);
+            await MealCache.saveWeek(source, fsHits);
+          }
+        } on TimeoutException {
+          FirestoreHealth.reportFailure();
+        } catch (e) {
+          debugPrint('fetchMealWeekResult firestore error: $e');
+        }
+      }
+
+      final stillMissing = [
+        for (final d in operatingDates)
+          if (!byDate.containsKey(d)) d,
+      ];
+
+      if (stillMissing.isNotEmpty || (forceRefresh && fsHits.isEmpty)) {
+        final weekKey = '${source.name}_${dietYmd(monday)}';
+        final allowed = await PersistentThrottle.tryAcquire(
+          'meal_school',
+          weekKey,
+          kMealSchoolGap,
+        );
+        if (allowed || byDate.isEmpty) {
+          final week = await _sharedWeekFetch(
+            dietSiteSeOf(source),
+            monday,
+            weekKey,
+          );
+          if (week != null) {
+            final weekByDate = <DateTime, Map<String, dynamic>>{
+              for (final d in dates) d: {'meals': week.mealsOn(d)},
+            };
+            await MealCache.saveWeek(source, weekByDate);
+            unawaited(
+              FirebaseSyncService.saveMealWeekToFirestore(source, weekByDate),
+            );
+            byDate.addAll(weekByDate);
+          } else if (byDate.isEmpty) {
+            failed = true;
+          }
+        }
+      }
+    }
+  } catch (e) {
+    debugPrint('fetchMealWeekResult error: $e');
+    if (byDate.isEmpty) failed = true;
+  }
+
+  return MealFetch(byDate, failed: failed);
 }
 
 /// 받아 온 식단이 위젯이 보여 줄 식단(위젯 설정의 식당 · 위젯 끼니의 날)인지.
