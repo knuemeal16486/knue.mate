@@ -17,6 +17,7 @@ import 'meal_rating.dart';
 import 'native_ad_card.dart';
 import 'features/meal/cafeteria_info_sheet.dart';
 import 'meal_alarm_plan.dart';
+import 'meal_week_grid.dart';
 import 'meal_favorites_sheet.dart';
 
 // [개편] 식단 탭 전용 페이지 (기존 MealMainScreen)
@@ -941,10 +942,29 @@ class _MonthlyMealPageState extends State<MonthlyMealPage>
 
   int _reqId = 0;
 
+  // 맨 위 "이번 주 한눈에" 표(캐시만 읽는다).
+  List<MealWeekRow> _weekRows = const [];
+  bool _weekLoading = false;
+  int _weekReq = 0;
+
   @override
   void initState() {
     super.initState();
     _fetchForSelectedDate();
+    _loadWeek();
+  }
+
+  Future<void> _loadWeek() async {
+    final myReq = ++_weekReq;
+    setState(() => _weekLoading = true);
+    try {
+      final rows = await loadWeekMealRows(_source);
+      if (mounted && myReq == _weekReq) setState(() => _weekRows = rows);
+    } catch (_) {
+      // 표만 비워 둔다 — 아래 일별 식단은 따로 보여 준다.
+    } finally {
+      if (mounted && myReq == _weekReq) setState(() => _weekLoading = false);
+    }
   }
 
   Future<void> _fetchForSelectedDate() async {
@@ -1037,6 +1057,7 @@ class _MonthlyMealPageState extends State<MonthlyMealPage>
                 }
               });
               _fetchForSelectedDate();
+              _loadWeek();
             },
             child: Container(
               margin: const EdgeInsets.only(right: 14),
@@ -1072,6 +1093,44 @@ class _MonthlyMealPageState extends State<MonthlyMealPage>
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
+            Container(
+              padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
+              decoration: BoxDecoration(
+                color: Theme.of(context).cardColor,
+                borderRadius: BorderRadius.circular(24),
+                boxShadow: [
+                  BoxShadow(
+                    blurRadius: 20,
+                    color: Colors.black.withValues(alpha: 0.05),
+                  ),
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(left: 6, bottom: 8),
+                    child: Text(
+                      "이번 주 한눈에 · ${_source.shortLabel}",
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  MealWeekGrid(
+                    rows: _weekRows,
+                    source: _source,
+                    today: DateTime.now(),
+                    selectedDate: _selectedDate,
+                    color: primaryColor,
+                    loading: _weekLoading,
+                    onTapDate: _onDateSelected,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
