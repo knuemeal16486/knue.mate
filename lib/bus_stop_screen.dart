@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'bus_any_stop.dart';
+import 'bus_favorite_stops.dart';
 import 'bus_route_live_screen.dart';
 import 'bus_service.dart';
 import 'nearby_stop.dart';
@@ -114,12 +115,16 @@ class _BusStopScreenState extends State<BusStopScreen> with WidgetsBindingObserv
   bool _busy = false;
   bool _routeOpen = false;
   Timer? _timer;
+  bool _fav = false;
 
   @override
   void initState() {
     super.initState();
     _ownsService = widget.service == null && widget.preview == null;
-    _service = widget.service ?? NearbyStopService(apiKey: BusService.apiKey);
+    _service = widget.service ?? NearbyStopService(apiKey: BusService.apiKey, routeApiKey: busRouteApiKey());
+    FavoriteStops.contains(widget.stop.nodeId).then((v) {
+      if (mounted) setState(() => _fav = v);
+    });
     final p = widget.preview;
     if (p != null) {
       _routes = p.$1;
@@ -201,14 +206,17 @@ class _BusStopScreenState extends State<BusStopScreen> with WidgetsBindingObserv
     // 노선 화면이 위에 있는 동안 이 화면은 갱신하지 않는다.
     _timer?.cancel();
     _routeOpen = true;
-    await Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => BusRouteLiveScreen(
-        route: route,
-        focusNodeId: widget.stop.nodeId,
-        service: widget.service,
-      ),
-    ));
-    _routeOpen = false;
+    try {
+      await Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => BusRouteLiveScreen(
+          route: route,
+          focusNodeId: widget.stop.nodeId,
+          service: widget.service,
+        ),
+      ));
+    } finally {
+      _routeOpen = false;
+    }
     if (mounted && widget.preview == null) {
       _load();
       _startTimer();
@@ -227,6 +235,17 @@ class _BusStopScreenState extends State<BusStopScreen> with WidgetsBindingObserv
     return Scaffold(
       backgroundColor: KnueTokens.bg(isDark),
       appBar: AppBar(
+        actions: [
+          IconButton(
+            tooltip: _fav ? '즐겨찾기 해제' : '즐겨찾기',
+            icon: Icon(_fav ? Icons.star_rounded : Icons.star_border_rounded,
+                color: _fav ? KnueTokens.warm(isDark) : null),
+            onPressed: () async {
+              final added = await FavoriteStops.toggle(widget.stop);
+              if (mounted) setState(() => _fav = added);
+            },
+          ),
+        ],
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

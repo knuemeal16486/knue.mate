@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knue_mate/bus_any_stop.dart';
+import 'package:knue_mate/bus_favorite_stops.dart';
+import 'package:knue_mate/bus_stop_search_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:knue_mate/bus_model.dart';
 import 'package:knue_mate/bus_route_live_screen.dart';
 import 'package:knue_mate/bus_stop_screen.dart';
@@ -140,4 +143,82 @@ void main() {
     });
 
   });
+
+  group('검색·즐겨찾기', () {
+    setUp(() => SharedPreferences.setMockInitialValues({}));
+
+    testWidgets('글자 입력은 호출 0건, 제출하면 정류장 1회·숫자면 노선 1회', (tester) async {
+      final svc = _SearchService();
+      await tester.pumpWidget(_wrap(BusStopSearchScreen(service: svc)));
+      await tester.enterText(find.byType(TextField), '511');
+      await tester.pump();
+      expect(svc.stopCalls + svc.routeCalls, 0);
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pumpAndSettle();
+      expect(svc.stopCalls, 1);
+      expect(svc.routeCalls, 1);
+      expect(find.text('511'), findsWidgets);
+    });
+
+    testWidgets('결과 없음 문구', (tester) async {
+      final svc = _SearchService(empty: true);
+      await tester.pumpWidget(_wrap(BusStopSearchScreen(service: svc)));
+      await tester.enterText(find.byType(TextField), '없는곳');
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pumpAndSettle();
+      expect(find.text('청주·세종 정류장과 버스만 찾을 수 있어요.'), findsOneWidget);
+    });
+
+    testWidgets('정류장 결과 → 정류장 화면, 노선 결과 → 노선 화면', (tester) async {
+      final svc = _SearchService();
+      await tester.pumpWidget(_wrap(BusStopSearchScreen(service: svc)));
+      await tester.enterText(find.byType(TextField), '511');
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('오송역'));
+      await tester.pumpAndSettle();
+      expect(find.byType(BusStopScreen), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('511').first);
+      await tester.pumpAndSettle();
+      final screen = tester.widget<BusRouteLiveScreen>(find.byType(BusRouteLiveScreen));
+      expect(screen.focusNodeId, isNull);
+    });
+
+    testWidgets('정류장 화면 별 버튼 → 즐겨찾기에 들어간다', (tester) async {
+      await tester.pumpWidget(_wrap(const BusStopScreen(stop: _stop, preview: ([_r511], [_arr511]))));
+      await tester.tap(find.byIcon(Icons.star_border_rounded));
+      await tester.pumpAndSettle();
+      expect(await FavoriteStops.contains('CJB1'), isTrue);
+    });
+  });
+}
+
+class _SearchService extends NearbyStopService {
+  final bool empty;
+  int stopCalls = 0, routeCalls = 0;
+  _SearchService({this.empty = false}) : super(apiKey: 'x');
+  @override
+  Future<List<BusStopRef>> searchStops(String q) async {
+    stopCalls++;
+    return empty ? const [] : [_stop];
+  }
+
+  @override
+  Future<List<BusRouteRef>> searchRoutes(String q) async {
+    routeCalls++;
+    return empty ? const [] : [_r511];
+  }
+
+  @override
+  Future<List<RouteStop>> routeStops(BusRouteRef route) async => [_rs('a', 1, 0)];
+  @override
+  Future<(DateTime, List<BusLocation>)> routeVehicles(BusRouteRef route, {bool force = false}) async =>
+      (DateTime.now(), <BusLocation>[]);
+  @override
+  Future<List<BusRouteRef>> stopRoutes(BusStopRef stop) async => [_r511];
+  @override
+  Future<(DateTime, List<StopArrival>)> arrivalsFor(BusStopRef stop, {bool force = false}) async =>
+      (DateTime.now(), <StopArrival>[]);
 }

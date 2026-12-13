@@ -53,7 +53,7 @@ class _BusRouteLiveScreenState extends State<BusRouteLiveScreen> with WidgetsBin
   void initState() {
     super.initState();
     _ownsService = widget.service == null && widget.preview == null;
-    _service = widget.service ?? NearbyStopService(apiKey: BusService.apiKey);
+    _service = widget.service ?? NearbyStopService(apiKey: BusService.apiKey, routeApiKey: busRouteApiKey());
     final p = widget.preview;
     if (p != null) {
       _setStops(p.$1);

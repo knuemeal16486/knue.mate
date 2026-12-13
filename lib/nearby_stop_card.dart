@@ -332,10 +332,14 @@ class NearbyStopCardState extends State<NearbyStopCard> with WidgetsBindingObser
           textBaseline: TextBaseline.alphabetic,
           children: [
             Flexible(
-              child: Text(
-                stop.name,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+              child: InkWell(
+                onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(builder: (_) => BusStopScreen(stop: stop.ref))),
+                child: Text(
+                  stop.name,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                ),
               ),
             ),
             const SizedBox(width: 6),

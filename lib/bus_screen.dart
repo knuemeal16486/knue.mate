@@ -9,6 +9,8 @@ import 'constants.dart';
 import 'bus_model.dart';
 import 'bus_service.dart';
 import 'bus_card.dart';
+import 'bus_favorite_stops.dart';
+import 'bus_stop_search_screen.dart';
 import 'bus_timetable_data.dart';
 import 'call_bus_sheet.dart';
 import 'favorite_service.dart';
@@ -513,8 +515,45 @@ class _BusAppScreenState extends State<BusAppScreen>
   /// 위치·선택 정류장을 다시 잡지 않도록 GlobalKey로 상태를 이어 간다.
   final GlobalKey<NearbyStopCardState> _nearbyKey = GlobalKey<NearbyStopCardState>();
 
-  Widget _nearbyCard(bool isDark) =>
-      NearbyStopCard(key: _nearbyKey, isDark: isDark, preview: widget.previewNearby);
+  final GlobalKey<FavoriteStopsSectionState> _favoritesKey = GlobalKey<FavoriteStopsSectionState>();
+
+  /// 검색창 → 즐겨찾기 → 가까운 정류장. 검색창은 누르면 검색 화면을 여는 가짜 입력칸이다.
+  Widget _nearbyCard(bool isDark) => Column(
+        children: [
+          _searchEntry(isDark),
+          FavoriteStopsSection(key: _favoritesKey, isDark: isDark),
+          NearbyStopCard(key: _nearbyKey, isDark: isDark, preview: widget.previewNearby),
+        ],
+      );
+
+  Widget _searchEntry(bool isDark) {
+    final caption = KnueTokens.caption(isDark);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      child: KnueCard(
+        isDark: isDark,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(KnueTokens.radiusCard),
+          onTap: () async {
+            await Navigator.of(context)
+                .push(MaterialPageRoute<void>(builder: (_) => const BusStopSearchScreen()));
+            // 돌아오면 즐겨찾기가 바뀌었을 수 있다.
+            _favoritesKey.currentState?.refresh();
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              children: [
+                Icon(Icons.search_rounded, size: 20, color: caption),
+                const SizedBox(width: 8),
+                Text('정류장·버스 번호 검색', style: TextStyle(fontSize: 14, color: caption)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   /// 오류·버스 없음 화면에도 가까운 정류장 카드를 위에 둔다 — 노선 카드가
   /// 비어도(심야·장애) 정류장 도착 정보는 따로 볼 수 있다.
@@ -537,6 +576,7 @@ class _BusAppScreenState extends State<BusAppScreen>
     await Future.wait([
       _fetchBusData(),
       if (_nearbyKey.currentState != null) _nearbyKey.currentState!.refresh(),
+      if (_favoritesKey.currentState != null) _favoritesKey.currentState!.refresh(force: true),
     ]);
   }
 

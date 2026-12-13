@@ -4,6 +4,7 @@
 // 따로 두고 여기엔 응답 해석·합치기·정렬만 둔다(전부 테스트 대상).
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 import 'bus_model.dart';
 import 'nearby_stop.dart';
@@ -15,6 +16,14 @@ const Duration kRouteVehicleMinGap = Duration(seconds: 20);
 
 /// 정류장 경유 노선·노선 정류장 목록을 기기에 두는 기간.
 const Duration kBusLookupCacheAge = Duration(days: 7);
+
+/// 노선정보 키(BUS_ROUTE_API_KEY). bus_service.dart와 같은 읽는 법, 없으면 빈 문자열
+/// (서비스가 apiKey로 폴백한다).
+String busRouteApiKey() {
+  const defined = String.fromEnvironment('BUS_ROUTE_API_KEY');
+  if (defined.isNotEmpty) return defined;
+  return (dotenv.isInitialized ? dotenv.env['BUS_ROUTE_API_KEY'] : null) ?? '';
+}
 
 /// 검색할 도시들.
 const List<int> kBusSearchCities = [kCheongjuCityCode, kSejongCityCode];

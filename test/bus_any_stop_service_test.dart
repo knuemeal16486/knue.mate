@@ -169,4 +169,33 @@ void main() {
     final (_, list) = await svc.arrivalsFor(stop);
     expect({for (final a in list) a.routeNo: a.cityCode}, {'511': 33010, 'B1': 12});
   });
+
+  test('노선정보 호출은 routeApiKey, 나머지는 apiKey', () async {
+    final keys = <String, String>{};
+    final s = NearbyStopService(
+      apiKey: 'main',
+      routeApiKey: 'route',
+      client: MockClient((req) async {
+        keys[req.url.path] = req.url.queryParameters['serviceKey']!;
+        return http.Response(jsonEncode(_ok('')), 200);
+      }),
+    );
+    await s.searchRoutes('511');
+    await s.searchStops('오송역');
+    expect(keys.entries.firstWhere((e) => e.key.contains('getRouteNoList')).value, 'route');
+    expect(keys.entries.firstWhere((e) => e.key.contains('getSttnNoList')).value, 'main');
+  });
+
+  test('routeApiKey를 안 주면 apiKey로 폴백', () async {
+    String? key;
+    final s = NearbyStopService(
+      apiKey: 'main',
+      client: MockClient((req) async {
+        key = req.url.queryParameters['serviceKey'];
+        return http.Response(jsonEncode(_ok('')), 200);
+      }),
+    );
+    await s.searchRoutes('511');
+    expect(key, 'main');
+  });
 }

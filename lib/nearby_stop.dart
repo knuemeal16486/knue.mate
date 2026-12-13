@@ -287,10 +287,14 @@ String formatStopDistance(double meters) {
 
 /// 근처 정류장·도착 정보를 받는다. 결과는 메모리에만 둔다.
 class NearbyStopService {
-  NearbyStopService({required this.apiKey, http.Client? client})
-      : _client = client ?? http.Client();
+  NearbyStopService({required this.apiKey, String? routeApiKey, http.Client? client})
+      : routeApiKey = (routeApiKey == null || routeApiKey.isEmpty) ? apiKey : routeApiKey,
+        _client = client ?? http.Client();
 
   final String apiKey;
+
+  /// 노선정보(BusRouteInfoInqireService) 전용 키 — 서비스별로 승인이 따로다. 없으면 [apiKey].
+  final String routeApiKey;
   final http.Client _client;
 
   static const _base = 'https://apis.data.go.kr/1613000';
@@ -300,9 +304,10 @@ class NearbyStopService {
   (double, double, List<NearbyStop>)? _lastStops;
 
   Future<Map<String, dynamic>> _get(String path, Map<String, String> query) async {
-    if (apiKey.isEmpty) throw TagoApiException('BUS_API_KEY 없음');
+    final key = path.startsWith('BusRouteInfoInqireService/') ? routeApiKey : apiKey;
+    if (key.isEmpty) throw TagoApiException('BUS_API_KEY 없음');
     final uri = Uri.parse('$_base/$path').replace(queryParameters: {
-      'serviceKey': apiKey,
+      'serviceKey': key,
       '_type': 'json',
       ...query,
     });

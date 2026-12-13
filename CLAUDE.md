@@ -770,6 +770,24 @@ flutter test test/bus_preview.dart         # 버스 탭 화면 → build/bus_pre
 - iOS 위치 권한 문구(Info.plist)에 버스 정류장 찾기를 넣었다. 용도가 문구에
   없으면 심사에서 걸린다.
 
+## 버스 — 아무 정류장·노선 (2026-12-13)
+
+버스 탭 맨 위 검색창(가짜 입력칸) → `BusStopSearchScreen`, 즐겨찾기 줄(`FavoriteStopsSection`), 가까운 정류장 카드
+이름 탭 → `BusStopScreen`(정류장의 모든 노선·도착) → 줄 탭 → `BusRouteLiveScreen`(정류장 목록·차 위치).
+파일: `lib/bus_any_stop.dart`(모델·순수 함수) · `nearby_stop.dart`(`NearbyStopService`) · `bus_stop_screen.dart` ·
+`bus_route_live_screen.dart` · `bus_stop_search_screen.dart` · `bus_favorite_stops.dart`. 청주(33010)·세종(12) 둘 다 묻는다.
+
+- TAGO: 정류소정보 `getSttnNoList`·`getSttnThrghRouteList`, 노선정보 `getRouteNoList`·`getRouteAcctoThrghSttnList`,
+  도착정보, 버스위치 `getRouteAcctoBusLcList`.
+- 호출 규칙: 도착·차 위치는 20초 간격(당겨서 새로 고침은 무시)·화면이 보일 때만. **검색은 제출(키보드 검색)에서만**,
+  글자마다 부르지 않는다. 노선 정류장 목록·정류장 경유 노선은 `JsonCache` 7일. 일부 도시가 실패한 부분 결과는 캐시하지 않는다.
+- 즐겨찾기 `bus_favorite_stops`(기기에만)는 `kSettingKeys`에 넣지 않는다 — 설정 초기화에도 남는다. 앞 3개만 도착 요약을 받는다.
+- 노선정보는 서비스가 따로라 키도 따로다: `NearbyStopService.routeApiKey`(`busRouteApiKey()` = `BUS_ROUTE_API_KEY`, 없으면 `BUS_API_KEY`).
+- **0단계 결과**: 노선정보(BusRouteInfoInqireService)는 `BUS_API_KEY`로 403/30 — 노선정보가 승인된 계정의 키를
+  `BUS_ROUTE_API_KEY`로 넣어야 노선 화면·노선 검색이 된다(2026-12-13 확인). 출시 전 Codemagic .env에도.
+- 이 기능에서 건드리지 않는 파일: `bus_card.dart`·`bus_service.dart`·`bus_model.dart`·`bus_route_data.dart`·
+  `bus_route_snapshot.dart`·`bus_timetable_data.dart`, 위젯·알람 코드.
+
 ## 남은 일
 
 **캠퍼스런 입구 없음**(2026-12-12, 사용자 결정) — 홈 빠른 메뉴 자리를 학사에 넘겼고, `AppTab.run`은
