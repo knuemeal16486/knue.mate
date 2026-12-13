@@ -10,6 +10,8 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-13-bus-any-stop-design.md`
 
+**상태 (2026-12-13 갱신):** Task 1~4 코드는 `main`에 커밋돼 있다(3b8a562 · a5543f5 · e9babd1 · 756bf9e · 21fd193). Task 0(키 확인) 결과는 기록에 없다 — 확인 필요. 정적 DB 방향 전환은 **Task 5**다. 전환 전까지 Task 2의 호출 함수는 그대로 둔다.
+
 ## Global Constraints
 
 - 도시 코드: 청주 `33010`(`kCheongjuCityCode`), 세종 `12`. 새 상수 `kSejongCityCode = 12`, `kBusSearchCities = [33010, 12]`.
@@ -197,3 +199,40 @@
   - `flutter test test/bus_preview.dart` → 버스 탭 PNG에 검색창·즐겨찾기 줄 확인
   - `flutter build apk --debug` → 성공
 - [ ] **Step 5: Commit** — `git commit -m "feat(bus): 정류장 검색·즐겨찾기를 버스 탭에 연결"`
+
+### Task 5: 청주 정적 DB로 검색·경유 노선 옮기기 (2026-12-13 추가)
+
+**Files:**
+- Create: `tool/build_bus_db.py` — 이미 만듦(노드 CSV → JSON, 결정적)
+- Create: `assets/bus/cheongju_db.json` — 도구로 생성(커밋 전 사용자 확인)
+- Create: `lib/bus_static_db.dart` — 모델·조회 순수 함수 (`BusStaticDb`)
+- Modify: `lib/nearby_stop.dart` — `searchStops`·`stopRoutes`·`searchRoutes`에서 청주(33010)는 DB를 먼저 쓴다. 세종(12)과 정류장 번호 검색은 그대로 API.
+- Modify: `pubspec.yaml` — `assets/bus/` 추가
+- Test: `test/bus_static_db_test.dart`
+
+**Interfaces:**
+- Consumes: `tool/build_bus_db.py` 출력 형식(`schema 1`: `routes[{id,no,label,seq}]`, `stops[{id,name,lat,lon,routes}]`)
+- Produces:
+  - `class BusStaticDb { static Future<BusStaticDb> load(); List<BusStopRef> searchStops(String query); List<BusRouteRef> routesOfStop(String nodeId); List<BusRouteRef> searchRoutes(String routeNo); List<RouteStop> routeSeq(String routeId); }`
+  - `searchStops`는 이름 정확히 일치·앞 글자 일치 순(`rankStopSearch` 재사용). 숫자만이면 빈 목록(번호 검색은 API).
+  - `routeSeq`는 순번 목록을 `RouteStop`으로 바꾼다(방향 없음 — `upDownCd: null`). 화면은 방향 목록이 없으면 이 순번을 "순환·전체" 한 목록으로 보여 준다.
+
+**Global Constraints (추가):**
+- DB 정류장 ID는 TAGO `CJB…`와 같다 → 도착 API에 그대로 넘긴다.
+- DB에 없는 정류장(세종·옛 노선)은 기존 API 경로로 넘긴다.
+- DB를 못 읽으면(에셋 누락) 기존 API 경로로 그냥 간다 — 기능이 사라지면 안 된다.
+- 방향 목록(`getRouteAcctoThrghSttnList`)은 DB로 대체하지 않는다.
+
+- [ ] **Step 1: 실패하는 테스트** — 작은 JSON 문자열(정류장 3, 노선 2)로 `BusStaticDb.fromJson` 테스트.
+  - `searchStops('오송역')` → 정확히 일치가 먼저
+  - `searchStops('12')` → `[]` (숫자만이면 API)
+  - `routesOfStop` → 노선 번호와 routeId 목록
+  - `searchRoutes('51')` → 511 포함, `'B3'` → 단축 노선 label 유지
+  - `fromJson` 스키마가 `schema != 1`이면 예외
+- [ ] **Step 2: 실패 확인** — `flutter test test/bus_static_db_test.dart` → FAIL
+- [ ] **Step 3: 구현** — 생성 JSON을 `assets/bus/cheongju_db.json`에 두고 `rootBundle`로 읽는다. `NearbyStopService`에서 청주 호출만 바꾼다.
+- [ ] **Step 4: 통과 확인** — `flutter test test/bus_static_db_test.dart test/bus_any_stop_service_test.dart test/nearby_stop_test.dart` → PASS. 서비스 테스트 중 청주 호출 기대값(요청 2건 → 1건)은 새 기대값으로 고친다.
+- [ ] **Step 5: 전체 확인** — `flutter analyze lib test`, `flutter test`, `flutter build apk --debug`. 기존 10개 노선 관련 파일 diff 없음.
+- [ ] **Step 6: Commit** — `git commit -m "feat(bus): 청주 정적 DB로 정류장 검색·경유 노선 조회"`
+
+**사용자 확인 필요:** (1) `assets/bus/cheongju_db.json`(약 600KB)을 앱에 넣어도 되는지, (2) 세종 노선·정류장 CSV를 받을 수 있는지.

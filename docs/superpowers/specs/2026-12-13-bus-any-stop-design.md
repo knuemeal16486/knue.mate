@@ -54,17 +54,36 @@
 
 ## 쓰는 TAGO 기능
 
-| 용도 | 서비스 / 기능 | 지금 앱에서 |
+| 용도 | 서비스 / 기능 | 2026-12-13 이후 |
 | --- | --- | --- |
-| 정류장 이름·번호 검색 | `BusSttnInfoInqireService/getSttnNoList` (cityCode, nodeNm 또는 nodeNo) | 안 씀 |
-| 정류장 경유 노선 | `BusSttnInfoInqireService/getSttnThrghRouteList` (cityCode, nodeid) | 안 씀 |
-| 근처 정류장 | `BusSttnInfoInqireService/getCrdntPrxmtSttnList` | 씀(가까운 정류장 카드) |
-| 정류장 도착 정보 | `ArvlInfoInqireService/getSttnAcctoArvlPrearngeInfoList` | 씀 |
-| 노선 번호 검색 | `BusRouteInfoInqireService/getRouteNoList` (cityCode, routeNo) | 안 씀(도구만) |
-| 노선 정류장 목록 | `BusRouteInfoInqireService/getRouteAcctoThrghSttnList` | 씀, 단 `cityCode=33010` 고정 |
-| 노선 차 위치 | `BusLcInfoInqireService/getRouteAcctoBusLcList` | 씀, 단 `cityCode=33010` 고정 |
+| 정류장 이름 검색 | 정적 DB(청주) — API `getSttnNoList`는 세종·정류장 번호 검색용으로만 남김 | 청주는 DB, 세종은 API |
+| 정류장 번호 검색 | `BusSttnInfoInqireService/getSttnNoList` (nodeNo) | 그대로 API (DB에 번호 없음) |
+| 정류장 경유 노선 | 정적 DB(청주) — 세종은 `getSttnThrghRouteList` | 청주는 DB, 세종은 API |
+| 근처 정류장 | `BusSttnInfoInqireService/getCrdntPrxmtSttnList` | 그대로 API(가까운 정류장 카드) |
+| 정류장 도착 정보 | `ArvlInfoInqireService/getSttnAcctoArvlPrearngeInfoList` | 그대로 API |
+| 노선 번호 검색 | 정적 DB(청주 110개 노선 번호) | 청주는 DB |
+| 노선 정류장 목록(방향 포함) | `BusRouteInfoInqireService/getRouteAcctoThrghSttnList` | 그대로 API, 7일 캐시. DB 순번은 방향이 없어 대체 못 함 |
+| 노선 차 위치 | `BusLcInfoInqireService/getRouteAcctoBusLcList` | 그대로 API, `cityCode=33010` 고정 |
 
 세종 노선·정류장은 cityCode 12로 묻는다. 정류장·노선에는 받은 도시 코드를 들고 다닌다.
+
+## 정적 DB (2026-12-13 추가, 사용자 승인)
+
+공공데이터포털 CSV 두 개를 받았다(`bus data/`). 노드 CSV(노선별 노드 현황, 2026-11-18)가 쓸모가 크다.
+
+- 청주 노선 110개, 정류장 4,431개. 정류장마다 TAGO ID(`CJB…`, 도착 API와 같은 값)·이름·좌표·경유 노선이 있다.
+- 노드 CSV의 정류장 ID는 스냅샷(`bus_route_snapshot.dart`)과 같은 체계다(513번 스냅샷 86개가 전부 CSV에 있음).
+- 정류장 CSV(2026-10-02, 숫자 ID 2,952행)는 TAGO ID가 아니고 번호도 없어서 **쓰지 않는다**.
+- 한계: CSV 순번은 양방향이 이어진 한 줄이다(513: 0~250, 시작·끝 모두 동부종점). **방향은 못 나눈다.** 방향 목록은 계속 API로 받는다.
+- 한계: 정류소 번호(예: 12-345)가 없어서 번호 검색은 API가 필요하다.
+- 한계: 청주만 있다. 세종 DB는 따로 받아야 한다(사용자 데이터 필요).
+- 한계: 데이터 날짜가 2026-11-18이다. 노선 개정 때 `tool/build_bus_db.py`를 다시 돌린다.
+
+**만드는 도구**: `tool/build_bus_db.py "<노드 CSV>" --out assets/bus/cheongju_db.json`
+(CP949를 직접 읽고 결정적으로 JSON을 만든다). 결과: 노선 110·정류장 4,431·약 600KB.
+앱은 이 JSON을 번들해서 읽고, 실시간 도착·차 위치만 API로 받는다. **앱에 넣는 것은 별도 단계다**(아직 `assets/`에 커밋하지 않았다).
+
+효과: 정류장 검색·정류장 경유 노선·노선 번호 검색이 호출 0건이 된다. 한도는 도착 정보와 차 위치·방향 목록만 쓴다.
 
 ## 0단계 — 키 확인 (구현 전에)
 
