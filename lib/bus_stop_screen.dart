@@ -45,7 +45,9 @@ class StopArrivalRow extends StatelessWidget {
     final caption = KnueTokens.caption(isDark);
     final badgeColor = isAppRoute ? Theme.of(context).colorScheme.primary : caption;
     final soon = a != null && a.arrivalSeconds - elapsed.inSeconds < 180;
-    return InkWell(
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 5),
@@ -86,9 +88,15 @@ class StopArrivalRow extends StatelessWidget {
           ],
         ),
       ),
+      ),
     );
   }
 }
+
+/// 노선을 열 때 강조할 정류장 id — 노선 도시와 같은 도시의 정류장 id(겹친 정류장은 도시마다 다르다).
+String focusNodeIdForRoute(BusStopRef stop, int routeCityCode) => stop.sources
+    .firstWhere((s) => s.cityCode == routeCityCode, orElse: () => (cityCode: stop.cityCode, nodeId: stop.nodeId))
+    .nodeId;
 
 class BusStopScreen extends StatefulWidget {
   final BusStopRef stop;
@@ -105,6 +113,7 @@ class BusStopScreen extends StatefulWidget {
 
 class _BusStopScreenState extends State<BusStopScreen> with WidgetsBindingObserver {
   static const Duration _tick = Duration(seconds: 10);
+  DateTime? _lastAttempt;
 
   late final NearbyStopService _service;
   late final bool _ownsService;
@@ -160,7 +169,7 @@ class _BusStopScreenState extends State<BusStopScreen> with WidgetsBindingObserv
     _timer?.cancel();
     _timer = Timer.periodic(_tick, (_) {
       if (!mounted) return;
-      final at = _fetchedAt;
+      final at = _lastAttempt;
       if (at == null || DateTime.now().difference(at) >= kNearbyArrivalMinGap) {
         _load();
       } else {
@@ -172,6 +181,7 @@ class _BusStopScreenState extends State<BusStopScreen> with WidgetsBindingObserv
   Future<void> _load({bool force = false}) async {
     if (_busy) return;
     _busy = true;
+    _lastAttempt = DateTime.now(); // 실패해도 20초 간격을 지킨다.
     String? error;
     try {
       // 경유 노선과 도착은 따로 실패할 수 있다 — 경유 노선이 실패해도 도착만으로 그린다.
@@ -210,7 +220,7 @@ class _BusStopScreenState extends State<BusStopScreen> with WidgetsBindingObserv
       await Navigator.of(context).push(MaterialPageRoute<void>(
         builder: (_) => BusRouteLiveScreen(
           route: route,
-          focusNodeId: widget.stop.nodeId,
+          focusNodeId: focusNodeIdForRoute(widget.stop, route.cityCode),
           service: widget.service,
         ),
       ));
@@ -275,7 +285,7 @@ class _BusStopScreenState extends State<BusStopScreen> with WidgetsBindingObserv
               )
             else if (rows.isEmpty && _error == null)
               Text('지금 이 정류장으로 오는 버스 정보가 없어요.', style: TextStyle(fontSize: 13, color: caption))
-            else
+            else if (rows.isNotEmpty)
               KnueCard(
                 isDark: isDark,
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),

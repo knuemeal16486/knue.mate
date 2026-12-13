@@ -386,7 +386,7 @@ class NearbyStopService {
     return out;
   }
 
-  /// 캐시에는 TAGO 원본 item을 두고 읽을 때 다시 해석한다(RouteStop에 toJson이 없다).
+  /// 캐시에는 TAGO 원본 item을 두고 읽을 때 다시 해석한다(원본 그대로라 파서가 바뀌어도 캐시가 맞는다).
   static Map<String, dynamic> _wrap(List items) => {
         'response': {
           'header': {'resultCode': '00'},

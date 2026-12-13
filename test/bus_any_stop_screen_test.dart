@@ -37,6 +37,15 @@ class _FailService extends NearbyStopService {
       throw TagoApiException('22 LIMITED_NUMBER');
 }
 
+class _CountFailService extends _FailService {
+  int arrivalCalls = 0;
+  @override
+  Future<(DateTime, List<StopArrival>)> arrivalsFor(BusStopRef stop, {bool force = false}) async {
+    arrivalCalls++;
+    throw TagoApiException('22 LIMITED_NUMBER');
+  }
+}
+
 class _StubService extends NearbyStopService {
   _StubService() : super(apiKey: 'x');
   @override
@@ -92,6 +101,47 @@ void main() {
       await tester.tap(find.text('B1'));
       await tester.pumpAndSettle();
       expect(tester.widget<BusRouteLiveScreen>(find.byType(BusRouteLiveScreen)).route.cityCode, 12);
+    });
+
+    testWidgets('겹친 정류장에서 세종 노선을 열면 세종 쪽 정류장 id를 강조한다', (tester) async {
+      const merged = BusStopRef(
+        nodeId: 'CJB1',
+        name: '터미널',
+        sources: [(cityCode: 33010, nodeId: 'CJB1'), (cityCode: 12, nodeId: 'SJB7')],
+      );
+      expect(focusNodeIdForRoute(merged, 12), 'SJB7');
+      expect(focusNodeIdForRoute(merged, 33010), 'CJB1');
+      expect(focusNodeIdForRoute(_stop, 12), 'CJB1'); // 맞는 도시가 없으면 자기 id
+      await tester.pumpWidget(_wrap(BusStopScreen(
+        stop: merged,
+        service: _StubService(),
+        preview: const (<BusRouteRef>[], [
+          StopArrival(
+              routeNo: 'B1', routeId: 'SJB9', routeType: null, stopsAway: 2, arrivalSeconds: 100, lowFloor: false, cityCode: 12),
+        ]),
+      )));
+      await tester.pump();
+      await tester.tap(find.text('B1'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<BusRouteLiveScreen>(find.byType(BusRouteLiveScreen)).focusNodeId, 'SJB7');
+    });
+
+    testWidgets('실패 뒤에도 10초 틱마다 다시 부르지 않는다(20초 간격)', (tester) async {
+      final svc = _CountFailService();
+      await tester.pumpWidget(_wrap(BusStopScreen(stop: _stop, service: svc)));
+      await tester.pump();
+      expect(svc.arrivalCalls, 1);
+      await tester.pump(const Duration(seconds: 10));
+      expect(svc.arrivalCalls, 1);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('둘 다 실패하고 캐시도 없으면 빈 카드 없이 오류 글만', (tester) async {
+      await tester.pumpWidget(_wrap(BusStopScreen(stop: _stop, service: _FailService())));
+      await tester.pump();
+      await tester.pump();
+      expect(find.byType(KnueCard), findsNothing);
+      await tester.pumpWidget(const SizedBox());
     });
 
     testWidgets('한도 오류 문구', (tester) async {

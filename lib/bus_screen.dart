@@ -291,7 +291,8 @@ class _BusAppScreenState extends State<BusAppScreen>
   void _startAutoRefresh() {
     _timer?.cancel();
     _timer = Timer.periodic(const Duration(seconds: 30), (timer) {
-      if (mounted) {
+      // 다른 화면이 덮고 있으면(TickerMode 꺼짐) 이번 틱은 건너뛴다.
+      if (mounted && TickerMode.valuesOf(context).enabled) {
         _fetchBusData(isQuietRefetch: true);
       }
     });
@@ -532,7 +533,9 @@ class _BusAppScreenState extends State<BusAppScreen>
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       child: KnueCard(
         isDark: isDark,
-        child: InkWell(
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
           borderRadius: BorderRadius.circular(KnueTokens.radiusCard),
           onTap: () async {
             await Navigator.of(context)
@@ -550,6 +553,7 @@ class _BusAppScreenState extends State<BusAppScreen>
               ],
             ),
           ),
+        ),
         ),
       ),
     );

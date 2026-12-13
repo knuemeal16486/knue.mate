@@ -44,6 +44,7 @@ class _BusRouteLiveScreenState extends State<BusRouteLiveScreen> with WidgetsBin
   List<BusLocation> _vehicles = const [];
   int _dir = 0;
   DateTime? _fetchedAt;
+  DateTime? _lastAttempt; // 실패해도 20초 간격을 지키려고 시도 시각을 따로 둔다.
   bool _loaded = false;
   String? _error;
   bool _busy = false;
@@ -90,7 +91,7 @@ class _BusRouteLiveScreenState extends State<BusRouteLiveScreen> with WidgetsBin
     _timer?.cancel();
     _timer = Timer.periodic(_tick, (_) {
       if (!mounted) return;
-      final at = _fetchedAt;
+      final at = _lastAttempt;
       if (_dirs.isNotEmpty && (at == null || DateTime.now().difference(at) >= kRouteVehicleMinGap)) {
         _refreshVehicles();
       } else {
@@ -122,6 +123,7 @@ class _BusRouteLiveScreenState extends State<BusRouteLiveScreen> with WidgetsBin
   Future<void> _load() async {
     if (_busy) return;
     _busy = true;
+    _lastAttempt = DateTime.now();
     String? error;
     try {
       _setStops(await _service.routeStops(widget.route));
@@ -150,6 +152,7 @@ class _BusRouteLiveScreenState extends State<BusRouteLiveScreen> with WidgetsBin
     if (_busy || widget.preview != null) return;
     if (_dirs.isEmpty) return _load();
     _busy = true;
+    _lastAttempt = DateTime.now();
     String? error;
     try {
       final (at, v) = await _service.routeVehicles(widget.route, force: force);

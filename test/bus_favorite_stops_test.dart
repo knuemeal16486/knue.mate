@@ -31,6 +31,7 @@ class _Svc extends NearbyStopService {
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
+  summaryTests();
 
   test('toggle 두 번 → 추가 후 제거', () async {
     expect(await FavoriteStops.toggle(_s), isTrue);
@@ -68,5 +69,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('오송역'), findsOneWidget);
     expect(find.text('511 3분 · 747 11분'), findsOneWidget);
+  });
+}
+
+void summaryTests() {
+  const a = StopArrival(routeNo: '511', routeType: null, stopsAway: 2, arrivalSeconds: 300, lowFloor: false);
+  const b = StopArrival(routeNo: '747', routeType: null, stopsAway: 5, arrivalSeconds: 660, lowFloor: false);
+  test('지난 시간을 빼서 보여 준다', () {
+    expect(favoriteSummary([a, b]), '511 5분 · 747 11분');
+    expect(favoriteSummary([a, b], elapsed: const Duration(minutes: 2)), '511 3분 · 747 9분');
+    expect(favoriteSummary([a, b], elapsed: const Duration(seconds: 110)), '511 3분 · 747 9분');
+  });
+  test('이미 지난 차는 빼고, 2분이 넘으면 통째로 숨긴다', () {
+    expect(favoriteSummary([a, b], elapsed: const Duration(seconds: 120)), isNotEmpty);
+    expect(favoriteSummary([a, b], elapsed: const Duration(seconds: 121)), '');
+    const c = StopArrival(routeNo: '9', routeType: null, stopsAway: 1, arrivalSeconds: 60, lowFloor: false);
+    expect(favoriteSummary([c, b], elapsed: const Duration(seconds: 90)), '747 9분');
   });
 }

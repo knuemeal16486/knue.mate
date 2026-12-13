@@ -46,18 +46,26 @@ class FavoriteStops {
     return !had;
   }
 
-  static Future<bool> contains(String nodeId) async =>
-      (await load()).any((s) => s.nodeId == nodeId);
+  static Future<bool> contains(String nodeId) async => (await load()).any((s) => s.nodeId == nodeId);
 }
 
+/// 이보다 오래된 요약은 숨긴다(받은 값을 현재처럼 보이지 않게).
+const Duration kFavoriteSummaryMaxAge = Duration(minutes: 2);
+
 /// "511 3분 · 747 11분" — 빠른 순 서로 다른 노선 2개. 순수 함수 — 테스트 대상.
-String favoriteSummary(List<StopArrival> arrivals) {
-  final sorted = [...arrivals]..sort((a, b) => a.arrivalSeconds.compareTo(b.arrivalSeconds));
+/// [elapsed]는 받은 뒤 지난 시간 — 도착 초에서 빼고, 이미 지난 차는 뺀다.
+/// [kFavoriteSummaryMaxAge]보다 오래되면 빈 문자열.
+String favoriteSummary(List<StopArrival> arrivals, {Duration elapsed = Duration.zero}) {
+  if (elapsed > kFavoriteSummaryMaxAge) return '';
+  final left = <(StopArrival, int)>[
+    for (final a in arrivals)
+      if (a.arrivalSeconds - elapsed.inSeconds >= 0) (a, a.arrivalSeconds - elapsed.inSeconds),
+  ]..sort((a, b) => a.$2.compareTo(b.$2));
   final seen = <String>{};
   final parts = <String>[];
-  for (final a in sorted) {
+  for (final (a, sec) in left) {
     if (!seen.add(a.routeNo)) continue;
-    final m = a.arrivalSeconds ~/ 60;
+    final m = sec ~/ 60;
     parts.add('${a.routeNo} ${m < 1 ? '곧' : '$m분'}');
     if (parts.length == 2) break;
   }
@@ -74,23 +82,30 @@ class FavoriteStopsSection extends StatefulWidget {
   State<FavoriteStopsSection> createState() => FavoriteStopsSectionState();
 }
 
-class FavoriteStopsSectionState extends State<FavoriteStopsSection> {
+class FavoriteStopsSectionState extends State<FavoriteStopsSection> with WidgetsBindingObserver {
   late final NearbyStopService _service;
   late final bool _ownsService;
   List<BusStopRef> _stops = const [];
-  final Map<String, String> _summary = {};
+  // 도착 목록과 받은 시각. 그릴 때 지난 시간을 빼서 요약을 만든다.
+  final Map<String, (DateTime, List<StopArrival>)> _summary = {};
 
   @override
   void initState() {
     super.initState();
     _ownsService = widget.service == null;
-    _service = widget.service ??
-        NearbyStopService(apiKey: BusService.apiKey, routeApiKey: busRouteApiKey());
+    _service = widget.service ?? NearbyStopService(apiKey: BusService.apiKey, routeApiKey: busRouteApiKey());
+    WidgetsBinding.instance.addObserver(this);
     refresh();
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) refresh();
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     if (_ownsService) _service.dispose();
     super.dispose();
   }
@@ -99,12 +114,15 @@ class FavoriteStopsSectionState extends State<FavoriteStopsSection> {
   Future<void> refresh({bool force = false}) async {
     final stops = await FavoriteStops.load();
     if (!mounted) return;
-    setState(() => _stops = stops);
+    setState(() {
+      _stops = stops;
+      _summary.removeWhere((id, _) => !stops.any((s) => s.nodeId == id));
+    });
     for (final s in stops.take(kFavoriteSummaryCount)) {
       try {
-        final (_, list) = await _service.arrivalsFor(s, force: force);
+        final (at, list) = await _service.arrivalsFor(s, force: force);
         if (!mounted) return;
-        setState(() => _summary[s.nodeId] = favoriteSummary(list));
+        setState(() => _summary[s.nodeId] = (at, list));
       } catch (_) {
         // 요약은 덤이라 실패하면 이름만 둔다.
       }
@@ -120,6 +138,12 @@ class FavoriteStopsSectionState extends State<FavoriteStopsSection> {
   Widget build(BuildContext context) {
     if (_stops.isEmpty) return const SizedBox.shrink();
     final caption = KnueTokens.caption(widget.isDark);
+    final now = DateTime.now();
+    String summaryOf(String id) {
+      final e = _summary[id];
+      return e == null ? '' : favoriteSummary(e.$2, elapsed: now.difference(e.$1));
+    }
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       child: KnueCard(
@@ -128,29 +152,34 @@ class FavoriteStopsSectionState extends State<FavoriteStopsSection> {
         child: Column(
           children: [
             for (final s in _stops)
-              InkWell(
-                onTap: () => _open(s),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  child: Row(
-                    children: [
-                      Icon(Icons.star_rounded, size: 18, color: KnueTokens.warm(widget.isDark)),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: Text(s.name,
+              Material(
+                type: MaterialType.transparency,
+                child: InkWell(
+                  onTap: () => _open(s),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    child: Row(
+                      children: [
+                        Icon(Icons.star_rounded, size: 18, color: KnueTokens.warm(widget.isDark)),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            s.name,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-                      ),
-                      if (s.nodeNo != null) ...[
+                            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                        if (s.nodeNo != null) ...[
+                          const SizedBox(width: 6),
+                          Text(s.nodeNo!, style: TextStyle(fontSize: 12, color: caption)),
+                        ],
+                        const Spacer(),
+                        if (summaryOf(s.nodeId).isNotEmpty)
+                          Text(summaryOf(s.nodeId), style: TextStyle(fontSize: 12, color: caption)),
                         const SizedBox(width: 6),
-                        Text(s.nodeNo!, style: TextStyle(fontSize: 12, color: caption)),
+                        Text('›', style: TextStyle(fontSize: 16, color: caption)),
                       ],
-                      const Spacer(),
-                      if ((_summary[s.nodeId] ?? '').isNotEmpty)
-                        Text(_summary[s.nodeId]!, style: TextStyle(fontSize: 12, color: caption)),
-                      const SizedBox(width: 6),
-                      Text('›', style: TextStyle(fontSize: 16, color: caption)),
-                    ],
+                    ),
                   ),
                 ),
               ),

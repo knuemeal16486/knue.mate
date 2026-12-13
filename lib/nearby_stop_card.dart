@@ -98,7 +98,7 @@ class NearbyStopCardState extends State<NearbyStopCard> with WidgetsBindingObser
   void _startTimer() {
     _timer?.cancel();
     _timer = Timer.periodic(_tick, (_) {
-      if (!mounted) return;
+      if (!mounted || !TickerMode.valuesOf(context).enabled) return; // 다른 화면이 덮으면 건너뛴다.
       final at = _fetchedAt;
       if (_state == _NearbyState.ready &&
           (at == null || DateTime.now().difference(at) >= _refreshEvery)) {
@@ -332,13 +332,16 @@ class NearbyStopCardState extends State<NearbyStopCard> with WidgetsBindingObser
           textBaseline: TextBaseline.alphabetic,
           children: [
             Flexible(
-              child: InkWell(
-                onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(builder: (_) => BusStopScreen(stop: stop.ref))),
-                child: Text(
-                  stop.name,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+              child: Material(
+                type: MaterialType.transparency,
+                child: InkWell(
+                  onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(builder: (_) => BusStopScreen(stop: stop.ref))),
+                  child: Text(
+                    stop.name,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                  ),
                 ),
               ),
             ),
