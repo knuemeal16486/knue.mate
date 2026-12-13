@@ -17,6 +17,7 @@ import 'review_prompt.dart';
 import 'att_service.dart';
 import 'interstitial_ad_service.dart';
 import 'constants.dart';
+import 'meal_favorites.dart';
 import 'building_data.dart';
 import 'package:workmanager/workmanager.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
@@ -224,10 +225,17 @@ Future<void> _initializeServicesInBackground() async {
         NotificationService()
             .init()
             .then((_) => NotificationService().openLaunchNotice())
+            .then((_) {
+              // 식단 캐시가 바뀔 때마다 좋아하는 메뉴 알림을 다시 짠다.
+              MealCache.revision.addListener(
+                () => unawaited(rescheduleFavoriteAlerts()),
+              );
+              return rescheduleFavoriteAlerts();
+            })
             .timeout(
-          const Duration(seconds: 2),
-          onTimeout: () => debugPrint("NotificationService init 타임아웃"),
-        ),
+              const Duration(seconds: 2),
+              onTimeout: () => debugPrint("NotificationService init 타임아웃"),
+            ),
         () async {
           try {
             await AttService.requestIfNeeded().timeout(

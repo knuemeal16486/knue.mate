@@ -17,6 +17,7 @@ import 'meal_rating.dart';
 import 'native_ad_card.dart';
 import 'features/meal/cafeteria_info_sheet.dart';
 import 'meal_alarm_plan.dart';
+import 'meal_favorites_sheet.dart';
 
 // [개편] 식단 탭 전용 페이지 (기존 MealMainScreen)
 // [복원] 식단 탭 전용 페이지 (기존 스타일 복구)
@@ -440,6 +441,12 @@ class _TodayMealPageState extends State<TodayMealPage>
                   onSwitchTab: widget.onSwitchTab,
                 ),
                 const SizedBox(width: 4),
+                IconButton(
+                  tooltip: '좋아하는 메뉴',
+                  onPressed: () => showMealFavoritesSheet(context),
+                  iconSize: 22,
+                  icon: Icon(Icons.favorite_border, color: onBrand),
+                ),
                 IconButton(
                   onPressed: _handleAlarmToggle,
                   iconSize: 22,

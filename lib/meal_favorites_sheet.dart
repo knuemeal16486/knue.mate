@@ -1,0 +1,99 @@
+// 좋아하는 메뉴 고르기 시트. 이번 주 식단에 나온 메뉴 가운데서 고른다(meal_favorites.dart).
+
+import 'package:flutter/material.dart';
+
+import 'meal_favorites.dart';
+
+Future<void> showMealFavoritesSheet(BuildContext context) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    builder: (_) => const _MealFavoritesSheet(),
+  );
+}
+
+class _MealFavoritesSheet extends StatefulWidget {
+  const _MealFavoritesSheet();
+
+  @override
+  State<_MealFavoritesSheet> createState() => _MealFavoritesSheetState();
+}
+
+class _MealFavoritesSheetState extends State<_MealFavoritesSheet> {
+  List<String>? _menus;
+  Set<String> _picked = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final days = await loadWeekDays();
+    final picked = await MealFavorites.load();
+    if (!mounted) return;
+    setState(() {
+      _menus = distinctMenus(days);
+      _picked = picked;
+    });
+  }
+
+  Future<void> _toggle(String menu, bool on) async {
+    setState(() {
+      on ? _picked.add(menu) : _picked.remove(menu);
+    });
+    await MealFavorites.save(_picked);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final menus = _menus;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            '좋아하는 메뉴',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            '고른 메뉴가 이번 주 식단에 나오면, 그 끼니 30분 전에 한 번 더 알려 드려요. 식단 알림과 따로 옵니다.',
+            style: TextStyle(fontSize: 13),
+          ),
+          const SizedBox(height: 12),
+          if (menus == null)
+            const Padding(
+              padding: EdgeInsets.all(24),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (menus.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 16),
+              child: Text('이번 주 식단이 아직 없어요. 식단 탭에서 날짜를 넘겨 보면 불러와요.'),
+            )
+          else
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  for (final m in menus)
+                    CheckboxListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(m),
+                      value: _picked.contains(m),
+                      onChanged: (v) => _toggle(m, v ?? false),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
