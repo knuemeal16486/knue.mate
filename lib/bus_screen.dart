@@ -60,6 +60,22 @@ class _BusAppScreenState extends State<BusAppScreen>
   Timer? _timer;
   StreamSubscription<DocumentSnapshot>? _busSub; // 실시간 구독 변수 추가
 
+  final ValueNotifier<WeatherBurst?> _weatherBurst = ValueNotifier(null);
+  DateTime _lastBurstAt = DateTime.fromMillisecondsSinceEpoch(0);
+  int _burstSeed = 0;
+
+  void _emitWeatherBurst(Offset pos, KnueWeatherInfo? weather) {
+    if (weather == null) return;
+    final now = DateTime.now();
+    if (now.difference(_lastBurstAt).inMilliseconds < 220) return;
+    _lastBurstAt = now;
+    _weatherBurst.value = WeatherBurst(
+      position: pos,
+      createdAt: now,
+      seed: ++_burstSeed,
+    );
+  }
+
   String _selectedBus = "513";
   bool _isWeekend = false;
   bool _isToSchool = false;
@@ -271,6 +287,7 @@ class _BusAppScreenState extends State<BusAppScreen>
     FavoriteService.favoritesNotifier.removeListener(_onFavoritesChanged);
     _timer?.cancel();
     _busSub?.cancel();
+    _weatherBurst.dispose();
     _tabController.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -427,9 +444,46 @@ class _BusAppScreenState extends State<BusAppScreen>
               style: KnueTokens.appBarTitleStyle(color),
             ),
             backgroundColor: Colors.transparent,
-            flexibleSpace: AppleAppBarFlexibleSpace(
-              themeColor: color,
-              isDark: isDark,
+            flexibleSpace: ValueListenableBuilder<KnueWeatherInfo?>(
+              valueListenable: currentWeatherNotifier,
+              builder: (context, weather, _) {
+                return ClipRect(
+                  child: Listener(
+                    behavior: HitTestBehavior.translucent,
+                    onPointerDown: (e) =>
+                        _emitWeatherBurst(e.localPosition, weather),
+                    child: Stack(
+                      children: [
+                        Positioned.fill(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: KnueWeatherAtmosphere.headerGradient(
+                                color,
+                                isDark,
+                                weather,
+                              ),
+                              border: Border(
+                                bottom: BorderSide(
+                                  color: isDark
+                                      ? Colors.white.withValues(alpha: 0.15)
+                                      : Colors.black.withValues(alpha: 0.08),
+                                  width: 0.8,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        Positioned.fill(
+                          child: WeatherParticlesOverlay(
+                            weather: weather,
+                            burstNotifier: _weatherBurst,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
             ),
             iconTheme: IconThemeData(color: onBrand, size: 22),
             leading: null, // 햄버거 메뉴 제거

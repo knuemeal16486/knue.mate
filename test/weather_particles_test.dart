@@ -3,8 +3,10 @@
 // 만들어 볼 방법이 없어서, 이 테스트가 유일한 회귀 방지선이다.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:knue_mate/bus_screen.dart';
 import 'package:knue_mate/constants.dart';
 import 'package:knue_mate/ui_utils.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// CustomPaint는 Material 위젯 내부에서도 흔히 쓰여서 find.byType(CustomPaint)를
 /// 화면 전체에 걸면 이 오버레이가 그린 것인지 알 수 없다. 오버레이 자손으로
@@ -228,5 +230,35 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(_particlePaint(), findsOneWidget);
     }
+  });
+
+  testWidgets('청람버스 상단 헤더에도 비/맑음 날씨에 따라 입자 오버레이가 반영된다', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    addTearDown(() => currentWeatherNotifier.value = null);
+
+    currentWeatherNotifier.value = const KnueWeatherInfo(
+      temp: 16,
+      weatherCode: 61,
+      windSpeed: 8,
+    );
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: BusAppScreen(previewBuses: [], initialTab: 0),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(tester.takeException(), isNull);
+    expect(find.byType(WeatherParticlesOverlay), findsOneWidget);
+    expect(_particlePaint(), findsOneWidget);
+
+    currentWeatherNotifier.value = const KnueWeatherInfo(
+      temp: 21,
+      weatherCode: 0,
+      windSpeed: 5,
+    );
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(_particlePaint(), findsNothing);
   });
 }

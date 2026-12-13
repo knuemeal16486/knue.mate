@@ -792,8 +792,8 @@ class _WeatherParticle {
           x: rng.nextDouble(),
           phase: rng.nextDouble(),
           speed: spd.toDouble(),
-          size: (isNear ? 18 : 14) + rng.nextDouble() * 7,
-          opacity: (isNear ? 0.24 : 0.12) + rng.nextDouble() * 0.14,
+          size: (isNear ? 20 : 16) + rng.nextDouble() * 7,
+          opacity: (isNear ? 0.30 : 0.17) + rng.nextDouble() * 0.14,
           layer: layer,
           variant: rng.nextInt(4),
         );
@@ -805,8 +805,8 @@ class _WeatherParticle {
             x: rng.nextDouble(),
             phase: rng.nextDouble(),
             speed: spd.toDouble(),
-            size: (isNear ? 7.5 : 6.0) + rng.nextDouble() * 3.5,
-            opacity: (isNear ? 0.14 : 0.10) + rng.nextDouble() * 0.08,
+            size: (isNear ? 9.0 : 7.0) + rng.nextDouble() * 3.5,
+            opacity: (isNear ? 0.20 : 0.14) + rng.nextDouble() * 0.10,
             layer: layer,
             variant: rng.nextInt(4),
           );
@@ -817,8 +817,8 @@ class _WeatherParticle {
             x: rng.nextDouble(),
             phase: rng.nextDouble(),
             speed: spd.toDouble(),
-            size: (isNear ? 18 : 15) + rng.nextDouble() * 6,
-            opacity: (isNear ? 0.24 : 0.12) + rng.nextDouble() * 0.13,
+            size: (isNear ? 20 : 16) + rng.nextDouble() * 6,
+            opacity: (isNear ? 0.30 : 0.17) + rng.nextDouble() * 0.14,
             layer: layer,
             variant: rng.nextInt(4),
           );
@@ -830,8 +830,8 @@ class _WeatherParticle {
           x: rng.nextDouble(),
           phase: rng.nextDouble(),
           speed: spd.toDouble(),
-          size: (isMod ? 13 : 11) + rng.nextDouble() * 6,
-          opacity: (isNear ? 0.21 : 0.11) + rng.nextDouble() * 0.12,
+          size: (isMod ? 15 : 13) + rng.nextDouble() * 6,
+          opacity: (isNear ? 0.28 : 0.16) + rng.nextDouble() * 0.13,
           layer: layer,
           variant: rng.nextInt(4),
         );
@@ -1001,10 +1001,10 @@ class _WeatherParticlesOverlayState extends State<WeatherParticlesOverlay>
       switch (kind) {
         case _WeatherParticleKind.rain:
           final (farCount, nearCount) = switch (intensity) {
-            WeatherPrecipIntensity.drizzle => (16, 18),
-            WeatherPrecipIntensity.moderate => (16, 26),
-            WeatherPrecipIntensity.heavy => (18, 32),
-            _ => (14, 20),
+            WeatherPrecipIntensity.drizzle => (18, 22),
+            WeatherPrecipIntensity.moderate => (20, 30),
+            WeatherPrecipIntensity.heavy => (22, 36),
+            _ => (18, 24),
           };
           _particles = [
             for (var i = 0; i < farCount; i++)
@@ -1028,14 +1028,14 @@ class _WeatherParticlesOverlayState extends State<WeatherParticlesOverlay>
           break;
         case _WeatherParticleKind.thunderstorm:
           _particles = [
-            for (var i = 0; i < 18; i++)
+            for (var i = 0; i < 22; i++)
               _WeatherParticle.random(
                 _rng,
                 kind,
                 intensity: WeatherPrecipIntensity.heavy,
                 layer: 0,
               ),
-            for (var i = 0; i < 36; i++)
+            for (var i = 0; i < 40; i++)
               _WeatherParticle.random(
                 _rng,
                 kind,
@@ -1277,7 +1277,7 @@ class _WeatherParticlePainter extends CustomPainter {
     final headPaint = Paint()..strokeCap = StrokeCap.round;
     final splashPaint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.85;
+      ..strokeWidth = 1.0;
     final mistDotPaint = Paint()..style = PaintingStyle.fill;
 
     for (final p in particles) {
@@ -1298,33 +1298,36 @@ class _WeatherParticlePainter extends CustomPainter {
 
       tailPaint
         ..strokeWidth = isDrizzle
-            ? 0.65
+            ? 0.75
             : isNear
-            ? 1.15
-            : 0.75
-        ..color = Colors.white.withValues(alpha: p.opacity * 0.45);
+            ? 1.3
+            : 0.85
+        ..color = Colors.white.withValues(alpha: p.opacity * 0.52);
       canvas.drawLine(Offset(topX, topY), Offset(midX, midY), tailPaint);
 
       headPaint
         ..strokeWidth = isDrizzle
-            ? (isNear ? 0.95 : 0.7)
+            ? (isNear ? 1.1 : 0.8)
             : isNear
-            ? 1.4
-            : 0.95
+            ? 1.65
+            : 1.1
         ..color = Colors.white.withValues(alpha: p.opacity);
       canvas.drawLine(Offset(midX, midY), Offset(headX, headY), headPaint);
 
       // 근경 빗방울이 하단에 닿을 때 물방울 파문 (강우일수록 선명, 보슬비는 생략)
       if (!isDrizzle && isNear && t > 0.91 && size.height > 20) {
         final s = ((t - 0.91) / 0.09).clamp(0.0, 1.0);
-        final alpha = (1.0 - s) * p.opacity * (heavy ? 1.0 : 0.82);
+        final alpha = ((1.0 - s) * p.opacity * (heavy ? 1.15 : 0.95)).clamp(
+          0.0,
+          1.0,
+        );
         if (alpha > 0.01) {
           splashPaint.color = Colors.white.withValues(alpha: alpha);
           canvas.drawOval(
             Rect.fromCenter(
               center: Offset(headX, size.height - 3),
-              width: 3.0 + s * (heavy ? 10.0 : 7.5),
-              height: 1.2 + s * (heavy ? 2.4 : 1.8),
+              width: 3.5 + s * (heavy ? 11.0 : 8.5),
+              height: 1.4 + s * (heavy ? 2.6 : 2.0),
             ),
             splashPaint,
           );
