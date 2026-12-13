@@ -16,6 +16,7 @@ import 'ui_utils.dart';
 import 'meal_rating.dart';
 import 'native_ad_card.dart';
 import 'features/meal/cafeteria_info_sheet.dart';
+import 'meal_alarm_plan.dart';
 
 // [개편] 식단 탭 전용 페이지 (기존 MealMainScreen)
 // [복원] 식단 탭 전용 페이지 (기존 스타일 복구)
@@ -294,46 +295,15 @@ class _TodayMealPageState extends State<TodayMealPage>
 
   Future<void> _scheduleAlarmsBySource(MealSource source) async {
     final now = DateTime.now();
-
-    Future<void> schedule(
-      int id,
-      int h,
-      int m,
-      String title,
-      String body,
-    ) async {
+    await NotificationService().cancelMealAlarms();
+    for (final s in mealAlarmPlan(source)) {
       await NotificationService().scheduleAlarm(
-        id: id,
-        title: title,
-        body: body,
-        scheduledTime: DateTime(now.year, now.month, now.day, h, m),
+        id: s.id,
+        title: s.title,
+        body: s.body,
+        scheduledTime: DateTime(now.year, now.month, now.day, s.hour, s.minute),
         daily: true,
       );
-    }
-
-    await NotificationService().cancelMealAlarms();
-
-    // 식당 이름은 MealSource에서 가져온다 — 문구에 직접 박아두면 출처가 바뀔 때
-    // 또 어긋난다.
-    final name = source.shortLabel;
-    if (source == MealSource.a) {
-      await schedule(
-        1,
-        7,
-        30,
-        "$name 아침 식사 ☀️",
-        "아침 식사가 시작되었습니다. 든든하게 챙겨 드세요!",
-      );
-      await schedule(2, 8, 50, "$name 아침 마감 임박 ⏰", "10분 뒤 배식이 종료됩니다.");
-      await schedule(3, 11, 30, "$name 점심 식사 🍽️", "맛있는 점심 시간입니다!");
-      await schedule(4, 13, 20, "$name 점심 마감 임박 🏃‍♂️", "10분 뒤 점심 식사가 종료됩니다.");
-      await schedule(5, 17, 30, "$name 저녁 식사 🌙", "저녁 식사가 준비되었습니다.");
-      await schedule(6, 18, 50, "$name 저녁 마감 임박 ⚠️", "10분 뒤 저녁 배식이 끝납니다.");
-    } else {
-      await schedule(3, 11, 00, "$name 점심 시작 🍽️", "$name 점심 식사가 시작되었습니다!");
-      await schedule(4, 13, 50, "$name 점심 마감 임박 🏃‍♂️", "10분 뒤 식당이 문을 닫습니다.");
-      await schedule(5, 17, 00, "$name 저녁 시작 🌙", "$name 저녁 식사 시간입니다.");
-      await schedule(6, 18, 20, "$name 저녁 마감 임박 ⚠️", "10분 뒤 저녁 운영이 종료됩니다.");
     }
   }
 
@@ -496,16 +466,19 @@ class _TodayMealPageState extends State<TodayMealPage>
                             Positioned.fill(
                               child: DecoratedBox(
                                 decoration: BoxDecoration(
-                                  gradient: KnueWeatherAtmosphere.headerGradient(
-                                    primaryColor,
-                                    isDark,
-                                    weather,
-                                  ),
+                                  gradient:
+                                      KnueWeatherAtmosphere.headerGradient(
+                                        primaryColor,
+                                        isDark,
+                                        weather,
+                                      ),
                                   border: Border(
                                     bottom: BorderSide(
                                       color: isDark
                                           ? Colors.white.withValues(alpha: 0.15)
-                                          : Colors.black.withValues(alpha: 0.08),
+                                          : Colors.black.withValues(
+                                              alpha: 0.08,
+                                            ),
                                       width: 0.8,
                                     ),
                                   ),
@@ -1364,7 +1337,8 @@ class _CalendarGrid extends StatelessWidget {
             isEnabled = false;
           }
           DateTime target = DateTime(date.year, date.month, date.day);
-          if (target.isBefore(thisWeekMonday) || target.isAfter(thisWeekFriday)) {
+          if (target.isBefore(thisWeekMonday) ||
+              target.isAfter(thisWeekFriday)) {
             isEnabled = false;
           }
         }
