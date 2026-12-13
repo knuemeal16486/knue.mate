@@ -53,6 +53,9 @@ class MealWeekGrid extends StatelessWidget {
   final Color color;
   final bool loading;
 
+  /// 좋아하는 메뉴(정규화된 이름). 나오는 칸은 ♥로 표시한다.
+  final Set<String> favorites;
+
   const MealWeekGrid({
     super.key,
     required this.rows,
@@ -62,6 +65,7 @@ class MealWeekGrid extends StatelessWidget {
     required this.onTapDate,
     required this.color,
     this.loading = false,
+    this.favorites = const {},
   });
 
   @override
@@ -182,12 +186,25 @@ class MealWeekGrid extends StatelessWidget {
     }
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 3),
-      child: Text(
-        menus.join('\n'),
+      child: Text.rich(
+        TextSpan(
+          children: [
+            for (var i = 0; i < menus.length; i++) ...[
+              if (i > 0) const TextSpan(text: '\n'),
+              if (favorites.contains(menus[i]))
+                TextSpan(
+                  text: '♥ ${menus[i]}',
+                  style: TextStyle(fontWeight: FontWeight.w800, color: color),
+                )
+              else
+                TextSpan(text: menus[i]),
+            ],
+          ],
+          style: TextStyle(fontSize: 10.5, height: 1.3, color: body),
+        ),
         maxLines: 3,
         overflow: TextOverflow.ellipsis,
         textAlign: TextAlign.center,
-        style: TextStyle(fontSize: 10.5, height: 1.3, color: body),
       ),
     );
   }

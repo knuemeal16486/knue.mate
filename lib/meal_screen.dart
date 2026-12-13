@@ -17,6 +17,7 @@ import 'meal_rating.dart';
 import 'native_ad_card.dart';
 import 'features/meal/cafeteria_info_sheet.dart';
 import 'meal_alarm_plan.dart';
+import 'meal_favorites.dart';
 import 'meal_week_grid.dart';
 import 'meal_favorites_sheet.dart';
 
@@ -258,11 +259,18 @@ class _TodayMealPageState extends State<TodayMealPage>
       final res = await fetchMealApi(_date, _source);
       if (myReq != _reqId) return;
       _applyMealsFromBackend(res);
-      if (mounted) setState(() => _loading = false);
+      final hasMenu = _meals.values.any((l) => l.isNotEmpty);
+      final failed = mealLastFetchFailed && !hasMenu;
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          if (failed) _error = kMealOfflineMessage;
+        });
+      }
     } catch (e) {
       if (mounted && myReq == _reqId) {
         setState(() {
-          _error = "정보 없음";
+          _error = kMealOfflineMessage;
           _loading = false;
           _meals = {"breakfast": [], "lunch": [], "dinner": []};
         });
@@ -295,19 +303,8 @@ class _TodayMealPageState extends State<TodayMealPage>
     fetchMeals();
   }
 
-  Future<void> _scheduleAlarmsBySource(MealSource source) async {
-    final now = DateTime.now();
-    await NotificationService().cancelMealAlarms();
-    for (final s in mealAlarmPlan(source)) {
-      await NotificationService().scheduleAlarm(
-        id: s.id,
-        title: s.title,
-        body: s.body,
-        scheduledTime: DateTime(now.year, now.month, now.day, s.hour, s.minute),
-        daily: true,
-      );
-    }
-  }
+  Future<void> _scheduleAlarmsBySource(MealSource source) =>
+      rescheduleMealAlarms(source: source);
 
   Future<void> _handleAlarmToggle() async {
     if (kIsWeb || (!Platform.isAndroid && !Platform.isIOS)) {
@@ -333,6 +330,8 @@ class _TodayMealPageState extends State<TodayMealPage>
         return;
       }
 
+      // 정확 알람을 먼저 허용받는다(Android 14+는 설정 화면으로 보낼 수 있다). 거부돼도 부정확 알람으로 예약한다.
+      await NotificationService().ensureExactAlarms();
       await _scheduleAlarmsBySource(_source);
       if (!mounted) return;
       final restaurantName = _source.shortLabel;
@@ -946,12 +945,21 @@ class _MonthlyMealPageState extends State<MonthlyMealPage>
   List<MealWeekRow> _weekRows = const [];
   bool _weekLoading = false;
   int _weekReq = 0;
+  Set<String> _favorites = {};
+  Set<int> _favDays = {};
 
   @override
   void initState() {
     super.initState();
     _fetchForSelectedDate();
     _loadWeek();
+    MealFavorites.changes.addListener(_loadWeek);
+  }
+
+  @override
+  void dispose() {
+    MealFavorites.changes.removeListener(_loadWeek);
+    super.dispose();
   }
 
   Future<void> _loadWeek() async {
@@ -959,7 +967,19 @@ class _MonthlyMealPageState extends State<MonthlyMealPage>
     setState(() => _weekLoading = true);
     try {
       final rows = await loadWeekMealRows(_source);
-      if (mounted && myReq == _weekReq) setState(() => _weekRows = rows);
+      final favorites = await MealFavorites.load();
+      final favDays = await favoriteDaysInMonth(
+        _source,
+        _focusedMonth,
+        favorites,
+      );
+      if (mounted && myReq == _weekReq) {
+        setState(() {
+          _weekRows = rows;
+          _favorites = favorites;
+          _favDays = favDays;
+        });
+      }
     } catch (_) {
       // 표만 비워 둔다 — 아래 일별 식단은 따로 보여 준다.
     } finally {
@@ -976,6 +996,10 @@ class _MonthlyMealPageState extends State<MonthlyMealPage>
     try {
       final res = await fetchMealApi(_selectedDate, _source);
       if (myReq != _reqId) return;
+      final failedNow = mealLastFetchFailed;
+      if (mounted) {
+        setState(() => _error = failedNow ? kMealOfflineMessage : null);
+      }
       if (res is Map && res["meals"] is Map) {
         final meals = res["meals"] as Map;
         _meals = {
@@ -1120,6 +1144,7 @@ class _MonthlyMealPageState extends State<MonthlyMealPage>
                   ),
                   MealWeekGrid(
                     rows: _weekRows,
+                    favorites: _favorites,
                     source: _source,
                     today: DateTime.now(),
                     selectedDate: _selectedDate,
@@ -1227,6 +1252,7 @@ class _MonthlyMealPageState extends State<MonthlyMealPage>
                     onDateSelected: _onDateSelected,
                     primaryColor: primaryColor,
                     source: _source,
+                    favoriteDays: _favDays,
                   ),
                   const SizedBox(height: 20),
                   Row(
@@ -1357,12 +1383,16 @@ class _CalendarGrid extends StatelessWidget {
   final ValueChanged<DateTime> onDateSelected;
   final Color primaryColor;
   final MealSource source;
+
+  /// 좋아하는 메뉴가 나오는 날(일 번호). 날짜 아래 작은 ♥로 표시한다.
+  final Set<int> favoriteDays;
   const _CalendarGrid({
     required this.focusedMonth,
     required this.selectedDate,
     required this.onDateSelected,
     required this.primaryColor,
     required this.source,
+    this.favoriteDays = const {},
   });
   @override
   Widget build(BuildContext context) {
@@ -1434,15 +1464,27 @@ class _CalendarGrid extends StatelessWidget {
                   : null,
             ),
             alignment: Alignment.center,
-            child: Text(
-              "$day",
-              style: TextStyle(
-                color: textColor,
-                fontWeight: (isSel || isToday)
-                    ? FontWeight.bold
-                    : FontWeight.normal,
-                decoration: !isEnabled ? TextDecoration.lineThrough : null,
-              ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  "$day",
+                  style: TextStyle(
+                    color: textColor,
+                    fontWeight: (isSel || isToday)
+                        ? FontWeight.bold
+                        : FontWeight.normal,
+                    decoration: !isEnabled ? TextDecoration.lineThrough : null,
+                  ),
+                ),
+                if (favoriteDays.contains(day))
+                  Icon(
+                    Icons.favorite,
+                    size: 7,
+                    color: isSel ? Colors.white : primaryColor,
+                  ),
+              ],
             ),
           ),
         );

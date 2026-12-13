@@ -1062,11 +1062,18 @@ bool mealHasMenu(Map<String, dynamic>? cached) {
 bool mealCacheIsFinal(Map<String, dynamic>? cached, DateTime date, DateTime now) =>
     isPastMealDate(date, now) && mealHasMenu(cached);
 
+/// 마지막 식단 요청이 네트워크에서 실패해 받아 둔 것도 없었는지. 화면이 "메뉴 없음"과
+/// "연결 실패"를 가르는 데 쓴다([fetchMealApi] 호출 직후에만 읽는다).
+bool mealLastFetchFailed = false;
+
+const String kMealOfflineMessage = '식단을 불러오지 못했어요.\n인터넷 연결을 확인하고 다시 시도해 주세요.';
+
 Future<dynamic> fetchMealApi(
   DateTime date,
   MealSource source, {
   bool forceRefresh = false,
 }) async {
+  mealLastFetchFailed = false;
   if (!forceRefresh) {
     final cached = await MealCache.load(date, source);
     if (cached != null) {
@@ -1152,6 +1159,7 @@ Future<dynamic> _fetchMealFromNetwork(DateTime date, MealSource source) async {
   } catch (e) {
     debugPrint('fetchMealApi error: $e');
   }
+  mealLastFetchFailed = true;
   return _emptyMeals();
 }
 
@@ -1781,6 +1789,20 @@ class NotificationService {
   Future<void> cancelMealAlarms() async {
     for (var id = 1; id <= 6; id++) {
       await cancelAlarm(id);
+    }
+  }
+
+  /// 권한을 묻지 않고 정확 알람이 지금 쓸 수 있는지만 본다(예약 때 쓴다).
+  Future<bool> exactAlarmsAllowed() async {
+    if (kIsWeb || !Platform.isAndroid) return true;
+    try {
+      final android = flutterLocalNotificationsPlugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      return await android?.canScheduleExactNotifications() ?? true;
+    } catch (_) {
+      return false;
     }
   }
 

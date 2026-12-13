@@ -7,6 +7,7 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart' show DateUtils;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'constants.dart';
@@ -124,6 +125,9 @@ List<MealFavoriteHit> favoriteHits({
 class MealFavorites {
   MealFavorites._();
 
+  /// 고른 메뉴가 바뀔 때마다 올라간다. 화면이 구독해 표시를 다시 그린다.
+  static final ValueNotifier<int> changes = ValueNotifier<int>(0);
+
   static Future<Set<String>> load() async {
     final prefs = await SharedPreferences.getInstance();
     final list = prefs.getStringList(kMealFavoritesKey) ?? const [];
@@ -134,8 +138,31 @@ class MealFavorites {
     final prefs = await SharedPreferences.getInstance();
     final clean = {for (final m in menus) normalizeMenu(m)}..remove('');
     await prefs.setStringList(kMealFavoritesKey, clean.toList()..sort());
+    changes.value++;
     await rescheduleFavoriteAlerts();
   }
+}
+
+/// 한 달 중 고른 메뉴가 나오는 날(일 번호). 받아 둔 캐시만 읽는다.
+Future<Set<int>> favoriteDaysInMonth(
+  MealSource source,
+  DateTime month,
+  Set<String> favorites,
+) async {
+  final out = <int>{};
+  if (favorites.isEmpty) return out;
+  final days = DateUtils.getDaysInMonth(month.year, month.month);
+  for (var d = 1; d <= days; d++) {
+    final date = DateTime(month.year, month.month, d);
+    final cached = await MealCache.load(date, source);
+    final raw = cached?['meals'];
+    final meals = raw is Map ? Map<String, dynamic>.from(raw) : null;
+    final hit = MealType.values.any(
+      (t) => menusOf(meals, t).any(favorites.contains),
+    );
+    if (hit) out.add(d);
+  }
+  return out;
 }
 
 /// 이번 주(월~일) 두 식당의 캐시된 식단. 받아 둔 것만 읽는다 — 학교에 묻지 않는다.

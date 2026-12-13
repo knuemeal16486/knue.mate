@@ -107,6 +107,7 @@ void main() {
                     MealWeekGrid(
                       rows: _sample(s),
                       source: s,
+                      favorites: const {'비빔밥', '치즈볶음밥'},
                       today: DateTime(2026, 12, 16),
                       selectedDate: DateTime(2026, 12, 16),
                       color: const Color(0xFFFF9800),

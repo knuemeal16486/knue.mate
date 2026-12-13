@@ -17,6 +17,9 @@ import 'review_prompt.dart';
 import 'att_service.dart';
 import 'interstitial_ad_service.dart';
 import 'constants.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'meal_alarm_plan.dart';
 import 'meal_favorites.dart';
 import 'building_data.dart';
 import 'package:workmanager/workmanager.dart';
@@ -227,10 +230,13 @@ Future<void> _initializeServicesInBackground() async {
             .then((_) => NotificationService().openLaunchNotice())
             .then((_) {
               // 식단 캐시가 바뀔 때마다 좋아하는 메뉴 알림을 다시 짠다.
-              MealCache.revision.addListener(
-                () => unawaited(rescheduleFavoriteAlerts()),
-              );
-              return rescheduleFavoriteAlerts();
+              void refreshMealAlerts() {
+                unawaited(rescheduleFavoriteAlerts());
+                unawaited(_rescheduleMealAlarmsIfOn());
+              }
+
+              MealCache.revision.addListener(refreshMealAlerts);
+              return refreshMealAlerts();
             })
             .timeout(
               const Duration(seconds: 2),
@@ -688,4 +694,11 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       },
     );
   }
+}
+
+/// 식단 알림을 켜 둔 기기만 식단 캐시로 다시 짠다(끄면 아무것도 안 예약한다).
+Future<void> _rescheduleMealAlarmsIfOn() async {
+  final prefs = await SharedPreferences.getInstance();
+  if (!(prefs.getBool('alarm_enabled') ?? false)) return;
+  await rescheduleMealAlarms(source: defaultSourceNotifier.value);
 }
