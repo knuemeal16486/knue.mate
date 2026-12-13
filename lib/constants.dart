@@ -1062,36 +1062,61 @@ bool mealHasMenu(Map<String, dynamic>? cached) {
 bool mealCacheIsFinal(Map<String, dynamic>? cached, DateTime date, DateTime now) =>
     isPastMealDate(date, now) && mealHasMenu(cached);
 
-/// 마지막 식단 요청이 네트워크에서 실패해 받아 둔 것도 없었는지. 화면이 "메뉴 없음"과
-/// "연결 실패"를 가르는 데 쓴다([fetchMealApi] 호출 직후에만 읽는다).
-bool mealLastFetchFailed = false;
+/// 식단 요청 결과. [failed]는 네트워크에서 못 받았고 받아 둔 것도 없었다는 뜻이다
+/// (메뉴가 원래 없는 날과 구별한다). 전역 상태가 아니라 요청마다 따로 들고 다닌다.
+class MealFetch {
+  final dynamic data;
+  final bool failed;
+  const MealFetch(this.data, {this.failed = false});
+}
 
 const String kMealOfflineMessage = '식단을 불러오지 못했어요.\n인터넷 연결을 확인하고 다시 시도해 주세요.';
 
-Future<dynamic> fetchMealApi(
+/// 식단 한 날 가져오기. 화면은 [MealFetch.failed]로 "연결 실패"를 따로 보여 준다.
+Future<MealFetch> fetchMealResult(
   DateTime date,
   MealSource source, {
   bool forceRefresh = false,
 }) async {
-  mealLastFetchFailed = false;
   if (!forceRefresh) {
     final cached = await MealCache.load(date, source);
     if (cached != null) {
       // 메뉴가 있는 지난 날짜는 받아 둔 것을 그대로 쓴다 — 다시 물어도 같은 답이다.
-      if (mealCacheIsFinal(cached, date, DateTime.now())) return cached;
+      if (mealCacheIsFinal(cached, date, DateTime.now())) return MealFetch(cached);
       // 캐시를 즉시 돌려주고 갱신은 await 없이 뒤에서 — 화면이 안 기다린다.
       // throttle이 없으면 갱신→재로드→갱신으로 계속 네트워크를 두드린다.
       RefreshThrottle.deferred(
         MealCache._key(date, source),
         () => _fetchMealFromNetwork(date, source),
       );
-      return cached;
+      return MealFetch(cached);
     }
   }
   return _fetchMealFromNetwork(date, source);
 }
 
-Future<dynamic> _fetchMealFromNetwork(DateTime date, MealSource source) async {
+/// 식단 한 날 가져오기(값만). 실패 구분이 필요 없는 곳(홈 위젯 등)이 쓴다.
+Future<dynamic> fetchMealApi(
+  DateTime date,
+  MealSource source, {
+  bool forceRefresh = false,
+}) async =>
+    (await fetchMealResult(date, source, forceRefresh: forceRefresh)).data;
+
+/// 같은 주·식당을 동시에 두 화면이 물으면 학교에는 한 번만 간다(식단 탭과 월간 표가 함께 연다).
+final Map<String, Future<DietWeek?>> _weekInFlight = {};
+
+Future<DietWeek?> _sharedWeekFetch(String siteSe, DateTime date, String key) =>
+    _weekInFlight.putIfAbsent(
+      key,
+      // 블록 본문으로 쓴다: remove()는 방금 만든 이 Future를 돌려주는데, 화살표로 쓰면
+      // whenComplete가 자기 자신을 기다려 영원히 끝나지 않는다.
+      () => fetchDietWeek(siteSe, date).whenComplete(() {
+        _weekInFlight.remove(key);
+      }),
+    );
+
+Future<MealFetch> _fetchMealFromNetwork(DateTime date, MealSource source) async {
   try {
     // 1. 파이어베이스에서 먼저 확인.
     //    로컬 캐시가 앞단에 생겨서 여기까지 오는 건 "처음 보는 날짜"뿐이다.
@@ -1114,7 +1139,7 @@ Future<dynamic> _fetchMealFromNetwork(DateTime date, MealSource source) async {
         // 위젯 업데이트는 비동기로 진행하고 데이터를 즉시 반환
         _updateWidgetDataInternal(cachedMeal, source, date);
       }
-      return cachedMeal;
+      return MealFetch(cachedMeal);
     }
 
     // 2. 학교 식단 API(meal_api.dart). 한 번에 그 주 월~일 7일치가 온다.
@@ -1130,9 +1155,9 @@ Future<dynamic> _fetchMealFromNetwork(DateTime date, MealSource source) async {
       '${source.name}_${dietYmd(monday)}',
       kMealSchoolGap,
     );
-    if (!allowed && local != null) return local;
+    if (!allowed && local != null) return MealFetch(local);
 
-    final week = await fetchDietWeek(siteSe, date);
+    final week = await _sharedWeekFetch(siteSe, date, '${source.name}_${dietYmd(monday)}');
     if (week != null) {
       // 3. 7일을 한꺼번에 저장한다. 예전엔 날짜마다 따로 캐시해서, 같은 주의
       //    다른 날을 열 때마다 같은 페이지(약 215KB)를 또 받았다.
@@ -1152,15 +1177,14 @@ Future<dynamic> _fetchMealFromNetwork(DateTime date, MealSource source) async {
       if (_isWidgetMeal(date, source)) {
         _updateWidgetDataInternal(result, source, date);
       }
-      return result;
+      return MealFetch(result);
     }
     // 받지 못했으면 받아 둔 것이라도 보여 준다.
-    if (local != null) return local;
+    if (local != null) return MealFetch(local);
   } catch (e) {
     debugPrint('fetchMealApi error: $e');
   }
-  mealLastFetchFailed = true;
-  return _emptyMeals();
+  return MealFetch(_emptyMeals(), failed: true);
 }
 
 /// 받아 온 식단이 위젯이 보여 줄 식단(위젯 설정의 식당 · 위젯 끼니의 날)인지.

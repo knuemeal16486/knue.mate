@@ -256,11 +256,11 @@ class _TodayMealPageState extends State<TodayMealPage>
       });
     }
     try {
-      final res = await fetchMealApi(_date, _source);
+      final fetch = await fetchMealResult(_date, _source);
       if (myReq != _reqId) return;
-      _applyMealsFromBackend(res);
+      _applyMealsFromBackend(fetch.data);
       final hasMenu = _meals.values.any((l) => l.isNotEmpty);
-      final failed = mealLastFetchFailed && !hasMenu;
+      final failed = fetch.failed && !hasMenu;
       if (mounted) {
         setState(() {
           _loading = false;
@@ -994,9 +994,10 @@ class _MonthlyMealPageState extends State<MonthlyMealPage>
       _error = null;
     });
     try {
-      final res = await fetchMealApi(_selectedDate, _source);
+      final fetch = await fetchMealResult(_selectedDate, _source);
       if (myReq != _reqId) return;
-      final failedNow = mealLastFetchFailed;
+      final res = fetch.data;
+      final failedNow = fetch.failed;
       if (mounted) {
         setState(() => _error = failedNow ? kMealOfflineMessage : null);
       }
