@@ -11,6 +11,7 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'academic_assistant.dart';
+import 'academic_community_screen.dart';
 import 'academic_calendar.dart' show CalendarCache, academicYearOf;
 import 'academic_courses.dart';
 import 'academic_data.dart';
@@ -486,6 +487,15 @@ class _AcademicGuideScreenState extends State<AcademicGuideScreen> {
               regs: b.regulations,
               ink: ink,
               mail: mail,
+              onOpenCommunity: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => AcademicCommunityScreen(
+                    depts: year.departments.where((d) => d.selectable).toList(),
+                    color: color,
+                  ),
+                ),
+              ),
             ),
             AcademicSection.regulations => RegulationsView(
               regs: b.regulations,

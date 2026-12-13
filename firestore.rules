@@ -56,6 +56,12 @@ rules_version = '2';
 //               roomType('oneRoom'|'onePointFive'|'twoRoom'|'threeRoomPlus'),
 //               review(string<=500), contactPhone(string<=200),
 //               drawbacks(list<=30), includedUtilities(list<=30)
+// - senior_tips/{doc}                : 선배 팁(복수전공 선발 후기) (읽기 공개, 쓰기 학생 add, 고치기·지우기 관리자)
+//     required: title(<=60), body(<=1000), dept(<=40), createdAt(timestamp)
+//     optional: admissionYear(2015..2030), college(1..4), doubleMajor(<=40), doubleCourses(<=300), gpa(<=40), outcome(<=40)
+// - extra_programs/{doc}             : 비교과 정보(해외교육실습·연수 등) (읽기 공개, 쓰기 학생 add, 고치기·지우기 관리자)
+//     required: category(허용 4종), title(<=60), body(<=1000), createdAt(timestamp)
+//     optional: period(<=60), cost(<=60), eligibility(<=200), link(https://, <=300)
 // - meal_ratings/{doc=**}            : 식단 별점·배식 방식 투표 (신규 add + 레거시 set)
 //     required: date(YYYY-MM-DD), source('a'|'b'), mealType('breakfast'|'lunch'|'dinner'), rating(0.5..5.0)
 //     optional: fingerPrint(string<=128), servingStyle('self'|'fixed'), createdAt(timestamp), ratedAt(timestamp)
@@ -131,6 +137,45 @@ service cloud.firestore {
              && data.token.size() > 0
              && data.token.size() <= 200
              && isOptionalTimestamp(data, 'grantedAt');
+    }
+
+    // 선배 팁(senior_tips)·비교과 정보(extra_programs) — 2026-12-13. 학생이 쓰고 관리자가 고친다.
+    function isValidSeniorTip(data) {
+      return data.keys().size() <= 12
+             && data.keys().hasOnly([
+               'title', 'body', 'dept', 'admissionYear', 'college',
+               'doubleMajor', 'doubleCourses', 'gpa', 'outcome', 'createdAt'
+             ])
+             && data.keys().hasAll(['title', 'body', 'dept', 'createdAt'])
+             && data.title is string && data.title.size() >= 1 && data.title.size() <= 60
+             && data.body is string && data.body.size() >= 1 && data.body.size() <= 1000
+             && data.dept is string && data.dept.size() >= 1 && data.dept.size() <= 40
+             && (!('admissionYear' in data) || data.admissionYear == null
+                 || (data.admissionYear is int && data.admissionYear >= 2015 && data.admissionYear <= 2030))
+             && (!('college' in data) || data.college == null
+                 || (data.college is int && data.college >= 1 && data.college <= 4))
+             && isOptionalString(data, 'doubleMajor', 40)
+             && isOptionalString(data, 'doubleCourses', 300)
+             && isOptionalString(data, 'gpa', 40)
+             && isOptionalString(data, 'outcome', 40)
+             && data.createdAt is timestamp;
+    }
+
+    function isValidExtraProgram(data) {
+      return data.keys().size() <= 10
+             && data.keys().hasOnly([
+               'category', 'title', 'body', 'period', 'cost', 'eligibility', 'link', 'createdAt'
+             ])
+             && data.keys().hasAll(['category', 'title', 'body', 'createdAt'])
+             && data.category in ['해외교육실습', '해외교육연수', '봉사·실습', '기타']
+             && data.title is string && data.title.size() >= 1 && data.title.size() <= 60
+             && data.body is string && data.body.size() >= 1 && data.body.size() <= 1000
+             && isOptionalString(data, 'period', 60)
+             && isOptionalString(data, 'cost', 60)
+             && isOptionalString(data, 'eligibility', 200)
+             && (!('link' in data) || data.link == null
+                 || (data.link is string && data.link.size() <= 300 && data.link.matches('https://.*')))
+             && data.createdAt is timestamp;
     }
 
     function isValidHousingReport(data) {
@@ -371,6 +416,30 @@ service cloud.firestore {
       allow update: if isAdmin()
                     && isValidHousingReport(request.resource.data)
                     && areImmutableFieldsUnchanged(['buildingId', 'reportedAt']);
+      allow delete: if isAdmin();
+    }
+
+    // 선배 팁·비교과 정보: 읽기 공개, 쓰기는 로그인한 기기(학생), 고치기·지우기는 관리자.
+    // createdAt은 서버 시각만 받는다(자취방 제보와 같다).
+    match /senior_tips/{doc} {
+      allow read: if true;
+      allow create: if studentWrite()
+                    && isValidSeniorTip(request.resource.data)
+                    && request.resource.data.createdAt == request.time;
+      allow update: if isAdmin()
+                    && isValidSeniorTip(request.resource.data)
+                    && areImmutableFieldsUnchanged(['createdAt']);
+      allow delete: if isAdmin();
+    }
+
+    match /extra_programs/{doc} {
+      allow read: if true;
+      allow create: if studentWrite()
+                    && isValidExtraProgram(request.resource.data)
+                    && request.resource.data.createdAt == request.time;
+      allow update: if isAdmin()
+                    && isValidExtraProgram(request.resource.data)
+                    && areImmutableFieldsUnchanged(['createdAt']);
       allow delete: if isAdmin();
     }
 

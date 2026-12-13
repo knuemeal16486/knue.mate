@@ -626,7 +626,9 @@ class RequirementsView extends StatelessWidget {
                   if (col != null)
                     _areaPill(
                       kDoubleMajorPrefix,
-                      col.credits.isEmpty ? null : col.credits.values.fold<int>(0, (a, b) => a + b),
+                      col.credits.isEmpty
+                          ? null
+                          : col.credits.values.fold<int>(0, (a, b) => a + b),
                       isDark,
                     ),
                 ],
@@ -789,7 +791,8 @@ class RequirementsView extends StatelessWidget {
       child: Column(
         children: [
           _groupHeader(area, area, null, value, isDark),
-          if (only && rows.single.note != null) _noteLine(rows.single.note!, 0, isDark),
+          if (only && rows.single.note != null)
+            _noteLine(rows.single.note!, 0, isDark),
           if (!only) ...[const SizedBox(height: 6), ..._tree(rows, isDark)],
         ],
       ),
@@ -810,7 +813,9 @@ class RequirementsView extends StatelessWidget {
         prev = const []; // 위 단계가 바뀌면 아래 단계도 새로 쓴다.
       }
       out.add(_line(r.path.last, r.printed, r.path.length - 2, isDark));
-      if (r.note != null) out.add(_noteLine(r.note!, r.path.length - 2, isDark));
+      if (r.note != null) {
+        out.add(_noteLine(r.note!, r.path.length - 2, isDark));
+      }
       prev = r.path;
     }
     return out;
@@ -1536,12 +1541,16 @@ class TopicsView extends StatelessWidget {
   final Regulations regs;
   final Color ink;
   final Uri mail;
+
+  /// 선배 팁·비교과 정보 화면을 여는 카드. null이면 카드를 그리지 않는다.
+  final VoidCallback? onOpenCommunity;
   const TopicsView({
     super.key,
     required this.topics,
     required this.regs,
     required this.ink,
     required this.mail,
+    this.onOpenCommunity,
   });
 
   @override
@@ -1550,6 +1559,43 @@ class TopicsView extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
       children: [
+        if (onOpenCommunity != null)
+          KnueCard(
+            isDark: isDark,
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: onOpenCommunity,
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Row(
+                    children: [
+                      AcademicIconBadge(icon: Icons.forum_outlined, color: ink),
+                      const SizedBox(width: 12),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '선배 팁 · 비교과 정보',
+                              style: TextStyle(fontWeight: FontWeight.w700),
+                            ),
+                            SizedBox(height: 2),
+                            Text(
+                              '복수전공 선발 후기, 해외교육실습·연수 같은 비교과 정보',
+                              style: TextStyle(fontSize: 12),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Icon(Icons.chevron_right),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
         for (var i = 0; i < topics.length; i++)
           AcademicFoldCard(
             key: PageStorageKey('topic:${topics[i].id}'),

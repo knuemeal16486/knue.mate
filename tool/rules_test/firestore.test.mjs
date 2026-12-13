@@ -113,6 +113,30 @@ test('익명 로그인이 든 구버전(1.6.7 이하)의 쓰기', async () => {
   await no(set('old', 'knue_buildings/x', { name: 'x' }, 'lastUpdated'));
 });
 
+test('선배 팁·비교과 정보', async () => {
+  const tip = (more = {}) => ({ title: '후기', body: '내용', dept: '물리교육과', createdAt: 0, ...more });
+  const prog = (more = {}) => ({ category: '해외교육연수', title: '연수', body: '내용', createdAt: 0, ...more });
+  await ok(set('a', 'senior_tips/t1', tip({ admissionYear: 2023, college: 2, gpa: '3.8', outcome: '합격' }), 'createdAt'));
+  await no(set(null, 'senior_tips/t2', tip(), 'createdAt')); // 로그인 안 함
+  await no(set('a', 'senior_tips/t3', tip({ body: '' }), 'createdAt'));
+  await no(set('a', 'senior_tips/t4', tip({ extra: 1 }), 'createdAt'));
+  await no(set('a', 'senior_tips/t5', tip({ college: 5 }), 'createdAt'));
+  await no(set('a', 'senior_tips/t6', tip({ admissionYear: 1999 }), 'createdAt'));
+  await no(set('a', 'senior_tips/t7', tip(), null)); // createdAt을 기기가 정함
+  await no(set('a', 'senior_tips/t8', tip({ createdAt: new Date('2099-01-01T00:00:00Z') })));
+  await no(del('a', 'senior_tips/t1'));
+  await no(set('a', 'senior_tips/t1', tip({ title: '고침' }), 'createdAt')); // 학생은 고치지 못한다
+  await ok(del('boss', 'senior_tips/t1'));
+
+  await ok(set('a', 'extra_programs/p1', prog({ period: '2026', link: 'https://www.knue.ac.kr/x' }), 'createdAt'));
+  await no(set('a', 'extra_programs/p2', prog({ category: '기타2' }), 'createdAt'));
+  await no(set('a', 'extra_programs/p3', prog({ link: 'http://insecure.example' }), 'createdAt'));
+  await no(set('a', 'extra_programs/p4', prog({ link: 'https://x.example'.padEnd(301, 'a') }), 'createdAt'));
+  await no(set(null, 'extra_programs/p5', prog(), 'createdAt'));
+  await no(del('a', 'extra_programs/p1'));
+  await ok(del('boss', 'extra_programs/p1'));
+});
+
 test('정하지 않은 경로는 거부', async () => {
   await no(set('a', 'anything/x', { a: 1 }));
   await no(set('a', 'realtime/bus_locations/sub/x', { a: 1 }));
