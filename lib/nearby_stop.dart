@@ -27,6 +27,7 @@ import 'package:http/http.dart' as http;
 
 import 'bus_any_stop.dart';
 import 'bus_model.dart';
+import 'bus_static_db.dart';
 import 'offline_cache.dart';
 
 /// 청주시 도시 코드(TAGO).
@@ -287,11 +288,19 @@ String formatStopDistance(double meters) {
 
 /// 근처 정류장·도착 정보를 받는다. 결과는 메모리에만 둔다.
 class NearbyStopService {
-  NearbyStopService({required this.apiKey, String? routeApiKey, http.Client? client})
-      : routeApiKey = (routeApiKey == null || routeApiKey.isEmpty) ? apiKey : routeApiKey,
-        _client = client ?? http.Client();
+  NearbyStopService({
+    required this.apiKey,
+    String? routeApiKey,
+    http.Client? client,
+    Future<BusStaticDb?> Function()? staticDb,
+  })  : routeApiKey = (routeApiKey == null || routeApiKey.isEmpty) ? apiKey : routeApiKey,
+        _client = client ?? http.Client(),
+        _loadDb = staticDb ?? BusStaticDb.load;
 
   final String apiKey;
+
+  /// 청주 정적 DB. null이면(읽기 실패·테스트) 모든 도시를 API로 묻는다.
+  final Future<BusStaticDb?> Function() _loadDb;
 
   /// 노선정보(BusRouteInfoInqireService) 전용 키 — 서비스별로 승인이 따로다. 없으면 [apiKey].
   final String routeApiKey;
@@ -394,39 +403,89 @@ class NearbyStopService {
         },
       };
 
-  /// 이름(숫자만이면 정류장 번호)으로 청주·세종 정류장을 찾는다.
+  /// 검색 때 API로 물을 도시. 정적 DB가 있으면 청주는 DB로 찾으니 뺀다.
+  static List<int> _remoteCities(BusStaticDb? db) =>
+      [for (final c in kBusSearchCities) if (db == null || c != kCheongjuCityCode) c];
+
+  /// 로컬 결과가 있으면 원격 실패는 삼키고 로컬만 돌려준다(한도 때문에 검색이 전부 비지 않게).
+  Future<List<T>> _remoteOrThrowIfNoLocal<T>(int localCount, Future<List<T>> Function() remote) async {
+    try {
+      return await remote();
+    } catch (e) {
+      if (localCount == 0) rethrow;
+      return const [];
+    }
+  }
+
+  /// 이름(숫자만이면 정류장 번호)으로 청주·세종 정류장을 찾는다. 청주 이름 검색은
+  /// 정적 DB로 하고(호출 없음), 세종과 번호 검색은 API로 한다.
   Future<List<BusStopRef>> searchStops(String query) async {
     final q = query.trim();
     final byNo = RegExp(r'^\d+$').hasMatch(q);
-    final found = await _gather([
-      for (final city in kBusSearchCities)
-        _get('BusSttnInfoInqireService/getSttnNoList', {
-          'cityCode': '$city',
-          if (byNo) 'nodeNo': q else 'nodeNm': q,
-          'numOfRows': '50',
-        }).then((j) => parseStopSearch(j, city)),
-    ]);
-    return rankStopSearch(mergeSameStops(found), q);
+    final db = byNo ? null : await _loadDb();
+    final local = db?.searchStops(q) ?? const <BusStopRef>[];
+    final cities = byNo ? kBusSearchCities : _remoteCities(db);
+    final remote = cities.isEmpty
+        ? const <BusStopRef>[]
+        : await _remoteOrThrowIfNoLocal(local.length, () => _gather([
+            for (final city in cities)
+              _get('BusSttnInfoInqireService/getSttnNoList', {
+                'cityCode': '$city',
+                if (byNo) 'nodeNo': q else 'nodeNm': q,
+                'numOfRows': '50',
+              }).then((j) => parseStopSearch(j, city)),
+          ]));
+    return rankStopSearch(mergeSameStops([...local, ...remote]), q);
   }
 
-  /// 노선 번호로 찾는다. 번호꼴이 아니면 묻지 않는다.
+  /// 노선 번호로 찾는다. 번호꼴이 아니면 묻지 않는다. 청주는 정적 DB, 세종은 API.
   Future<List<BusRouteRef>> searchRoutes(String routeNo) async {
     final q = routeNo.trim();
     if (!RegExp(r'^[0-9A-Za-z-]{1,6}$').hasMatch(q)) return const [];
-    final found = await _gather([
-      for (final city in kBusSearchCities)
-        _get('BusRouteInfoInqireService/getRouteNoList', {
-          'cityCode': '$city',
-          'routeNo': q,
-          'numOfRows': '50',
-        }).then((j) => parseRouteList(j, city)),
-    ]);
+    final db = await _loadDb();
+    final local = db?.searchRoutes(q) ?? const <BusRouteRef>[];
+    final cities = _remoteCities(db);
+    final remote = cities.isEmpty
+        ? const <BusRouteRef>[]
+        : await _remoteOrThrowIfNoLocal(local.length, () => _gather([
+            for (final city in cities)
+              _get('BusRouteInfoInqireService/getRouteNoList', {
+                'cityCode': '$city',
+                'routeNo': q,
+                'numOfRows': '50',
+              }).then((j) => parseRouteList(j, city)),
+          ]));
     // 부분 일치로 오는 값(1513 등)은 뺀다.
-    return [for (final r in found) if (r.routeNo.startsWith(q)) r];
+    return [for (final r in [...local, ...remote]) if (r.routeNo.startsWith(q)) r];
   }
 
-  /// 정류장을 지나는 노선(7일 캐시, routeId로 중복 제거).
+  /// 정류장을 지나는 노선. 청주 정류장은 정적 DB에서 바로 읽고(DB에 없으면 API),
+  /// 나머지 도시만 API로 묻는다(7일 캐시, routeId로 중복 제거).
   Future<List<BusRouteRef>> stopRoutes(BusStopRef stop) async {
+    final db = await _loadDb();
+    final local = <BusRouteRef>[];
+    final remoteSources = <StopSource>[];
+    for (final src in stop.sources) {
+      final l = db != null && src.cityCode == kCheongjuCityCode
+          ? db.routesOfStop(src.nodeId)
+          : const <BusRouteRef>[];
+      if (l.isEmpty) {
+        remoteSources.add(src);
+      } else {
+        local.addAll(l);
+      }
+    }
+    final remote = remoteSources.isEmpty
+        ? const <BusRouteRef>[]
+        : await _stopRoutesRemote(stop, remoteSources);
+    final seen = <String>{};
+    return [
+      for (final r in [...local, ...remote])
+        if (seen.add(r.routeId)) r,
+    ];
+  }
+
+  Future<List<BusRouteRef>> _stopRoutesRemote(BusStopRef stop, List<StopSource> sources) async {
     final key = 'bus_stop_routes_${stop.nodeId}';
     final hit = await JsonCache.load(key, maxAge: kBusLookupCacheAge);
     final raw = <Map<String, dynamic>>[];
@@ -440,7 +499,7 @@ class NearbyStopService {
     if (raw.isEmpty) {
       var partial = false;
       raw.addAll(await _gather([
-        for (final src in stop.sources)
+        for (final src in sources)
           _get('BusSttnInfoInqireService/getSttnThrghRouteList', {
             'cityCode': '${src.cityCode}',
             'nodeid': src.nodeId,

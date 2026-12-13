@@ -781,6 +781,10 @@ flutter test test/bus_preview.dart         # 버스 탭 화면 → build/bus_pre
   도착정보, 버스위치 `getRouteAcctoBusLcList`.
 - 호출 규칙: 도착·차 위치는 20초 간격(당겨서 새로 고침은 무시)·화면이 보일 때만. **검색은 제출(키보드 검색)에서만**,
   글자마다 부르지 않는다. 노선 정류장 목록·정류장 경유 노선은 `JsonCache` 7일. 일부 도시가 실패한 부분 결과는 캐시하지 않는다.
+- **청주 정적 DB**(`assets/bus/cheongju_db.json`, `lib/bus_static_db.dart`): 청주 정류장 이름 검색·정류장 경유 노선·노선 번호 검색은
+  호출 없이 여기서 읽는다(세종·정류장 번호 검색·방향 목록·도착·차 위치는 여전히 API). 만들기:
+  `python3 tool/build_bus_db.py "<노선별 노드 CSV>" --out assets/bus/cheongju_db.json`(CSV는 CP949, 방향·정류소 번호 없음).
+  노선이 바뀌면 CSV를 받아 다시 만든다. 에셋이 없으면 전부 API로 간다.
 - 즐겨찾기 `bus_favorite_stops`(기기에만)는 `kSettingKeys`에 넣지 않는다 — 설정 초기화에도 남는다. 앞 3개만 도착 요약을 받는다.
 - 노선정보는 서비스가 따로라 키도 따로다: `NearbyStopService.routeApiKey`(`busRouteApiKey()` = `BUS_ROUTE_API_KEY`, 없으면 `BUS_API_KEY`).
 - **0단계 결과**: 노선정보(BusRouteInfoInqireService)는 `BUS_API_KEY`로 403/30 — 노선정보가 승인된 계정의 키를

@@ -34,6 +34,7 @@ void main() {
     calls = [];
     return NearbyStopService(
       apiKey: 'k',
+      staticDb: () async => null,
       client: MockClient((req) async {
         calls.add(req.url);
         return http.Response(jsonEncode(handler(req.url)), 200,
@@ -174,6 +175,7 @@ void main() {
     final keys = <String, String>{};
     final s = NearbyStopService(
       apiKey: 'main',
+      staticDb: () async => null,
       routeApiKey: 'route',
       client: MockClient((req) async {
         keys[req.url.path] = req.url.queryParameters['serviceKey']!;
@@ -190,6 +192,7 @@ void main() {
     String? key;
     final s = NearbyStopService(
       apiKey: 'main',
+      staticDb: () async => null,
       client: MockClient((req) async {
         key = req.url.queryParameters['serviceKey'];
         return http.Response(jsonEncode(_ok('')), 200);

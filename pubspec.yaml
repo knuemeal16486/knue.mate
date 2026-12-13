@@ -125,6 +125,8 @@ flutter:
     # knuesquare.png(7MB)는 여기 등록만 돼 있고 코드에서 한 번도 안 쓴다.
     # 등록돼 있는 것만으로 모든 사용자 APK에 그대로 들어가므로 뺀다.
     # 파일은 원본 보관용으로 assets/icons에 남겨 둔다.
+    # 청주 정적 버스 DB(tool/build_bus_db.py, 노선·정류장·경유 노선; 세종은 없다)
+    - assets/bus/cheongju_db.json
     - assets/housing/campus_base.json
     - assets/housing/campus_traced.json
     # OSM 도로 중심선(ODbL) — 화면에 "© OpenStreetMap 기여자" 표기 필수
