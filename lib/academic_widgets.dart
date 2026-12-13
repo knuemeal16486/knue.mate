@@ -568,6 +568,7 @@ class RequirementsView extends StatelessWidget {
     for (final r in t.rows) {
       groups.putIfAbsent(r.path.first, () => []).add(r);
     }
+    final uncertainYearRule = year.rules.where((r) => r.uncertain).firstOrNull;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
       children: [
@@ -575,13 +576,21 @@ class RequirementsView extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                '졸업까지',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: KnueTokens.caption(isDark),
-                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '졸업까지',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: KnueTokens.caption(isDark),
+                      ),
+                    ),
+                  ),
+                  if (uncertainYearRule != null)
+                    UncertainChip(why: uncertainYearRule.uncertainWhy),
+                ],
               ),
               const SizedBox(height: 2),
               Text.rich(
@@ -614,7 +623,12 @@ class RequirementsView extends StatelessWidget {
                 children: [
                   for (final e in groups.entries)
                     _areaPill(e.key, _sum(e.value), isDark),
-                  if (col != null) _areaPill(kDoubleMajorPrefix, null, isDark),
+                  if (col != null)
+                    _areaPill(
+                      kDoubleMajorPrefix,
+                      col.credits.isEmpty ? null : col.credits.values.fold<int>(0, (a, b) => a + b),
+                      isDark,
+                    ),
                 ],
               ),
               const SizedBox(height: 10),
@@ -775,6 +789,7 @@ class RequirementsView extends StatelessWidget {
       child: Column(
         children: [
           _groupHeader(area, area, null, value, isDark),
+          if (only && rows.single.note != null) _noteLine(rows.single.note!, 0, isDark),
           if (!only) ...[const SizedBox(height: 6), ..._tree(rows, isDark)],
         ],
       ),
@@ -795,9 +810,28 @@ class RequirementsView extends StatelessWidget {
         prev = const []; // 위 단계가 바뀌면 아래 단계도 새로 쓴다.
       }
       out.add(_line(r.path.last, r.printed, r.path.length - 2, isDark));
+      if (r.note != null) out.add(_noteLine(r.note!, r.path.length - 2, isDark));
       prev = r.path;
     }
     return out;
+  }
+
+  /// 행 메모("※ 최소 2개 영역 이수" 같은 이수 조건). 졸업 판단에 필요하므로 빼지 않는다.
+  Widget _noteLine(String note, int depth, bool isDark) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(46 + depth * 12.0, 0, 0, 6),
+        child: Text(
+          note,
+          style: TextStyle(
+            fontSize: 12,
+            height: 1.4,
+            color: KnueTokens.caption(isDark),
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _line(
