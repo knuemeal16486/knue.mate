@@ -18,7 +18,10 @@ SplashSeason splashSeasonOf(DateTime date) => switch (date.month) {
 String splashAssetOf(SplashSeason season, {required bool isDark}) =>
     'assets/splash/splash_${season.name}_${isDark ? 'dark' : 'light'}.webp';
 
-/// 앱을 켤 때 계절 로고를 손글씨로 한 번 쓰고 걷히는 덮개.
+/// 애셋 한 장의 프레임 수(33ms씩 1회 재생). 애셋을 다시 만들면 같이 고친다 — 테스트가 맞춰 본다.
+const int kSplashFrameCount = 53;
+
+/// 앱을 켤 때 계절 로고와 계절 이름을 손글씨로 한 번 쓰고 걷히는 덮개.
 ///
 /// [child](앱 화면)는 처음부터 밑에 떠 있어서 식단·공지 로딩을 늦추지 않는다.
 /// 화면을 누르면 바로 건너뛰고, '동작 줄이기'가 켜져 있으면 아예 나오지 않는다.
@@ -35,13 +38,11 @@ class SeasonSplash extends StatefulWidget {
 }
 
 class _SeasonSplashState extends State<SeasonSplash> {
-  /// 애셋의 마지막 프레임 번호(0부터, 총 37장).
-  static const int _lastFrame = 36;
   static const Duration _hold = Duration(milliseconds: 250);
   static const Duration _fade = Duration(milliseconds: 220);
 
   /// 그림을 못 읽거나 기기가 느려도 이 시간이 지나면 무조건 걷는다.
-  static const Duration _maxWait = Duration(milliseconds: 2800);
+  static const Duration _maxWait = Duration(milliseconds: 3400);
 
   late final SplashSeason _season = splashSeasonOf(
     widget.now ?? DateTime.now(),
@@ -110,7 +111,7 @@ class _SeasonSplashState extends State<SeasonSplash> {
                   width: width,
                   excludeFromSemantics: true,
                   frameBuilder: (context, image, frame, _) {
-                    if (frame != null && frame >= _lastFrame) {
+                    if (frame != null && frame >= kSplashFrameCount - 1) {
                       _holdTimer ??= Timer(_hold, _leave);
                     }
                     return image;

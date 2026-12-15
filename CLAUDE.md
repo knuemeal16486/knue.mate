@@ -25,9 +25,11 @@ Android 리소스 축소: `android.r8.optimizedResourceShrinking=true`(gradle.pr
 스플래시 `styles.xml`의 `windowLayoutInDisplayCutoutMode shortEdges`는 Android 15에서
 지원 중단이라 뺐다. `flutter_native_splash:create`를 다시 돌리면 도로 생기니 또 지운다.
 
-시작 화면 로고는 `SeasonSplash`(`lib/features/splash/season_splash.dart`)가 계절별 손글씨로 쓴다.
+시작 화면 로고는 `SeasonSplash`(`lib/features/splash/season_splash.dart`)가 계절별 손글씨로 쓰고,
+그 밑에 계절 이름(Spring·Summer·Autumn·Winter)을 먹색으로 이어 쓴다(사용자 결정, 2026-12-15).
 `MaterialApp.builder`에서 홈 위에 덮으므로 앱 로딩은 밑에서 그대로 진행된다. 여름 = 기존 로고 색.
-애니메이션은 `assets/splash/splash_{계절}_{light|dark}.webp`(37프레임 × 33ms, 1회 재생). 프레임 길이는
+애니메이션은 `assets/splash/splash_{계절}_{light|dark}.webp`(53프레임 × 33ms, 1회 재생 —
+프레임 수가 바뀌면 `kSplashFrameCount`도). 계절 이름 글씨체는 Satisfy(Apache 2.0, 그림으로만 들어감). 프레임 길이는
 33ms를 지킨다 — Flutter는 다음 화면 갱신까지 기다려서 20ms로 두면 60Hz에서 33ms로 늘어난다.
 네이티브 스플래시는 바탕색만 깐다(`splash_blank.png`). 로고를 넣으면 로고가 두 번 나온다.
 
@@ -811,8 +813,8 @@ flutter test test/bus_preview.dart         # 버스 탭 화면 → build/bus_pre
 **알려진 한계**
 - 체육관/제2체육관 경계는 두 이름표의 중간에 생겨 실제 칸막이 자리와 다르다
   (체육관 910㎡ / 제2체육관 2202㎡, 실제로는 본관이 더 크다).
-- 앱 용량 41MB. 스플래시 이미지 약 8MB가 2048px 원본에서 밀도별로 생성된 것이라,
-  원본을 줄이면 같이 줄어든다(스플래시 화질에 영향).
+- 앱 용량 41MB(2026-12-15 이전 실측). 밀도별 스플래시 로고 약 10MB를 투명 그림으로 바꾸고
+  계절 애니메이션 1.2MB를 넣었다 — 새 용량은 아직 안 쟀다.
 
 ## 사람 손질 데이터
 
