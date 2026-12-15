@@ -60,6 +60,29 @@ void main() {
       expect(seen.length, greaterThan(1), reason: '늘 같은 문구만 나온다');
     });
 
+    test('학사 시기에 맞는 문구가 나온다', () {
+      for (var seed = 0; seed < 30; seed++) {
+        String at(AcademicPhase phase) => pickGreeting(
+          DateTime(2026, 6, 19, 12),
+          phase: phase,
+          random: Random(seed),
+        );
+        expect(kGreetings['semester_start'], contains(at(AcademicPhase.semesterStart)));
+        expect(kGreetings['semester_end'], contains(at(AcademicPhase.semesterEnd)));
+      }
+      Set<String> seen(AcademicPhase phase) => {
+        for (var seed = 0; seed < 200; seed++)
+          pickGreeting(DateTime(2026, 7, 15, 9), phase: phase, random: Random(seed)),
+      };
+      final exam = seen(AcademicPhase.exam);
+      expect(exam.intersection(kGreetings['exam']!.toSet()), isNotEmpty);
+      expect(exam.intersection(kGreetings['morning']!.toSet()), isNotEmpty,
+          reason: '시험 기간에도 평소 문구가 섞여야 한다');
+      final summer = seen(AcademicPhase.summerVacation);
+      expect(summer.intersection(kGreetings['summer_vacation']!.toSet()), isNotEmpty);
+      expect(summer, isNot(contains('오늘 1교시도 파이팅이에요')));
+    });
+
     test('isWinterVacation 경계 날짜가 정확하다', () {
       expect(isWinterVacation(DateTime(2026, 12, 9)), isFalse);
       expect(isWinterVacation(DateTime(2026, 12, 10)), isTrue);

@@ -177,6 +177,10 @@ enum AppTab {
 /// 지도 탭은 한 손가락 끌기가 지도 이동이라 뺀다(넘어가려면 하단 탭을 누른다).
 bool tabAllowsPageSwipe(AppTab tab) => tab != AppTab.map;
 
+/// 인사말에 쓰는 학사 시기. 기기에 저장된 학사일정으로 정한다
+/// (`academicPhaseOf`, academic_calendar.dart).
+enum AcademicPhase { none, semesterStart, exam, semesterEnd, summerVacation }
+
 /// 홈 히어로의 인사말 후보. 시간대별/요일별로 풍부하게 준비하여 접속할 때마다
 /// 매일매일 살아 숨쉬는 느낌을 준다.
 const Map<String, List<String>> kGreetings = {
@@ -363,6 +367,26 @@ const Map<String, List<String>> kGreetings = {
     '새해 복 많이 받으세요! 올해도 청람인을 응원해요 🌅',
     '희망찬 새해의 시작, 원하는 일 모두 이루세요 ✨',
   ],
+  'semester_start': [ // 개강일
+    '개강 첫날이에요. 이번 학기도 잘 부탁해요 🌱',
+    '새 학기 시작! 강의실 위치부터 확인해 봐요',
+  ],
+  'exam': [ // 중간·기말고사 기간
+    '시험 기간이에요. 밥은 꼭 챙겨 먹어요 🍚',
+    '한 과목씩, 차근차근 해봐요',
+    '조금만 더 힘내요. 끝이 보여요!',
+    '잠깐 쉬어 가는 것도 시험 준비예요',
+  ],
+  'semester_end': [ // 종강일
+    '종강이에요! 한 학기 정말 수고했어요 🎉',
+    '드디어 종강! 오늘은 푹 쉬어요',
+  ],
+  'summer_vacation': [ // 여름방학(종강 다음 날 ~ 2학기 개강 전날)
+    '시원하고 알찬 여름방학 보내세요',
+    '방학엔 조금 늦게 일어나도 괜찮아요',
+    '여름방학, 하고 싶었던 일 하나 골라봐요',
+    '더운 날엔 물 자주 마셔요 🧊',
+  ],
 };
 
 /// 강수/강설 강도 단계 (Open-Meteo WMO weatherCode 기반)
@@ -496,7 +520,8 @@ bool isWinterVacation(DateTime now) =>
     now.month == 2 ||
     (now.month == 3 && now.day == 1);
 
-const Set<String> _kWinterVacationExcludedGreetings = {
+/// 방학(겨울·여름)엔 안 어울리는 학기·등하교 문구.
+const Set<String> _kVacationExcludedGreetings = {
   '오늘 1교시도 파이팅이에요',
   '등굣길 발걸음 가볍게!',
   '캠퍼스에 부는 싱그러운 바람',
@@ -508,10 +533,12 @@ const Set<String> _kWinterVacationExcludedGreetings = {
 };
 
 /// [now]의 시간대, 요일, [weather] 날씨에 맞는 인사말 하나를 무작위로 고른다.
+/// [phase]는 학사 시기 — 개강·종강 당일엔 그 문구만, 시험 기간엔 절반쯤 시험 문구가 나온다.
 /// [random]을 주면 결과가 고정되므로 테스트에서 쓸 수 있다.
 String pickGreeting(
   DateTime now, {
   KnueWeatherInfo? weather,
+  AcademicPhase phase = AcademicPhase.none,
   Random? random,
 }) {
   final rng = random ?? Random();
@@ -530,9 +557,19 @@ String pickGreeting(
     return pool[rng.nextInt(pool.length)];
   }
 
+  // 개강·종강 당일과 시험 기간
+  final phasePool = switch (phase) {
+    AcademicPhase.semesterStart => kGreetings['semester_start']!,
+    AcademicPhase.semesterEnd => kGreetings['semester_end']!,
+    AcademicPhase.exam when rng.nextDouble() < 0.5 => kGreetings['exam']!,
+    _ => null,
+  };
+  if (phasePool != null) return phasePool[rng.nextInt(phasePool.length)];
+
   final hour = now.hour;
   final weekday = now.weekday; // 1: 월, ..., 5: 금, 6: 토, 7: 일
   final winterVac = isWinterVacation(now);
+  final summerVac = phase == AcademicPhase.summerVacation;
   final isWinter =
       now.month == 12 ||
       now.month == 1 ||
@@ -581,7 +618,7 @@ String pickGreeting(
 
   final List<String> candidates = [];
 
-  // 2. 시간대별 기본 멘트 풀 추가 (겨울방학 중엔 학기·등하교 전용 문구 제외)
+  // 2. 시간대별 기본 멘트 풀 추가 (방학 중엔 학기·등하교 전용 문구 제외)
   final String slot;
   if (hour < 5) {
     slot = 'dawn';
@@ -597,9 +634,9 @@ String pickGreeting(
     slot = 'night';
   }
   final slotPool = kGreetings[slot] ?? [];
-  if (winterVac) {
+  if (winterVac || summerVac) {
     candidates.addAll(
-      slotPool.where((s) => !_kWinterVacationExcludedGreetings.contains(s)),
+      slotPool.where((s) => !_kVacationExcludedGreetings.contains(s)),
     );
   } else {
     candidates.addAll(slotPool);
@@ -618,6 +655,9 @@ String pickGreeting(
   if (winterVac && hour >= 7 && hour <= 23) {
     candidates.addAll(kGreetings['winter_vacation'] ?? []);
   }
+  if (summerVac && hour >= 7 && hour <= 23) {
+    candidates.addAll(kGreetings['summer_vacation'] ?? []);
+  }
 
   // 4. 온화한 날씨(맑음, 흐림) 멘트 믹스
   if (weather != null && hour >= 7 && hour <= 19) {
@@ -629,7 +669,7 @@ String pickGreeting(
       );
     } else if (weather.isFoggyOrCloudy) {
       final cloudyPool = kGreetings['cloudy_fog'] ?? [];
-      if (winterVac || hour >= 10) {
+      if (winterVac || summerVac || hour >= 10) {
         candidates.addAll(
           cloudyPool.where(
             (s) => s != '새벽 안개가 자욱해요. 등굣길 발걸음 조심해요',

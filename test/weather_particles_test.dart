@@ -16,14 +16,25 @@ Finder _particlePaint() => find.descendant(
       matching: find.byType(CustomPaint),
     );
 
-Future<void> pumpOverlay(WidgetTester tester, KnueWeatherInfo? weather) async {
+/// 벚꽃 철(3/25~4/14)엔 맑은 날에도 꽃잎이 날린다 — 테스트 돌리는 날짜에 결과가
+/// 흔들리지 않게 평소 날짜를 준다.
+final _ordinaryDay = DateTime(2026, 6, 1);
+
+Future<void> pumpOverlay(
+  WidgetTester tester,
+  KnueWeatherInfo? weather, {
+  DateTime? now,
+}) async {
   await tester.pumpWidget(
     MaterialApp(
       home: Scaffold(
         body: SizedBox(
           width: 300,
           height: 150,
-          child: WeatherParticlesOverlay(weather: weather),
+          child: WeatherParticlesOverlay(
+            weather: weather,
+            now: now ?? _ordinaryDay,
+          ),
         ),
       ),
     ),
@@ -88,7 +99,7 @@ void main() {
           body: SizedBox(
             width: 300,
             height: 150,
-            child: WeatherParticlesOverlay(weather: sunny),
+            child: WeatherParticlesOverlay(weather: sunny, now: _ordinaryDay),
           ),
         ),
       ),
@@ -259,6 +270,30 @@ void main() {
     );
     await tester.pump();
     expect(tester.takeException(), isNull);
-    expect(_particlePaint(), findsNothing);
+    // 벚꽃 철에 테스트를 돌리면 맑은 날에도 꽃잎이 있다.
+    expect(
+      _particlePaint(),
+      isCherryBlossomSeason(DateTime.now()) ? findsOneWidget : findsNothing,
+    );
+  });
+
+  test('벚꽃 철은 3월 25일부터 4월 14일까지다', () {
+    expect(isCherryBlossomSeason(DateTime(2027, 3, 24)), isFalse);
+    expect(isCherryBlossomSeason(DateTime(2027, 3, 25)), isTrue);
+    expect(isCherryBlossomSeason(DateTime(2027, 4, 14)), isTrue);
+    expect(isCherryBlossomSeason(DateTime(2027, 4, 15)), isFalse);
+    expect(isCherryBlossomSeason(DateTime(2026, 10, 30)), isFalse);
+  });
+
+  testWidgets('벚꽃 철엔 맑은 날·바람 부는 날 모두 꽃잎이 예외 없이 그려진다', (tester) async {
+    for (final wind in const [3.0, 12.0, 25.0]) {
+      await pumpOverlay(
+        tester,
+        KnueWeatherInfo(temp: 16, weatherCode: 0, windSpeed: wind),
+        now: DateTime(2027, 4, 3),
+      );
+      expect(tester.takeException(), isNull);
+      expect(_particlePaint(), findsOneWidget, reason: '풍속 $wind');
+    }
   });
 }

@@ -509,6 +509,7 @@ class _HomeScreenState extends State<HomeScreen> {
         _upcomingDdays = ddays.take(3).toList();
         _upcomingLoading = false;
       });
+      unawaited(_loadAcademicPhase());
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -516,6 +517,23 @@ class _HomeScreenState extends State<HomeScreen> {
           _upcomingError = true;
         });
       }
+    }
+  }
+
+  /// 인사말에 쓸 학사 시기. 방금 채워진 기기 캐시만 읽는다 — 새 요청 없음.
+  Future<void> _loadAcademicPhase() async {
+    try {
+      final now = DateTime.now();
+      final year = await CalendarCache.load(academicYearOf(now.year, now.month));
+      if (!mounted || year == null) return;
+      final phase = academicPhaseOf(year.events, now);
+      if (phase == _academicPhase) return;
+      setState(() {
+        _academicPhase = phase;
+        _greeting = pickGreeting(now, weather: _weather, phase: phase);
+      });
+    } catch (e) {
+      debugPrint('home_screen 학사 시기 확인 실패: $e');
     }
   }
 
@@ -557,7 +575,11 @@ class _HomeScreenState extends State<HomeScreen> {
       currentWeatherNotifier.value = info;
       setState(() {
         _weather = info;
-        _greeting = pickGreeting(DateTime.now(), weather: info);
+        _greeting = pickGreeting(
+          DateTime.now(),
+          weather: info,
+          phase: _academicPhase,
+        );
       });
     } catch (e) {
       debugPrint('home_screen 날씨 불러오기 실패: $e');
@@ -1876,6 +1898,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// 이번 접속에 쓸 인사말. 날씨가 로드되면 날씨 맞춤형 멘트로 업데이트된다.
   String _greeting = pickGreeting(DateTime.now());
+  AcademicPhase _academicPhase = AcademicPhase.none;
 
   String _formatDday(int left) {
     if (left == 0) return "D-DAY";

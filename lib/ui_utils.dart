@@ -714,6 +714,11 @@ class KnueWeatherAtmosphere {
 
 enum _WeatherParticleKind { thunderstorm, rain, snow, wind }
 
+/// 벚꽃잎을 날리는 기간(3/25~4/14). 순수 함수 — 테스트 대상.
+/// 청주 벚꽃은 해마다 며칠씩 달라서 앞뒤를 넉넉히 잡았다.
+bool isCherryBlossomSeason(DateTime date) =>
+    (date.month == 3 && date.day >= 25) || (date.month == 4 && date.day <= 14);
+
 /// 헤더 터치 시 날씨별 인터랙티브 파문/효과를 발생시키기 위한 이벤트 모델.
 class WeatherBurst {
   final Offset position;
@@ -902,10 +907,14 @@ class WeatherParticlesOverlay extends StatefulWidget {
   final KnueWeatherInfo? weather;
   final ValueListenable<WeatherBurst?>? burstNotifier;
 
+  /// 테스트용(벚꽃 철 판정). 비우면 지금 시각.
+  final DateTime? now;
+
   const WeatherParticlesOverlay({
     super.key,
     required this.weather,
     this.burstNotifier,
+    this.now,
   });
 
   @override
@@ -921,6 +930,9 @@ class _WeatherParticlesOverlayState extends State<WeatherParticlesOverlay>
   WeatherPrecipIntensity _intensity = WeatherPrecipIntensity.none;
   bool _strongWind = false;
   bool _hasComposableWind = false;
+
+  /// 벚꽃 철이면 낙엽 대신 꽃잎을 그리고, 바람 없는 날에도 몇 장 날린다.
+  bool _petals = false;
   WeatherBurst? _activeBurst;
   List<_WeatherParticle> _particles = const [];
 
@@ -952,6 +964,7 @@ class _WeatherParticlesOverlayState extends State<WeatherParticlesOverlay>
     final newStrongWind = w?.isStrongWind ?? false;
     final newComposableWind = (w?.windSpeed ?? 0) >= 14.0;
     if (newKind != _kind ||
+        _isPetalSeason != _petals ||
         newIntensity != _intensity ||
         newStrongWind != _strongWind ||
         newComposableWind != _hasComposableWind) {
@@ -972,8 +985,12 @@ class _WeatherParticlesOverlayState extends State<WeatherParticlesOverlay>
     if (w.isSnowing) return _WeatherParticleKind.snow;
     if (w.isRaining) return _WeatherParticleKind.rain;
     if (w.isColdOrWindy || w.isBreezy) return _WeatherParticleKind.wind;
+    if (_isPetalSeason) return _WeatherParticleKind.wind;
     return null; // 맑음/흐림/더위는 굳이 입자를 안 더한다 — 은은해야 하니까.
   }
+
+  bool get _isPetalSeason =>
+      isCherryBlossomSeason(widget.now ?? DateTime.now());
 
   void _rebuild() {
     final w = widget.weather;
@@ -994,6 +1011,7 @@ class _WeatherParticlesOverlayState extends State<WeatherParticlesOverlay>
       _intensity = intensity;
       _strongWind = strongWind;
       _hasComposableWind = composableWind;
+      _petals = _isPetalSeason;
       if (kind == null) {
         _particles = const [];
         return;
@@ -1074,8 +1092,11 @@ class _WeatherParticlesOverlayState extends State<WeatherParticlesOverlay>
           ];
           break;
         case _WeatherParticleKind.wind:
+          final calm = !(w!.isColdOrWindy || w.isBreezy);
           final (gustCount, leafCount, moteCount) = strongWind
               ? (5, 14, 14)
+              : calm
+              ? (0, 7, 0) // 바람 없는 벚꽃 철 — 꽃잎 몇 장만
               : (3, 6, 6);
           _particles = [
             for (var i = 0; i < gustCount; i++)
@@ -1135,6 +1156,7 @@ class _WeatherParticlesOverlayState extends State<WeatherParticlesOverlay>
               windSpeed: w?.windSpeed ?? 0,
               windFactor: w?.windFactor ?? 0,
               burst: _activeBurst,
+              petals: _petals,
             ),
             size: Size.infinite,
           ),
@@ -1152,6 +1174,16 @@ class _WeatherParticlePainter extends CustomPainter {
   final double windSpeed;
   final double windFactor;
   final WeatherBurst? burst;
+
+  /// 참이면 낙엽 자리에 벚꽃잎을 그린다.
+  final bool petals;
+
+  static const List<Color> _petalColors = [
+    Color(0xFFFFCBDB), // 벚꽃 분홍
+    Color(0xFFFFEAF0), // 거의 흰 분홍
+    Color(0xFFFFB3CB), // 조금 진한 분홍
+    Color(0xFFFFF5F8), // 흰 꽃잎
+  ];
 
   static const List<Color> _autumnLeafColors = [
     Color(0xFFF27D63), // 단풍 코랄 레드
@@ -1174,7 +1206,10 @@ class _WeatherParticlePainter extends CustomPainter {
     this.windSpeed = 0,
     this.windFactor = 0,
     this.burst,
+    this.petals = false,
   });
+
+  List<Color> get _leafColors => petals ? _petalColors : _autumnLeafColors;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1609,10 +1644,11 @@ class _WeatherParticlePainter extends CustomPainter {
       final y = t * (size.height + 32) - 16 + math.cos(t * math.pi * 4) * 3.0;
 
       final edgeFade = (math.sin(t * math.pi) * 1.6).clamp(0.0, 1.0);
-      final alpha = p.opacity * edgeFade;
+      // 꽃잎은 색이 옅어서 낙엽만큼 투명하면 머리글 바탕에 묻힌다.
+      final alpha = math.min(1.0, p.opacity + (petals ? 0.28 : 0)) * edgeFade;
       if (alpha <= 0.01) continue;
 
-      final leafColor = _autumnLeafColors[p.variant % _autumnLeafColors.length];
+      final leafColor = _leafColors[p.variant % _leafColors.length];
       final tumble =
           0.38 +
           0.62 * math.cos(progress * 2 * math.pi * 3 + p.phase * 12).abs();
@@ -1641,6 +1677,10 @@ class _WeatherParticlePainter extends CustomPainter {
     Paint leafFill,
     Paint veinPaint,
   ) {
+    if (petals) {
+      _drawPetal(canvas, center, size, angle, tumbleScaleX, fillColor, leafFill);
+      return;
+    }
     final halfLen = size * 0.5;
     final halfWid = size * 0.28;
     final leafPath = Path()
@@ -1661,6 +1701,34 @@ class _WeatherParticlePainter extends CustomPainter {
       Offset(halfLen * 0.72, 0),
       veinPaint,
     );
+    canvas.restore();
+  }
+
+  /// 끝이 살짝 파인 벚꽃잎 한 장.
+  void _drawPetal(
+    Canvas canvas,
+    Offset center,
+    double size,
+    double angle,
+    double tumbleScaleX,
+    Color color,
+    Paint fill,
+  ) {
+    final h = size * 0.52;
+    final w = size * 0.40;
+    final path = Path()
+      ..moveTo(0, h)
+      ..cubicTo(-w * 1.15, h * 0.35, -w * 1.05, -h * 0.75, -w * 0.32, -h)
+      ..lineTo(0, -h * 0.68)
+      ..lineTo(w * 0.32, -h)
+      ..cubicTo(w * 1.05, -h * 0.75, w * 1.15, h * 0.35, 0, h)
+      ..close();
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    canvas.rotate(angle);
+    canvas.scale(tumbleScaleX, 1.0);
+    fill.color = color;
+    canvas.drawPath(path, fill);
     canvas.restore();
   }
 
@@ -1758,7 +1826,7 @@ class _WeatherParticlePainter extends CustomPainter {
             (i - 1) * 10 + math.sin(age * math.pi * 2 + i) * 7,
           );
           final color =
-              _autumnLeafColors[(b.seed + i) % _autumnLeafColors.length];
+              _leafColors[(b.seed + i) % _leafColors.length];
           _drawLeaf(
             canvas,
             pos + offset,
@@ -1781,6 +1849,7 @@ class _WeatherParticlePainter extends CustomPainter {
       oldDelegate.kind != kind ||
       oldDelegate.intensity != intensity ||
       oldDelegate.windSpeed != windSpeed ||
+      oldDelegate.petals != petals ||
       oldDelegate.burst != burst;
 }
 

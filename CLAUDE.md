@@ -29,7 +29,9 @@ Android 리소스 축소: `android.r8.optimizedResourceShrinking=true`(gradle.pr
 그 밑에 계절 이름(Spring·Summer·Autumn·Winter)을 먹색으로 이어 쓴다(사용자 결정, 2026-12-15).
 `MaterialApp.builder`에서 홈 위에 덮으므로 앱 로딩은 밑에서 그대로 진행된다. 여름 = 기존 로고 색.
 애니메이션은 `assets/splash/splash_{계절}_{light|dark}.webp`(53프레임 × 33ms, 1회 재생 —
-프레임 수가 바뀌면 `kSplashFrameCount`도). 계절 이름 글씨체는 Satisfy(Apache 2.0, 그림으로만 들어감). 프레임 길이는
+프레임 수가 바뀌면 `splashFrameCountOf`도). 특별한 날(`splashSpecialOf`)엔 계절 이름 대신 다른 글씨(61프레임)를 쓴다:
+성탄절(12/24~25) `Merry Christmas`, 3/2 `Welcome`, 1주년 `1st Anniversary`. **1주년 날짜는 코드에 없다** —
+홈 1주년 카드와 같은 `app_settings/anniversary`의 `startAt`부터 7일(받은 다음 실행부터 보인다). 계절 이름 글씨체는 Satisfy(Apache 2.0, 그림으로만 들어감). 프레임 길이는
 33ms를 지킨다 — Flutter는 다음 화면 갱신까지 기다려서 20ms로 두면 60Hz에서 33ms로 늘어난다.
 네이티브 스플래시는 바탕색만 깐다(`splash_blank.png`). 로고를 넣으면 로고가 두 번 나온다.
 
@@ -568,6 +570,14 @@ cron-job.org가 수집과 같은 토큰으로 매시 23분에 `workflow_dispatch
 - Android 위젯 확인: 에뮬레이터 `HomeWidgetPreferences.xml`을 `run-as`로 덮고
   `adb install -r`이면 다시 그린다.
 
+## 홈 인사말·벚꽃 (2026-12-15)
+
+- **인사말**(`pickGreeting`)은 학사 시기(`AcademicPhase`)를 본다. `academicPhaseOf`(academic_calendar.dart)가 **기기에
+  저장된 학사일정**의 이름(개강·중간/기말고사·종강·하계방학)으로 고르고 새 요청은 하지 않는다. 개강·종강 당일은 그 문구만,
+  시험 기간은 절반. 이름이 안 맞으면 조용히 평소 문구가 나온다. ⚠️ 실제 학교 일정의 이름으로는 아직 확인하지 못했다.
+- **벚꽃**: 3/25~4/14(`isCherryBlossomSeason`)엔 날씨 입자의 낙엽을 꽃잎으로 바꾸고, 바람 없는 맑은·흐린 날에도 7장만 날린다.
+  비·눈이 먼저다. 홈·식단·버스 머리글이 같은 오버레이라 세 곳 다 나온다.
+
 ## 탭 수명 (2026-11-25 확인)
 
 하단 탭은 `PageView`(root_screen.dart)다. **화면에서 벗어난 탭은 dispose된다** — 버스 탭의 30초 갱신·
@@ -814,7 +824,7 @@ flutter test test/bus_preview.dart         # 버스 탭 화면 → build/bus_pre
 - 체육관/제2체육관 경계는 두 이름표의 중간에 생겨 실제 칸막이 자리와 다르다
   (체육관 910㎡ / 제2체육관 2202㎡, 실제로는 본관이 더 크다).
 - 앱 용량 41MB(2026-12-15 이전 실측). 밀도별 스플래시 로고 약 10MB를 투명 그림으로 바꾸고
-  계절 애니메이션 1.2MB를 넣었다 — 새 용량은 아직 안 쟀다.
+  계절·특별한 날 애니메이션 2.2MB를 넣었다 — 새 용량은 아직 안 쟀다.
 
 ## 사람 손질 데이터
 

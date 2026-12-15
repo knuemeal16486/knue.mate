@@ -125,7 +125,7 @@ void main() {
 
   testWidgets('날씨 입자: 맑은 날엔 애니메이션을 돌리지 않는다(매 프레임 요청 안 함)', (tester) async {
     const sunny = KnueWeatherInfo(temp: 22, weatherCode: 0, windSpeed: 2);
-    await tester.pumpWidget(const MaterialApp(home: Stack(children: [WeatherParticlesOverlay(weather: sunny)])));
+    await tester.pumpWidget(MaterialApp(home: Stack(children: [WeatherParticlesOverlay(weather: sunny, now: DateTime(2026, 6, 1))])));
     await tester.pump();
     expect(SchedulerBinding.instance.transientCallbackCount, 0);
 
@@ -134,7 +134,7 @@ void main() {
     await tester.pump();
     expect(SchedulerBinding.instance.transientCallbackCount, greaterThan(0), reason: '비 오는 날엔 돈다');
 
-    await tester.pumpWidget(const MaterialApp(home: Stack(children: [WeatherParticlesOverlay(weather: sunny)])));
+    await tester.pumpWidget(MaterialApp(home: Stack(children: [WeatherParticlesOverlay(weather: sunny, now: DateTime(2026, 6, 1))])));
     await tester.pump();
     expect(SchedulerBinding.instance.transientCallbackCount, 0, reason: '다시 맑아지면 멈춘다');
   });

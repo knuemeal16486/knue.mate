@@ -7,6 +7,7 @@ import 'package:html/dom.dart' as dom;
 import 'package:html/parser.dart' as parser;
 import 'package:http/http.dart' as http;
 
+import 'constants.dart' show AcademicPhase;
 import 'notice_model.dart';
 import 'offline_cache.dart';
 import 'school_http.dart';
@@ -103,6 +104,61 @@ List<CalendarEvent> upcomingAcademicEvents(
     return !end.isBefore(today);
   }).toList()..sort((a, b) => a.startDate.compareTo(b.startDate));
   return upcoming.take(take).toList();
+}
+
+/// 학년도 일정에서 오늘의 학사 시기를 고른다(홈 인사말용). 순수 함수 — 테스트 대상.
+///
+/// 일정 이름의 낱말로만 가른다. 계절학기 개강·성적 입력·수강 신청처럼 같은 낱말이
+/// 들어간 다른 일정은 뺀다. 맞는 일정이 없으면 none — 인사말은 평소대로 나온다.
+AcademicPhase academicPhaseOf(List<CalendarEvent> events, DateTime now) {
+  final today = DateTime(now.year, now.month, now.day);
+  DateTime day(DateTime d) => DateTime(d.year, d.month, d.day);
+  const noise = ['계절', '성적', '신청', '평가', '대학원', '등록'];
+  final named = events
+      .where((e) => !noise.any(e.title.contains))
+      .toList(growable: false);
+  bool has(CalendarEvent e, List<String> words) => words.any(e.title.contains);
+
+  for (final e in named) {
+    if (has(e, const ['개강']) && day(e.startDate) == today) {
+      return AcademicPhase.semesterStart;
+    }
+  }
+  for (final e in named) {
+    if (has(e, const ['종강']) && day(e.endDate) == today) {
+      return AcademicPhase.semesterEnd;
+    }
+  }
+  for (final e in named) {
+    if (has(e, const ['중간고사', '기말고사', '중간시험', '기말시험']) &&
+        !today.isBefore(day(e.startDate)) &&
+        !today.isAfter(day(e.endDate))) {
+      return AcademicPhase.exam;
+    }
+  }
+
+  // 여름방학: 1학기 종강(또는 하계방학 시작) 다음 날부터 2학기 개강 전날까지.
+  // 겨울방학은 pickGreeting이 날짜로 따로 본다.
+  final begins = [
+    for (final e in named)
+      if (e.startDate.year == now.year &&
+          (e.startDate.month == 6 || e.startDate.month == 7))
+        if (has(e, const ['종강']))
+          day(e.endDate).add(const Duration(days: 1))
+        else if (has(e, const ['하계방학', '여름방학', '하계 방학', '여름 방학']))
+          day(e.startDate),
+  ]..sort();
+  if (begins.isEmpty) return AcademicPhase.none;
+  final opens = [
+    for (final e in named)
+      if (has(e, const ['개강']) &&
+          e.startDate.year == now.year &&
+          (e.startDate.month == 8 || e.startDate.month == 9))
+        day(e.startDate),
+  ]..sort();
+  final ends = opens.isEmpty ? DateTime(now.year, 9) : opens.first;
+  final inBreak = !today.isBefore(begins.first) && today.isBefore(ends);
+  return inBreak ? AcademicPhase.summerVacation : AcademicPhase.none;
 }
 
 /// 학사일정 페이지에서 학년도 전체 일정을 읽는다. 순수 함수 — 테스트 대상.

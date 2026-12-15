@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knue_mate/academic_calendar.dart';
+import 'package:knue_mate/constants.dart' show AcademicPhase;
+import 'package:knue_mate/notice_model.dart' show CalendarEvent;
 
 /// 학사일정 표의 한 행. 실제 페이지(2026-09-28)와 같은 구조다.
 String _row(String title, int m, int d, [int? em, int? ed]) {
@@ -133,6 +135,48 @@ void main() {
         ),
         isTrue,
       );
+    });
+  });
+
+  group('academicPhaseOf(인사말용 학사 시기)', () {
+    CalendarEvent e(String title, DateTime start, [DateTime? end]) =>
+        CalendarEvent(startDate: start, endDate: end ?? start, title: title);
+    final year = [
+      e('제1학기 개강일', DateTime(2026, 3, 3)),
+      e('1학기 중간고사', DateTime(2026, 4, 20), DateTime(2026, 4, 24)),
+      e('1학기 기말고사', DateTime(2026, 6, 15), DateTime(2026, 6, 19)),
+      e('제1학기 종강일', DateTime(2026, 6, 19)),
+      e('하계 계절학기 개강', DateTime(2026, 6, 22)),
+      e('2학기 수강신청', DateTime(2026, 8, 10), DateTime(2026, 8, 14)),
+      e('제2학기 개강일', DateTime(2026, 9, 1)),
+      e('2학기 기말고사 성적 입력', DateTime(2026, 12, 14), DateTime(2026, 12, 28)),
+    ];
+    AcademicPhase at(int m, int d) =>
+        academicPhaseOf(year, DateTime(2026, m, d, 15));
+
+    test('개강·시험·종강을 날짜로 가른다', () {
+      expect(at(3, 2), AcademicPhase.none);
+      expect(at(3, 3), AcademicPhase.semesterStart);
+      expect(at(3, 4), AcademicPhase.none);
+      expect(at(4, 20), AcademicPhase.exam);
+      expect(at(4, 24), AcademicPhase.exam);
+      expect(at(4, 25), AcademicPhase.none);
+      expect(at(6, 18), AcademicPhase.exam);
+      expect(at(6, 19), AcademicPhase.semesterEnd, reason: '겹치면 종강이 먼저');
+    });
+
+    test('여름방학은 종강 다음 날부터 2학기 개강 전날까지다', () {
+      expect(at(6, 20), AcademicPhase.summerVacation);
+      expect(at(6, 22), AcademicPhase.summerVacation, reason: '계절학기 개강은 개강이 아니다');
+      expect(at(8, 12), AcademicPhase.summerVacation);
+      expect(at(8, 31), AcademicPhase.summerVacation);
+      expect(at(9, 1), AcademicPhase.semesterStart);
+      expect(at(9, 2), AcademicPhase.none);
+    });
+
+    test('성적 입력 같은 일정은 시험으로 보지 않고, 일정이 없으면 none이다', () {
+      expect(at(12, 15), AcademicPhase.none);
+      expect(academicPhaseOf(const [], DateTime(2026, 7, 10)), AcademicPhase.none);
     });
   });
 }
