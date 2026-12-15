@@ -36,6 +36,7 @@ import 'staff_contacts_screen.dart';
 import 'native_ad_card.dart';
 import 'ui_utils.dart';
 import 'features/home/home_hero_tile.dart';
+import 'features/refresh/ink_refresh.dart';
 
 /// 홈 대시보드 (Apple Inset Grouped & Settings Aesthetic)
 /// 애플 설정(Settings) 및 iOS 기본 앱 특유의 절제된 심플함,
@@ -54,6 +55,9 @@ class _HomeScreenState extends State<HomeScreen> {
   // 맨 위에서 더 당겼을 때(iPhone 바운스) 헤더 위 빈틈을 헤더 색으로 채운다.
   final ScrollController _scroll = ScrollController();
   final ValueNotifier<double> _overscroll = ValueNotifier<double>(0);
+
+  /// 새로 고치는 동안 InkRefresh가 내용을 더 내린 거리. 바운스와 합쳐 빈틈을 채운다.
+  final ValueNotifier<double> _refreshShift = ValueNotifier<double>(0);
   final GlobalKey _heroKey = GlobalKey();
 
   void _onScroll() {
@@ -163,6 +167,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _scroll.removeListener(_onScroll);
     _scroll.dispose();
     _overscroll.dispose();
+    _refreshShift.dispose();
     _weatherBurst.dispose();
     defaultSourceNotifier.removeListener(_onSourceChanged);
     NoticeCache.revision.removeListener(_onNoticeCacheUpdated);
@@ -608,10 +613,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 right: 0,
                 child: _buildOverscrollBackdrop(color, isDark),
               ),
-              RefreshIndicator(
+              InkRefresh(
                 onRefresh: _pullToRefresh,
-                color: KnueTokens.accentForeground(color, isDark),
-                edgeOffset: 120,
+                // 테마색 머리글 위라 계절 색 대신 머리글 글씨 색으로 쓴다.
+                color: KnueTokens.onAccent(color),
+                topInset: MediaQuery.paddingOf(context).top,
+                extraShift: _refreshShift,
                 child: SingleChildScrollView(
                   controller: _scroll,
                   physics: const AlwaysScrollableScrollPhysics(),
@@ -717,9 +724,10 @@ class _HomeScreenState extends State<HomeScreen> {
   /// 헤더 뒤에 까는 상자. 당기지 않았으면 높이 0(그리지 않는다). 헤더 아래쪽
   /// 둥근 모서리가 이 상자를 드러내지 않게 헤더 절반까지만 깐다.
   Widget _buildOverscrollBackdrop(Color color, bool isDark) {
-    return ValueListenableBuilder<double>(
-      valueListenable: _overscroll,
-      builder: (context, o, _) {
+    return AnimatedBuilder(
+      animation: Listenable.merge([_overscroll, _refreshShift]),
+      builder: (context, _) {
+        final o = _overscroll.value + _refreshShift.value;
         if (o <= 0) return const SizedBox.shrink();
         final rb = _heroKey.currentContext?.findRenderObject();
         final headerHeight = (rb is RenderBox && rb.hasSize)

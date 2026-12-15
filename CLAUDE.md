@@ -570,6 +570,15 @@ cron-job.org가 수집과 같은 토큰으로 매시 23분에 `workflow_dispatch
 - Android 위젯 확인: 에뮬레이터 `HomeWidgetPreferences.xml`을 `run-as`로 덮고
   `adb install -r`이면 다시 그린다.
 
+## 당겨서 새로 고침 — 손글씨 M (2026-12-15)
+
+홈·식단(오늘·주간·월간)은 `InkRefresh`(`lib/features/refresh/ink_refresh.dart`)를 쓴다. 당긴 만큼 로고의 M이 써지고,
+불러오는 동안 반복해 써진다. **언제 새로 고칠지는 `RefreshIndicator.noSpinner`가 정하고** 여기선 그리기만 한다. M이 다 써지는
+거리(`inkPullProgress`)를 그 기준에 맞춰 뒀다 — Android는 화면 높이의 1/4, iPhone은 그 2/3다(Flutter 3.41.2 소스).
+Flutter를 올리면 `refresh_indicator.dart`의 `_kDragContainerExtentPercentage`·`_kDragSizeFactorLimit`을 다시 본다.
+글씨는 `assets/refresh/ink_m.webp` 한 장(흰 모양 30칸, 18KB)에 코드로 색을 입힌다: 홈은 머리글 글씨 색, 식단은 계절 색.
+'동작 줄이기'면 기본 동그라미가 나온다. 버스·공지 등 나머지 화면은 아직 기본 동그라미다.
+
 ## 홈 인사말·벚꽃 (2026-12-15)
 
 - **인사말**(`pickGreeting`)은 학사 시기(`AcademicPhase`)를 본다. `academicPhaseOf`(academic_calendar.dart)가 **기기에

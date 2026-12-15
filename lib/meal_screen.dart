@@ -16,6 +16,7 @@ import 'ui_utils.dart';
 import 'meal_rating.dart';
 import 'native_ad_card.dart';
 import 'features/meal/cafeteria_info_sheet.dart';
+import 'features/refresh/ink_refresh.dart';
 import 'meal_alarm_plan.dart';
 import 'meal_api.dart' show dietMondayOf;
 import 'meal_favorites.dart';
@@ -640,7 +641,7 @@ class _TodayMealPageState extends State<TodayMealPage>
             ),
           ];
         },
-        body: RefreshIndicator(
+        body: InkRefresh(
           onRefresh: () => fetchMeals(forceRefresh: true),
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -1302,7 +1303,7 @@ class _WeeklyMealPageState extends State<WeeklyMealPage>
           const SizedBox(width: 4),
         ],
       ),
-      body: RefreshIndicator(
+      body: InkRefresh(
         onRefresh: () => _loadWeek(forceRefresh: true),
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -1894,7 +1895,7 @@ class _MonthlyMealPageState extends State<MonthlyMealPage>
           ),
         ],
       ),
-      body: RefreshIndicator(
+      body: InkRefresh(
         onRefresh: () => _fetchForSelectedDate(forceRefresh: true),
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
