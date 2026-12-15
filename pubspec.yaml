@@ -85,17 +85,17 @@ dev_dependencies:
   image: ^4.8.0 # tool/trace_map.dart 전용 (앱 번들에는 안 들어감)
   
 flutter_native_splash:
-  # 바탕을 투명하게 뺀 로고를 쓴다(tool/make_splash_images.py). 원본 knue_icon.png는
-  # 흰 정사각형이라 다크 모드 검은 바탕 위에 흰 네모로 떴다.
+  # 네이티브 화면은 바탕색만 깐다. 로고는 앱이 켜진 뒤 SeasonSplash가 손글씨로 쓴다 —
+  # 여기에 로고를 두면 "완성된 로고 → 빈 화면 → 다시 써지는 로고" 순으로 깜빡인다.
   color: "#FFFFFF"
-  image: "assets/icons/splash_light.png"
-  color_dark: "#0D0D0F"       # 앱 다크 테마 바탕색과 같다
-  image_dark: "assets/icons/splash_dark.png"   # "KNUE" 밝은 회색, 색 획 명도 올림
+  image: "assets/icons/splash_blank.png"
+  color_dark: "#0D0D0F"       # SeasonSplash의 다크 바탕색과 같다
+  image_dark: "assets/icons/splash_blank.png"
 
-  android_12:                 # 안드로이드 12+: 가운데 원(지름 2/3)만 보인다 — 글자가 원 안에 들게 줄인 것
-    image: "assets/icons/splash_android12.png"
+  android_12:                 # 이미지를 비우면 런처 아이콘이 대신 뜨므로 투명 그림을 준다
+    image: "assets/icons/splash_blank.png"
     color: "#FFFFFF"
-    image_dark: "assets/icons/splash_android12_dark.png"
+    image_dark: "assets/icons/splash_blank.png"
     color_dark: "#0D0D0F"
 flutter_launcher_icons:
   android: "launcher_icon"
@@ -122,6 +122,8 @@ flutter:
     # 512px 경량본(knue_icon_light.png)만 번들링해 앱 용량을 ~1.9MB 절감한다.
     - assets/icons/knue_icon_light.png
     - assets/icons/knue_icon_dark.png   # 다크 모드 로딩 화면(tool/make_splash_images.py)
+    # 계절별 손글씨 시작 화면(lib/features/splash/season_splash.dart). 사계절 × 라이트/다크.
+    - assets/splash/
     # knuesquare.png(7MB)는 여기 등록만 돼 있고 코드에서 한 번도 안 쓴다.
     # 등록돼 있는 것만으로 모든 사용자 APK에 그대로 들어가므로 뺀다.
     # 파일은 원본 보관용으로 assets/icons에 남겨 둔다.

@@ -26,6 +26,7 @@ import 'package:workmanager/workmanager.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'features/splash/season_splash.dart';
 import 'firebase_options.dart';
 import 'root_screen.dart';
 import 'ui_utils.dart';
@@ -687,6 +688,9 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
                 textButtonTheme: _textButtonTheme(color, true),
               ),
               themeMode: mode,
+              // 홈 화면은 밑에서 먼저 뜨고, 그 위에 계절 로고가 한 번 써진 뒤 걷힌다.
+              builder: (context, child) =>
+                  SeasonSplash(child: child ?? const SizedBox.shrink()),
               home: RootNavigationScreen(key: RootNavigationScreen.navKey),
             );
           },

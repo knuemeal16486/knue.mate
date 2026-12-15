@@ -1,0 +1,130 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+/// 계절. [name]이 애셋 파일 이름에 그대로 쓰인다.
+enum SplashSeason { spring, summer, autumn, winter }
+
+/// 3~5월 봄, 6~8월 여름, 9~11월 가을, 12~2월 겨울. 순수 함수 — 테스트 대상.
+SplashSeason splashSeasonOf(DateTime date) => switch (date.month) {
+  >= 3 && <= 5 => SplashSeason.spring,
+  >= 6 && <= 8 => SplashSeason.summer,
+  >= 9 && <= 11 => SplashSeason.autumn,
+  _ => SplashSeason.winter,
+};
+
+String splashAssetOf(SplashSeason season, {required bool isDark}) =>
+    'assets/splash/splash_${season.name}_${isDark ? 'dark' : 'light'}.webp';
+
+/// 앱을 켤 때 계절 로고를 손글씨로 한 번 쓰고 걷히는 덮개.
+///
+/// [child](앱 화면)는 처음부터 밑에 떠 있어서 식단·공지 로딩을 늦추지 않는다.
+/// 화면을 누르면 바로 건너뛰고, '동작 줄이기'가 켜져 있으면 아예 나오지 않는다.
+class SeasonSplash extends StatefulWidget {
+  final Widget child;
+
+  /// 테스트용. 비우면 지금 시각.
+  final DateTime? now;
+
+  const SeasonSplash({super.key, required this.child, this.now});
+
+  @override
+  State<SeasonSplash> createState() => _SeasonSplashState();
+}
+
+class _SeasonSplashState extends State<SeasonSplash> {
+  /// 애셋의 마지막 프레임 번호(0부터, 총 37장).
+  static const int _lastFrame = 36;
+  static const Duration _hold = Duration(milliseconds: 250);
+  static const Duration _fade = Duration(milliseconds: 220);
+
+  /// 그림을 못 읽거나 기기가 느려도 이 시간이 지나면 무조건 걷는다.
+  static const Duration _maxWait = Duration(milliseconds: 2800);
+
+  late final SplashSeason _season = splashSeasonOf(
+    widget.now ?? DateTime.now(),
+  );
+  late final Timer _safety;
+  Timer? _holdTimer;
+  bool _leaving = false;
+  bool _done = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _safety = Timer(_maxWait, _leave);
+  }
+
+  @override
+  void dispose() {
+    _safety.cancel();
+    _holdTimer?.cancel();
+    super.dispose();
+  }
+
+  void _leave() {
+    if (!mounted || _leaving) return;
+    setState(() => _leaving = true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final show = !_done && !MediaQuery.disableAnimationsOf(context);
+    // 덮개가 사라져도 child의 자리(Stack 첫째)가 그대로라 앱 상태가 유지된다.
+    return Stack(
+      fit: StackFit.expand,
+      textDirection: TextDirection.ltr,
+      children: [widget.child, if (show) _buildCover(context)],
+    );
+  }
+
+  Widget _buildCover(BuildContext context) {
+    // 앱 테마가 아니라 시스템 밝기를 따른다 — 바로 앞의 네이티브 화면과 바탕이 이어진다.
+    final isDark =
+        MediaQuery.platformBrightnessOf(context) == Brightness.dark;
+    final width = math.min(MediaQuery.sizeOf(context).width * 0.7, 300.0);
+
+    return IgnorePointer(
+      ignoring: _leaving,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: _leave,
+        child: AnimatedOpacity(
+          opacity: _leaving ? 0 : 1,
+          duration: _fade,
+          curve: Curves.easeOut,
+          onEnd: () {
+            if (mounted && _leaving) setState(() => _done = true);
+          },
+          child: AnnotatedRegion<SystemUiOverlayStyle>(
+            value: isDark
+                ? SystemUiOverlayStyle.light
+                : SystemUiOverlayStyle.dark,
+            child: ColoredBox(
+              color: isDark ? const Color(0xFF0D0D0F) : Colors.white,
+              child: Center(
+                child: Image.asset(
+                  splashAssetOf(_season, isDark: isDark),
+                  width: width,
+                  excludeFromSemantics: true,
+                  frameBuilder: (context, image, frame, _) {
+                    if (frame != null && frame >= _lastFrame) {
+                      _holdTimer ??= Timer(_hold, _leave);
+                    }
+                    return image;
+                  },
+                  errorBuilder: (context, error, stackTrace) {
+                    _holdTimer ??= Timer(Duration.zero, _leave);
+                    return const SizedBox.shrink();
+                  },
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
