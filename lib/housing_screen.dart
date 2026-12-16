@@ -6518,6 +6518,7 @@ class _HousingScreenState extends State<HousingScreen>
 
     showModalBottomSheet(
       context: context,
+      showDragHandle: false, // 손잡이는 시트 안에서 직접 그린다(테마 기본과 겹치지 않게).
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (sheetCtx) => DraggableScrollableSheet(
@@ -6877,6 +6878,8 @@ class _HousingScreenState extends State<HousingScreen>
   void _showHelp(bool isDark) {
     showModalBottomSheet(
       context: context,
+      // 기본 시트는 화면 9/16까지라 큰 글씨에서 안내가 잘렸다 — 내용만큼 열고, 길면 스크롤.
+      isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (_) => Container(
         decoration: BoxDecoration(
@@ -6887,42 +6890,44 @@ class _HousingScreenState extends State<HousingScreen>
           type: MaterialType.transparency,
           child: SafeArea(
             top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(22, 18, 22, 20),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '자취방 지도 안내',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      color: isDark ? Colors.white : Colors.black87,
+            child: SingleChildScrollView(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(22, 18, 22, 20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '자취방 지도 안내',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: isDark ? Colors.white : Colors.black87,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  // 예전 안내는 지도 출처(VWorld)와 건물을 누르면 나오는 도보
-                  // 시간을 적어 두었는데, 둘 다 지금과 달라서 고쳤다.
-                  _line(
-                    '건물 모양·층수는 공개 자료로 직접 그렸고, 도로는 OpenStreetMap 데이터예요. 실제와 조금 다를 수 있어요.',
-                    isDark,
-                  ),
-                  _line(
-                    '건물을 누르면 보증금·월세 시세와 학생 후기를 보고, 직접 시세를 제보할 수 있어요.',
-                    isDark,
-                  ),
-                  _line(
-                    '"내 조건 찾기"로 예산·방 구조·원하는 조건에 맞는 원룸만 골라 볼 수 있어요.',
-                    isDark,
-                  ),
-                  _line('하단 "목록 보기"에서 월 부담·보증금·정문 거리 순으로 정렬해 볼 수 있어요.', isDark),
-                  _line('하트를 누르면 찜한 곳만 모아 보고, 최대 3곳까지 나란히 비교할 수 있어요.', isDark),
-                  _line(
-                    '오른쪽 도구로 시점을 360도 돌리고, 등시선을 켜면 누른 건물에서 걸어서 3·5·10분 거리를 어림으로 볼 수 있어요.',
-                    isDark,
-                  ),
-                ],
+                    const SizedBox(height: 12),
+                    // 예전 안내는 지도 출처(VWorld)와 건물을 누르면 나오는 도보
+                    // 시간을 적어 두었는데, 둘 다 지금과 달라서 고쳤다.
+                    _line(
+                      '건물 모양·층수는 공개 자료로 직접 그렸고, 도로는 OpenStreetMap 데이터예요. 실제와 조금 다를 수 있어요.',
+                      isDark,
+                    ),
+                    _line(
+                      '건물을 누르면 보증금·월세 시세와 학생 후기를 보고, 직접 시세를 제보할 수 있어요.',
+                      isDark,
+                    ),
+                    _line(
+                      '"내 조건 찾기"로 예산·방 구조·원하는 조건에 맞는 원룸만 골라 볼 수 있어요.',
+                      isDark,
+                    ),
+                    _line('하단 "목록 보기"에서 월 부담·보증금·정문 거리 순으로 정렬해 볼 수 있어요.', isDark),
+                    _line('하트를 누르면 찜한 곳만 모아 보고, 최대 3곳까지 나란히 비교할 수 있어요.', isDark),
+                    _line(
+                      '오른쪽 도구로 시점을 360도 돌리고, 등시선을 켜면 누른 건물에서 걸어서 3·5·10분 거리를 어림으로 볼 수 있어요.',
+                      isDark,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
