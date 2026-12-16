@@ -168,6 +168,9 @@ class KnueFadeThroughSwitcher extends StatelessWidget {
 /// `smooth_sheets` 기반 애플 지도 감성의 스프링 모달 바텀시트 호출 헬퍼.
 ///
 /// 내부 스크롤과 시트 드래그가 자연스럽게 연결되며, 아래로 스와이프해 부드럽게 닫힌다.
+///
+/// showModalBottomSheet와 달리 Material을 깔아 주지 않는다. 없으면 글자에 노란 밑줄이
+/// 그어지고 앱 글꼴이 안 먹어서(노선도 시트가 그랬다) 여기서 투명하게 깐다.
 Future<T?> showKnueSmoothSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
@@ -180,7 +183,10 @@ Future<T?> showKnueSmoothSheet<T>({
       swipeDismissible: swipeDismissible,
       barrierColor: barrierColor,
       builder: (sheetContext) => Sheet(
-        child: builder(sheetContext),
+        child: Material(
+          type: MaterialType.transparency,
+          child: builder(sheetContext),
+        ),
       ),
     ),
   );

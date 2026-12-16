@@ -1,5 +1,6 @@
 // 버스 카드를 누르면 열리는 노선도 시트(2026-12-16). 정류장 줄의 InkWell 위에
-// Material이 없어 열 때마다 "No Material widget found" 오류가 났다.
+// Material이 없어 열 때마다 "No Material widget found" 오류가 났고, 윗부분 글자에는
+// 노란 밑줄이 그어졌다.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knue_mate/bus_card.dart';
@@ -47,5 +48,11 @@ void main() {
     expect(tester.takeException(), isNull);
     // 정류장 줄이 실제로 그려졌는지 — 빈 시트면 위 확인이 의미가 없다.
     expect(find.byType(InkWell), findsWidgets);
+    // Material 밖의 글자는 MaterialApp의 경고용 글꼴(노란 겹밑줄)로 나온다.
+    final warned = tester
+        .widgetList<RichText>(find.byType(RichText))
+        .where((t) => t.text.style?.decorationColor == const Color(0xFFFFFF00))
+        .map((t) => t.text.toPlainText());
+    expect(warned, isEmpty);
   });
 }
