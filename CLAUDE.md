@@ -791,6 +791,19 @@ flutter test test/bus_preview.dart         # 버스 탭 화면 → build/bus_pre
 - iOS 위치 권한 문구(Info.plist)에 버스 정류장 찾기를 넣었다. 용도가 문구에
   없으면 심사에서 걸린다.
 
+## 버스 — 막차·첫차 안내 (2026-12-16)
+
+계산은 `lib/bus_last_bus.dart`(순수 함수), 화면은 `lib/features/bus/bus_day_cards.dart`. **시간표만 읽는다** — 새 요청 없음.
+
+- **오늘 막차 카드**(실시간 탭 맨 위): 밤 9시(`kLastBusCardFromHour`)부터 탈 수 있는 막차가 남은 동안. 들어오는 쪽을 먼저 보인다.
+  "고속버스터미널 22:33쯤"은 `boardingStops` 간격을 더한 어림이라 "쯤"을 붙인다.
+- **시간표 탭**: 마지막 차에 `막차` 칩. 다음 차가 막차면 내일 첫차와 10분 전 알람 버튼, 그 밑에 다른 노선 막차.
+- **오는 버스가 없을 때**(`busIdlePlan`): 낮엔 노선마다 다음 차, 끝났으면 내일 첫차(종을 누르면 내일 날짜로 알람), 자정 뒤엔 오늘 첫차.
+  "오늘 버스는 모두 끝났어요"라고 쓰지 않는다 — 앱 시간표는 513·514·518·913뿐이라 탑연삼거리 노선은 모른다.
+- 알람 키의 방향은 시간표 탭의 directionKey와 같아야 한다(`BusLine.directionKey`) — 다르면 종 표시가 어긋난다.
+- 밤 화면 그림: `flutter test test/bus_preview.dart`(`previewNow`로 시각을 넣는다 — last_*·idle_*).
+- 주간 식단이 빈 주(`MealWeekEmpty`)의 버튼은 **기기에 받아 둔 식단이 있을 때만** 나온다(`cachedWeekHasMenu`). 학교에 묻지 않는다.
+
 ## 버스 — 아무 정류장·노선 (2026-12-13)
 
 버스 탭 맨 위 검색창(가짜 입력칸) → `BusStopSearchScreen`, 즐겨찾기 줄(`FavoriteStopsSection`), 가까운 정류장 카드

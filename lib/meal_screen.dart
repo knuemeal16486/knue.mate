@@ -1021,6 +1021,10 @@ class _WeeklyMealPageState extends State<WeeklyMealPage>
   Set<String> _favorites = {};
   int _reqId = 0;
 
+  /// 빈 주에서 건네줄 곳 — 받아 둔 식단이 실제로 있을 때만 true.
+  bool _thisWeekReady = false;
+  bool _otherSourceReady = false;
+
   @override
   bool get wantKeepAlive => true;
 
@@ -1083,6 +1087,8 @@ class _WeeklyMealPageState extends State<WeeklyMealPage>
         }
       });
     }
+    // 뒤늦게 다른 식당 식단이 채워졌을 수 있다(캐시만 읽는다).
+    if (!_loading && !_hasAnyWeekMenu) await _findOtherMenus(_reqId);
   }
 
   bool _rowMealsEqual(
@@ -1113,6 +1119,8 @@ class _WeeklyMealPageState extends State<WeeklyMealPage>
     if (mounted) {
       setState(() {
         _loading = true;
+        _thisWeekReady = false;
+        _otherSourceReady = false;
         if (forceRefresh) _failed = false;
       });
     }
@@ -1134,6 +1142,7 @@ class _WeeklyMealPageState extends State<WeeklyMealPage>
         _failed = weekRes.failed;
         _loading = false;
       });
+      if (!_hasAnyWeekMenu) await _findOtherMenus(myReq);
     } catch (_) {
       if (mounted && myReq == _reqId) {
         setState(() {
@@ -1142,6 +1151,35 @@ class _WeeklyMealPageState extends State<WeeklyMealPage>
         });
       }
     }
+  }
+
+  MealSource get _otherSource =>
+      _source == MealSource.a ? MealSource.b : MealSource.a;
+
+  Future<void> _findOtherMenus(int req) async {
+    final monday = _weekMonday;
+    final today = DateTime.now();
+    final thisWeek =
+        !DateUtils.isSameDay(monday, dietMondayOf(today)) &&
+        await cachedWeekHasMenu(_source, today);
+    final other = await cachedWeekHasMenu(_otherSource, monday);
+    if (!mounted || req != _reqId) return;
+    setState(() {
+      _thisWeekReady = thisWeek;
+      _otherSourceReady = other;
+    });
+  }
+
+  void _selectSource(MealSource s) {
+    if (_source == s) return;
+    KnueHaptics.selection();
+    setState(() {
+      _source = s;
+      if (s == MealSource.b && _filterType == MealType.breakfast) {
+        _filterType = null;
+      }
+    });
+    _loadWeek();
   }
 
   void _shiftWeek(int deltaWeeks) {
@@ -1325,18 +1363,7 @@ class _WeeklyMealPageState extends State<WeeklyMealPage>
                     for (final s in MealSource.values)
                       Expanded(
                         child: GestureDetector(
-                          onTap: () {
-                            if (_source == s) return;
-                            KnueHaptics.selection();
-                            setState(() {
-                              _source = s;
-                              if (s == MealSource.b &&
-                                  _filterType == MealType.breakfast) {
-                                _filterType = null;
-                              }
-                            });
-                            _loadWeek();
-                          },
+                          onTap: () => _selectSource(s),
                           child: AnimatedContainer(
                             duration: const Duration(milliseconds: 180),
                             padding: const EdgeInsets.symmetric(vertical: 9),
@@ -1537,33 +1564,19 @@ class _WeeklyMealPageState extends State<WeeklyMealPage>
                         onRetry: () => _loadWeek(forceRefresh: true),
                       )
                     else if (!_loading && !_hasAnyWeekMenu)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 28),
-                        child: Column(
-                          children: [
-                            Icon(
-                              Icons.calendar_today_rounded,
-                              size: 32,
-                              color: KnueTokens.caption(isDark),
+                      MealWeekEmpty(
+                        weekMonday: _weekMonday,
+                        today: today,
+                        color: primaryColor,
+                        actions: [
+                          if (_thisWeekReady && !isThisWeek)
+                            ('이번 주 식단 보기', _goThisWeek),
+                          if (_otherSourceReady)
+                            (
+                              '${_otherSource.label} 보기',
+                              () => _selectSource(_otherSource),
                             ),
-                            const SizedBox(height: 8),
-                            const Text(
-                              '등록된 주간 식단이 없습니다.',
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              '이전·다음 주로 이동해 확인해 보세요.',
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                color: KnueTokens.caption(isDark),
-                              ),
-                            ),
-                          ],
-                        ),
+                        ],
                       )
                     else
                       MealWeekGrid(

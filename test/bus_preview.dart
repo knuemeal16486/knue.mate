@@ -173,6 +173,32 @@ void main() {
       await _shot(tester, 'realtime_empty$suffix');
     });
 
+    // 밤 화면(2026-12-16) — 시각을 넣어 그린다.
+    for (final (name, tab, now) in [
+      ('last_timetable', 0, DateTime(2026, 12, 16, 22, 20)),
+      ('last_timetable_done', 0, DateTime(2026, 12, 16, 22, 45)),
+      ('last_realtime', 1, DateTime(2026, 12, 16, 21, 40)),
+      ('idle_day', 1, DateTime(2026, 12, 16, 14, 40)),
+      ('idle_night', 1, DateTime(2026, 12, 16, 23, 5)),
+    ]) {
+      testWidgets('$name$suffix', (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        tester.view.physicalSize = const Size(390 * 3, 1100 * 3);
+        tester.view.devicePixelRatio = 3;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(_app(
+          BusAppScreen(
+            previewBuses: name.startsWith('idle') ? const [] : sampleBuses,
+            previewNearby: (sampleNearby.$1, const <StopArrival>[]),
+            previewNow: now,
+            initialTab: tab,
+          ),
+          dark: dark,
+        ));
+        await _shot(tester, '$name$suffix');
+      });
+    }
+
     testWidgets('시간표 탭$suffix', (tester) async {
       SharedPreferences.setMockInitialValues({});
       tester.view.physicalSize = const Size(390 * 3, 1600 * 3);

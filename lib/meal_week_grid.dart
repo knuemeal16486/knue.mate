@@ -60,6 +60,122 @@ String weekOffsetBadge(DateTime weekMonday, DateTime today) {
   return weeks < 0 ? '${-weeks}주 전' : '$weeks주 후';
 }
 
+/// 식단이 없는 주에 보일 글. 앞으로 올 주와 지난 주는 이유가 다르다.
+({String title, String body}) emptyWeekText(
+  DateTime weekMonday,
+  DateTime today,
+) {
+  final badge = weekOffsetBadge(weekMonday, today);
+  if (dietMondayOf(weekMonday).isBefore(dietMondayOf(today))) {
+    return (title: '$badge 식단이 없어요', body: '불러온 식단이 없는 주예요.');
+  }
+  return (title: '$badge 식단은 아직 없어요', body: '학교가 식단을 올리면 여기에 보여요.');
+}
+
+/// 기기에 받아 둔 식단만 보고 그 주에 메뉴가 있는지. 학교·Firestore에 묻지 않는다 —
+/// 빈 주를 볼 때마다 다른 식당·다른 주까지 새로 받으면 학교 요청이 는다.
+Future<bool> cachedWeekHasMenu(MealSource source, DateTime weekDate) async {
+  final monday = dietMondayOf(weekDate);
+  for (var i = 0; i < 7; i++) {
+    final date = DateTime(monday.year, monday.month, monday.day + i);
+    final raw = (await MealCache.load(date, source))?['meals'];
+    if (raw is! Map) continue;
+    final day = Map<String, dynamic>.from(raw);
+    if (visibleMealTypesFor(source).any((t) => menusOf(day, t).isNotEmpty)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/// 식단이 없는 주의 빈 화면. [actions]는 실제로 식단이 있는 곳만 넣는다.
+class MealWeekEmpty extends StatelessWidget {
+  final DateTime weekMonday;
+  final DateTime today;
+  final Color color;
+  final List<(String, VoidCallback)> actions;
+
+  const MealWeekEmpty({
+    super.key,
+    required this.weekMonday,
+    required this.today,
+    required this.color,
+    this.actions = const [],
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final fg = KnueTokens.accentForeground(color, isDark);
+    final text = emptyWeekText(weekMonday, today);
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(12),
+    );
+    const size = Size.fromHeight(46);
+    const label = TextStyle(fontSize: 14, fontWeight: FontWeight.w700);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 22, 4, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Center(
+            child: Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: fg.withValues(alpha: isDark ? 0.2 : 0.12),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(Icons.calendar_today_rounded, size: 25, color: fg),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            text.title,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 16.5,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.3,
+            ),
+          ),
+          const SizedBox(height: 5),
+          Text(
+            text.body,
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 13, color: KnueTokens.caption(isDark)),
+          ),
+          for (final (i, (title, onTap)) in actions.indexed) ...[
+            SizedBox(height: i == 0 ? 18 : 8),
+            if (i == 0)
+              FilledButton(
+                onPressed: onTap,
+                style: FilledButton.styleFrom(
+                  backgroundColor: color,
+                  foregroundColor: KnueTokens.onAccent(color),
+                  minimumSize: size,
+                  shape: shape,
+                ),
+                child: Text(title, style: label),
+              )
+            else
+              OutlinedButton(
+                onPressed: onTap,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: isDark ? Colors.white : Colors.black87,
+                  side: BorderSide(color: KnueTokens.hairline(isDark)),
+                  minimumSize: size,
+                  shape: shape,
+                ),
+                child: Text(title, style: label),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 /// [weekDate]가 속한 주(월~일)의 식단을 캐시·공용DB·학교 API에서 모아 반환한다.
 Future<MealWeekLoadResult> loadWeekMealResult(
   MealSource source, {

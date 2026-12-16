@@ -10,6 +10,7 @@ import 'bus_model.dart';
 import 'bus_service.dart';
 import 'bus_card.dart';
 import 'bus_favorite_stops.dart';
+import 'bus_last_bus.dart';
 import 'bus_stop_search_screen.dart';
 import 'bus_timetable_data.dart';
 import 'call_bus_sheet.dart';
@@ -19,12 +20,19 @@ import 'native_ad_card.dart';
 import 'nearby_stop.dart';
 import 'nearby_stop_card.dart';
 import 'root_screen.dart';
+import 'features/bus/bus_day_cards.dart';
 import 'features/bus/bus_last_update_bar.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 
 class BusAppScreen extends StatefulWidget {
-  const BusAppScreen({super.key, this.previewBuses, this.previewNearby, this.initialTab = 0});
+  const BusAppScreen({
+    super.key,
+    this.previewBuses,
+    this.previewNearby,
+    this.previewNow,
+    this.initialTab = 0,
+  });
 
   /// 화면 확인용(test/bus_preview.dart). 넣으면 네트워크·Firebase를 건드리지
   /// 않고 이 값으로 실시간 탭을 그린다.
@@ -34,6 +42,10 @@ class BusAppScreen extends StatefulWidget {
   /// 화면 확인용 — 가까운 정류장 카드에 그릴 값.
   @visibleForTesting
   final (List<NearbyStop>, List<StopArrival>)? previewNearby;
+
+  /// 화면 확인용 — 이 시각인 것처럼 그린다(막차·첫차 화면은 밤에만 나온다).
+  @visibleForTesting
+  final DateTime? previewNow;
 
   /// 처음 보일 탭(0: 시간표, 1: 실시간).
   final int initialTab;
@@ -75,6 +87,8 @@ class _BusAppScreenState extends State<BusAppScreen>
       seed: ++_burstSeed,
     );
   }
+
+  DateTime _now() => widget.previewNow ?? DateTime.now();
 
   String _selectedBus = "513";
   bool _isWeekend = false;
@@ -130,7 +144,7 @@ class _BusAppScreenState extends State<BusAppScreen>
     _tabController = TabController(length: 2, vsync: this, initialIndex: widget.initialTab);
     RootNavigationScreen.busSubTabRequest.addListener(_onSubTabRequest);
     _applyPendingSubTab();
-    final weekday = DateTime.now().weekday;
+    final weekday = _now().weekday;
     _isWeekend = (weekday == 6 || weekday == 7);
 
     final preview = widget.previewBuses;
@@ -380,7 +394,7 @@ class _BusAppScreenState extends State<BusAppScreen>
   /// 내일 첫차. 내일이 다른 요일 종류(금→토, 일→월)면 그 시간표에서 찾는다.
   String? _tomorrowFirstBus(String directionKey, List<String> todayList) {
     if (_selectedBus == "913") return todayList.isEmpty ? null : todayList.first;
-    final tomorrow = DateTime.now().add(const Duration(days: 1));
+    final tomorrow = _now().add(const Duration(days: 1));
     final tomorrowKey =
         tomorrow.weekday >= DateTime.saturday ? "holiday" : "weekday";
     final list = _busSchedules[_selectedBus]?[directionKey]?[tomorrowKey] ?? const [];
@@ -573,8 +587,18 @@ class _BusAppScreenState extends State<BusAppScreen>
   final GlobalKey<FavoriteStopsSectionState> _favoritesKey = GlobalKey<FavoriteStopsSectionState>();
 
   /// 검색창 → 즐겨찾기 → 가까운 정류장. 검색창은 누르면 검색 화면을 여는 가짜 입력칸이다.
+  /// 밤 9시부터는 그 위에 '오늘 막차'가 붙는다.
   Widget _nearbyCard(bool isDark) => Column(
         children: [
+          if (showLastBusCard(_now()))
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: LastBusCard(
+                now: _now(),
+                isDark: isDark,
+                accent: themeColor.value,
+              ),
+            ),
           _searchEntry(isDark),
           FavoriteStopsSection(key: _favoritesKey, isDark: isDark),
           NearbyStopCard(key: _nearbyKey, isDark: isDark, preview: widget.previewNearby),
@@ -638,15 +662,34 @@ class _BusAppScreenState extends State<BusAppScreen>
     ]);
   }
 
-  // 시간대에 따른 운행 안내 메시지
-  String _getEmptyStateMessage() {
-    final hour = DateTime.now().hour;
-    if (hour >= 23 || hour < 5) {
-      return "운행이 끝난 시간대예요.";
-    } else if (hour >= 5 && hour < 6) {
-      return "곧 운행이 시작돼요.\n잠시 후 다시 확인해 주세요.";
-    }
-    return "지금 운행 중인 버스가 없어요.\n잠시 후 다시 확인해 주세요.";
+  /// 오는 버스가 없을 때 — 다음 차(밤이면 첫차)를 시간표에서 찾아 보여 준다.
+  Widget _idleSection(bool isDark) {
+    final plan = busIdlePlan(_now());
+    return BusIdleSection(
+      plan: plan,
+      isDark: isDark,
+      accent: themeColor.value,
+      onOpenTimetable: () {
+        KnueHaptics.light();
+        _tabController.animateTo(0);
+      },
+      hasAlarm: (b) => _scheduledAlarms.containsKey(
+        _alarmKey(b.line.route, b.line.directionKey, b.time, plan.day),
+      ),
+      onTapAlarm: (b) => _showAlarmDialog(
+        b.time,
+        customDirectionKey: b.line.directionKey,
+        route: b.line.route,
+        day: plan.day,
+      ),
+    );
+  }
+
+  /// 알람 저장 키. [day]가 없으면 시간표 탭에서 보고 있는 평일/휴일을 따른다.
+  String _alarmKey(String route, String dirKey, String time, DateTime? day) {
+    final holiday =
+        day == null ? _isWeekend : day.weekday >= DateTime.saturday;
+    return "$route:$dirKey:${holiday ? 'hol' : 'wkd'}:$time";
   }
 
   Widget _buildRealtimeContent(bool isDark) {
@@ -711,45 +754,9 @@ class _BusAppScreenState extends State<BusAppScreen>
       ));
     }
 
-    // 3. 데이터 없음 → 시간대별 안내 메시지
+    // 3. 데이터 없음 → 다음 차 안내
     if (_realtimeBusList.isEmpty) {
-      return _withNearbyCard(isDark, Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                color: isDark
-                    ? Colors.white.withValues(alpha: 0.05)
-                    : Colors.grey.withValues(alpha: 0.05),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                Icons.directions_bus_filled_outlined,
-                size: 56,
-                color: Colors.grey.shade400,
-              ),
-            ),
-            const SizedBox(height: 24),
-            Text(
-              _getEmptyStateMessage(),
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 16,
-                color: isDark ? Colors.grey.shade400 : Colors.grey.shade700,
-                fontWeight: FontWeight.w600,
-                height: 1.4,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              "첫차는 버스 시간표 탭에서 확인할 수 있어요.",
-              style: TextStyle(fontSize: 14, color: Colors.grey.shade500),
-            ),
-          ],
-        ),
-      ));
+      return _withNearbyCard(isDark, _idleSection(isDark));
     }
 
     // 4. 버스 목록 표시 — 즐겨찾기(고정)한 노선을 맨 위로. 나머지는 원래
@@ -808,19 +815,8 @@ class _BusAppScreenState extends State<BusAppScreen>
           if (_realtimeBusList.isNotEmpty &&
               !_realtimeBusList.any((b) => b.arrivals.isNotEmpty))
             Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 20,
-                vertical: 24,
-              ),
-              child: Text(
-                "지금 우리 정류장으로 오는 버스가 없어요.\n버스 시간표 탭에서 다음 운행을 확인해 주세요.",
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 13,
-                  height: 1.5,
-                  color: isDark ? Colors.white38 : Colors.grey.shade500,
-                ),
-              ),
+              padding: const EdgeInsets.only(top: 12),
+              child: _idleSection(isDark),
             ),
 
           _buildArrivalInfoSection(isDark),
@@ -1358,7 +1354,7 @@ class _BusAppScreenState extends State<BusAppScreen>
       subInfoList = List.filled(timeList.length, null);
     }
 
-    final now = TimeOfDay.now();
+    final now = _now();
     final currentMinutes = now.hour * 60 + now.minute;
     int nextBusIndex = -1;
     for (int i = 0; i < timeList.length; i++) {
@@ -1380,14 +1376,22 @@ class _BusAppScreenState extends State<BusAppScreen>
     final viewingToday = isTodaysTimetable(
       route: _selectedBus,
       viewingHoliday: _isWeekend,
-      now: DateTime.now(),
+      now: now,
     );
     final allPassedToday =
         viewingToday && timeList.isNotEmpty && nextBusIndex == -1;
     if (!viewingToday) nextBusIndex = -1;
-    final String? tomorrowFirst = allPassedToday
+    // 다음 차가 막차면 그 카드에, 다 끝났으면 위 안내에 내일 첫차를 적는다.
+    final nextIsLast =
+        nextBusIndex != -1 && nextBusIndex == timeList.length - 1;
+    final String? tomorrowFirst = allPassedToday || nextIsLast
         ? _tomorrowFirstBus(directionKey, timeList)
         : null;
+    final otherLast = allPassedToday || nextIsLast
+        ? otherLastBuses(_selectedBus, directionKey, now)
+        : const <BusDeparture>[];
+    // 끝난 노선이면 목록 맨 위에, 막차를 앞두고 있으면 그 카드 밑에 둔다.
+    final otherLastOnTop = allPassedToday && otherLast.isNotEmpty;
 
     final dayKey = _isWeekend ? "holiday" : "weekday";
     final scrollKey =
@@ -1824,8 +1828,17 @@ class _BusAppScreenState extends State<BusAppScreen>
           child: ListView.builder(
             controller: _scrollController,
             padding: const EdgeInsets.all(20),
-            itemCount: timeList.isEmpty ? 0 : timeList.length + 1,
-            itemBuilder: (context, row) {
+            itemCount: timeList.isEmpty
+                ? 0
+                : timeList.length + 1 + (otherLast.isEmpty ? 0 : 1),
+            itemBuilder: (context, rawRow) {
+              final row = otherLastOnTop ? rawRow - 1 : rawRow;
+              if (row < 0 || row > timeList.length) {
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: OtherLastBusesCard(buses: otherLast, isDark: isDark),
+                );
+              }
               // 광고는 방금 지나간 버스와 다음 버스 사이에 끼운다 — 자동 스크롤이
               // 그 근처를 보여 주므로 열자마자 보인다.
               final adSlot = busTimetableAdSlot(nextBusIndex, timeList.length);
@@ -1849,6 +1862,7 @@ class _BusAppScreenState extends State<BusAppScreen>
               final bool passed = viewingToday &&
                   (nextBusIndex == -1 || index < nextBusIndex);
               final isNext = index == nextBusIndex;
+              final isLast = index == timeList.length - 1;
 
               String remainText = "";
               int diff = 0;
@@ -1908,7 +1922,15 @@ class _BusAppScreenState extends State<BusAppScreen>
                     ),
                   ],
                 ),
-                child: Row(
+                child: _withLastBusNote(
+                  show: isNext && isLast,
+                  time: time,
+                  minutesLeft: diff,
+                  directionKey: directionKey,
+                  tomorrowFirst: tomorrowFirst,
+                  isDark: isDark,
+                  primary: primary,
+                  row: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Expanded(
@@ -1938,7 +1960,9 @@ class _BusAppScreenState extends State<BusAppScreen>
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Row(
+                            Wrap(
+                              spacing: 8,
+                              crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
                                 Text(
                                   time,
@@ -1967,19 +1991,27 @@ class _BusAppScreenState extends State<BusAppScreen>
                                         : null,
                                   ),
                                 ),
+                                if (isLast && !passed)
+                                  KnueStatusChip(
+                                    label: "막차",
+                                    isDark: isDark,
+                                    warm: true,
+                                  ),
                                 if (!passed) ...[
-                                  const SizedBox(width: 8),
                                   Builder(
                                     builder: (context) {
-                                      final alarmKey =
-                                          "$_selectedBus:$directionKey:${_isWeekend ? 'hol' : 'wkd'}:$time";
+                                      final alarmKey = _alarmKey(
+                                        _selectedBus,
+                                        directionKey,
+                                        time,
+                                        null,
+                                      );
                                       final isAlarmSet = _scheduledAlarms
                                           .containsKey(alarmKey);
 
                                       return GestureDetector(
                                         onTap: () => _showAlarmDialog(
                                           time,
-                                          busMinutes,
                                           customDirectionKey: directionKey,
                                         ),
                                         child: Icon(
@@ -2078,6 +2110,7 @@ class _BusAppScreenState extends State<BusAppScreen>
                       ),
                   ],
                 ),
+                ),
               );
             },
           ),
@@ -2086,14 +2119,78 @@ class _BusAppScreenState extends State<BusAppScreen>
     );
   }
 
-  void _showAlarmDialog(
-    String timeStr,
-    int busMinutes, {
-    String? customDirectionKey,
+  /// 다음 차가 오늘 막차일 때 카드 안에 붙는 안내와 알람 버튼.
+  Widget _withLastBusNote({
+    required bool show,
+    required Widget row,
+    required String time,
+    required int minutesLeft,
+    required String directionKey,
+    required String? tomorrowFirst,
+    required bool isDark,
+    required Color primary,
   }) {
+    if (!show) return row;
+    final alarmSet = _scheduledAlarms.containsKey(
+      _alarmKey(_selectedBus, directionKey, time, null),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        row,
+        const SizedBox(height: 8),
+        Text(
+          tomorrowFirst == null
+              ? "오늘 마지막 차예요."
+              : "오늘 마지막 차예요. 다음 차는 내일 $tomorrowFirst에 있어요.",
+          style: TextStyle(
+            fontSize: 13,
+            height: 1.4,
+            fontWeight: FontWeight.w500,
+            color: isDark ? Colors.white70 : Colors.black87,
+          ),
+        ),
+        // 10분이 안 남았으면 맞출 수 없는 알람이라 버튼을 두지 않는다.
+        if (alarmSet || minutesLeft > 10) ...[
+          const SizedBox(height: 10),
+          FilledButton.icon(
+            onPressed: () => alarmSet
+                ? _showAlarmDialog(time, customDirectionKey: directionKey)
+                : _scheduleBusAlarm(time, 10, customDirectionKey: directionKey),
+            style: FilledButton.styleFrom(
+              backgroundColor: primary,
+              foregroundColor: KnueTokens.onAccent(primary),
+              minimumSize: const Size.fromHeight(44),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            icon: Icon(
+              alarmSet
+                  ? Icons.notifications_active_rounded
+                  : Icons.notifications_none_rounded,
+              size: 18,
+            ),
+            label: Text(
+              alarmSet ? "알람을 맞춰 뒀어요" : "출발 10분 전에 알람 맞추기",
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  /// [route]·[day]를 안 주면 시간표 탭에서 보고 있는 노선·오늘이다.
+  void _showAlarmDialog(
+    String timeStr, {
+    String? customDirectionKey,
+    String? route,
+    DateTime? day,
+  }) {
+    final busNo = route ?? _selectedBus;
     final dirKey = customDirectionKey ?? (_isToSchool ? 'in' : 'out');
-    final alarmKey =
-        "$_selectedBus:$dirKey:${_isWeekend ? 'hol' : 'wkd'}:$timeStr";
+    final alarmKey = _alarmKey(busNo, dirKey, timeStr, day);
     _scheduledAlarms = pruneBusAlarms(_scheduledAlarms, DateTime.now()).live;
     final isAlarmSet = _scheduledAlarms.containsKey(alarmKey);
 
@@ -2115,7 +2212,7 @@ class _BusAppScreenState extends State<BusAppScreen>
             Text(
               isAlarmSet
                   ? '설정된 알람 ($timeStr)'
-                  : '$_selectedBus번 알람 설정 ($timeStr)',
+                  : '$busNo번 알람 설정 ($timeStr)',
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
           ],
@@ -2167,9 +2264,10 @@ class _BusAppScreenState extends State<BusAppScreen>
                       Navigator.pop(ctx);
                       _scheduleBusAlarm(
                         timeStr,
-                        busMinutes,
                         min,
                         customDirectionKey: dirKey,
+                        route: busNo,
+                        day: day,
                       );
                     },
                     child: Text(
@@ -2218,14 +2316,16 @@ class _BusAppScreenState extends State<BusAppScreen>
 
   void _scheduleBusAlarm(
     String timeStr,
-    int busMinutes,
     int minutesBefore, {
     String? customDirectionKey,
+    String? route,
+    DateTime? day,
   }) async {
+    final busNo = route ?? _selectedBus;
     final dirKey = customDirectionKey ?? (_isToSchool ? 'in' : 'out');
-    final alarmKey =
-        "$_selectedBus:$dirKey:${_isWeekend ? 'hol' : 'wkd'}:$timeStr";
+    final alarmKey = _alarmKey(busNo, dirKey, timeStr, day);
     final now = DateTime.now();
+    final base = day ?? now;
     final parts = timeStr.split(':');
     if (parts.length != 2) return;
 
@@ -2233,9 +2333,9 @@ class _BusAppScreenState extends State<BusAppScreen>
     int minute = int.tryParse(parts[1]) ?? 0;
 
     DateTime scheduledTime = DateTime(
-      now.year,
-      now.month,
-      now.day,
+      base.year,
+      base.month,
+      base.day,
       hour,
       minute,
     );
@@ -2262,8 +2362,9 @@ class _BusAppScreenState extends State<BusAppScreen>
       return;
     }
 
+    final dayPrefix = DateUtils.isSameDay(alarmTime, now) ? '' : '내일 ';
     final formattedAlarmTime =
-        '${alarmTime.hour.toString().padLeft(2, '0')}:${alarmTime.minute.toString().padLeft(2, '0')}';
+        '$dayPrefix${alarmTime.hour.toString().padLeft(2, '0')}:${alarmTime.minute.toString().padLeft(2, '0')}';
     // 1~6은 식단 알림 번호다.
     final id = 1000 + now.millisecondsSinceEpoch % 100000000;
     final exact = await NotificationService().ensureExactAlarms();
@@ -2272,13 +2373,13 @@ class _BusAppScreenState extends State<BusAppScreen>
       id: id,
       title: '🚌 버스 출발 알림!',
       body:
-          '[$timeStr]에 출발하는 $_selectedBus번 버스가 $minutesBefore분 뒤에 떠나요! 얼른 준비하세요! 🏃💨',
+          '[$timeStr]에 출발하는 $busNo번 버스가 $minutesBefore분 뒤에 떠나요! 얼른 준비하세요! 🏃💨',
       scheduledTime: alarmTime,
       daily: false,
       exact: exact,
     );
 
-    AppAnalytics.logBusAlarmSet(_selectedBus);
+    AppAnalytics.logBusAlarmSet(busNo);
     if (!mounted) return;
     setState(() {
       _scheduledAlarms[alarmKey] = [id, alarmTime.millisecondsSinceEpoch];

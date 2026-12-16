@@ -39,6 +39,16 @@ void main() {
     defaultSourceNotifier.value = MealSource.a;
   });
 
+  test('cachedWeekHasMenu는 받아 둔 그 주·그 식당 식단만 본다', () async {
+    expect(await cachedWeekHasMenu(MealSource.a, DateTime(2026, 12, 16)), isFalse);
+    await MealCache.save(DateTime(2026, 12, 18), MealSource.a, {
+      'meals': {'lunch': ['돈까스']},
+    });
+    expect(await cachedWeekHasMenu(MealSource.a, DateTime(2026, 12, 16)), isTrue);
+    expect(await cachedWeekHasMenu(MealSource.b, DateTime(2026, 12, 16)), isFalse);
+    expect(await cachedWeekHasMenu(MealSource.a, DateTime(2026, 12, 21)), isFalse);
+  });
+
   group('주간 식단 순수 함수', () {
     test('visibleMealTypesFor는 식당별 운영 끼니만 반환한다', () {
       expect(visibleMealTypesFor(MealSource.a), [
