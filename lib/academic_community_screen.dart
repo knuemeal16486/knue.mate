@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'academic_community.dart';
 import 'academic_data.dart';
 import 'academic_widgets.dart';
+import 'constants.dart' show showToast;
 import 'ui_utils.dart';
 
 enum _CommunityTab { tips, programs }
@@ -419,10 +420,7 @@ class _ProgramCard extends StatelessWidget {
                 child: TextButton.icon(
                   icon: const Icon(Icons.open_in_new, size: 16),
                   label: const Text('관련 페이지 열기'),
-                  onPressed: () => launchUrl(
-                    Uri.parse(item.link!),
-                    mode: LaunchMode.externalApplication,
-                  ),
+                  onPressed: () => _openLink(context, item.link!),
                 ),
               ),
             ],
@@ -751,4 +749,16 @@ class _ProgramFormState extends State<_ProgramForm> {
       ],
     );
   }
+}
+
+/// 학생이 올린 링크라 형식이 틀렸거나 열 앱이 없을 수 있다 — 조용히 실패하지 않게 알린다.
+Future<void> _openLink(BuildContext context, String link) async {
+  final uri = Uri.tryParse(link);
+  var opened = false;
+  if (uri != null) {
+    try {
+      opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {}
+  }
+  if (!opened && context.mounted) showToast(context, '링크를 열 수 없어요');
 }
