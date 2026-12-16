@@ -377,6 +377,7 @@ class _TodayMealPageState extends State<TodayMealPage>
     final newState = !_alarmOn;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('alarm_enabled', newState);
+    if (!mounted) return;
     setState(() => _alarmOn = newState);
 
     if (newState) {

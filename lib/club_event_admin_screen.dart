@@ -193,7 +193,7 @@ class _ClubEventAdminScreenState extends State<ClubEventAdminScreen> {
         ],
       ),
     );
-    if (confirmed != true) return;
+    if (confirmed != true || !mounted) return;
     setState(() => _loadingList = true);
     try {
       final removed = await ClubEventService.purgeEnded();
@@ -477,7 +477,7 @@ class _EventFormPageState extends State<_EventFormPage> {
         maxWidth: 1600,
         imageQuality: 85,
       );
-      if (picked != null) {
+      if (picked != null && mounted) {
         setState(() => _localPoster = File(picked.path));
       }
     } catch (e) {
@@ -497,6 +497,7 @@ class _EventFormPageState extends State<_EventFormPage> {
       context: context,
       initialTime: TimeOfDay.fromDateTime(_startDate),
     );
+    if (!mounted) return;
     setState(() {
       _startDate = DateTime(
         date.year,
@@ -520,6 +521,7 @@ class _EventFormPageState extends State<_EventFormPage> {
       context: context,
       initialTime: TimeOfDay.fromDateTime(_endDate ?? _startDate),
     );
+    if (!mounted) return;
     setState(() {
       _endDate = DateTime(
         date.year,

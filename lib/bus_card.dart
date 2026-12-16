@@ -497,6 +497,7 @@ class _RouteDetailSheetState extends State<_RouteDetailSheet> {
   Future<void> _toggleFavStop(String stopName) async {
     final prefs = await SharedPreferences.getInstance();
     final key = 'fav_stops_${widget.bus.number}';
+    if (!mounted) return;
     setState(() {
       if (_favStops.contains(stopName)) {
         _favStops.remove(stopName);

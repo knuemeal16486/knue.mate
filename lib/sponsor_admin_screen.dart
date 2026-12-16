@@ -451,7 +451,7 @@ class _SponsorFormPageState extends State<_SponsorFormPage> {
         maxWidth: 1600,
         imageQuality: 85,
       );
-      if (picked != null) {
+      if (picked != null && mounted) {
         setState(() => _localImage = File(picked.path));
       }
     } catch (e) {
@@ -466,7 +466,7 @@ class _SponsorFormPageState extends State<_SponsorFormPage> {
       firstDate: DateTime(2000),
       lastDate: DateTime(2100),
     );
-    if (date == null) return;
+    if (date == null || !mounted) return;
     setState(() => _startDate = date);
   }
 
@@ -477,7 +477,7 @@ class _SponsorFormPageState extends State<_SponsorFormPage> {
       firstDate: DateTime(2000),
       lastDate: DateTime(2100),
     );
-    if (date == null) return;
+    if (date == null || !mounted) return;
     setState(() => _endDate = date);
   }
 
