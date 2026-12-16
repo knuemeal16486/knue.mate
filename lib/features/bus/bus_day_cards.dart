@@ -407,7 +407,7 @@ class BusIdleSection extends StatelessWidget {
           const SizedBox(height: 16),
           KnueCard(
             isDark: isDark,
-            padding: EdgeInsets.fromLTRB(16, 14, between ? 16 : 6, 6),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -423,12 +423,9 @@ class BusIdleSection extends StatelessWidget {
                         ),
                       ),
                     ),
-                    Padding(
-                      padding: EdgeInsets.only(right: between ? 0 : 10),
-                      child: Text(
-                        '시간표 기준',
-                        style: TextStyle(fontSize: 12, color: caption),
-                      ),
+                    Text(
+                      '시간표 기준',
+                      style: TextStyle(fontSize: 12, color: caption),
                     ),
                   ],
                 ),
@@ -448,6 +445,9 @@ class BusIdleSection extends StatelessWidget {
                             tooltip: '${b.line.route}번 ${b.time} 알람',
                             onPressed: () => onTapAlarm(b),
                             iconSize: 20,
+                            // 종을 카드 오른쪽 선에 맞추고 누르는 자리는 왼쪽으로 넓힌다.
+                            padding: EdgeInsets.zero,
+                            alignment: Alignment.centerRight,
                             color: hasAlarm(b) ? KnueTokens.warm(isDark) : caption,
                             icon: Icon(
                               hasAlarm(b)

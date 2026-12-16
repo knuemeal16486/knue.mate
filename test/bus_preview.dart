@@ -195,6 +195,10 @@ void main() {
           ),
           dark: dark,
         ));
+        // 다음 차까지 저절로 내려가는 움직임이 끝난 뒤에 찍는다.
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.pump(const Duration(seconds: 1));
         await _shot(tester, '$name$suffix');
       });
     }
