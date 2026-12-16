@@ -43,109 +43,113 @@ class _SettingsPageState extends State<SettingsPage> {
   void _showAdminMenu() {
     showModalBottomSheet(
       context: context,
+      // 기본 시트는 화면 9/16까지라 메뉴 6개가 넘쳤다 — 내용만큼 열고, 그래도 길면 스크롤.
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(20, 18, 20, 4),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  "관리자 메뉴",
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(20, 18, 20, 4),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    "관리자 메뉴",
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                  ),
                 ),
               ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.edit_calendar_outlined),
-              title: const Text("공연·행사 관리"),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const ClubEventAdminScreen()),
-                );
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.campaign_outlined),
-              title: const Text("제휴·광고 관리"),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const SponsorAdminScreen()),
-                );
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.house_outlined),
-              title: const Text("자취방 정보 관리"),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const HousingAdminScreen()),
-                );
-              },
-            ),
-            // 개발용 — 위젯에 가짜 "테스트 식당" 글을 넣는다(예전엔 설정 화면에 모두에게 보였다).
-            ListTile(
-              leading: const Icon(Icons.widgets_outlined),
-              title: const Text("위젯에 테스트 데이터 넣기"),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                testBasicWidgetFunction();
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.cloud_upload_outlined),
-              title: const Text("건물 정보 Firestore 동기화"),
-              subtitle: const Text("로컬 건물 JSON을 서버에 반영 (관리자 전용)"),
-              onTap: () async {
-                Navigator.pop(sheetContext);
-                await FirebaseSyncService.uploadBuildingsToFirestore();
-                if (mounted) {
-                  showToast(context, "건물 정보 동기화를 완료했습니다.");
-                }
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.verified_user_outlined),
-              title: const Text("App Check 토큰 확인"),
-              subtitle: const Text("강제 켜기 전에 이 기기가 토큰을 받는지 본다"),
-              onTap: () async {
-                Navigator.pop(sheetContext);
-                final state = await checkAppCheckToken();
-                if (!mounted) return;
-                final error = appCheckActivateError;
-                showDialog<void>(
-                  context: context,
-                  builder: (c) => AlertDialog(
-                    title: Text("App Check 토큰: ${appCheckStateLabel(state)}"),
-                    content: Text(
-                      state == AppCheckState.failed && error != null
-                          ? error
-                          : (state == AppCheckState.off
-                              ? "릴리스 빌드에서만 켠다."
-                              : "이 기기는 토큰을 받는다."),
-                    ),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(c),
-                        child: const Text("확인"),
+              ListTile(
+                leading: const Icon(Icons.edit_calendar_outlined),
+                title: const Text("공연·행사 관리"),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const ClubEventAdminScreen()),
+                  );
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.campaign_outlined),
+                title: const Text("제휴·광고 관리"),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const SponsorAdminScreen()),
+                  );
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.house_outlined),
+                title: const Text("자취방 정보 관리"),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const HousingAdminScreen()),
+                  );
+                },
+              ),
+              // 개발용 — 위젯에 가짜 "테스트 식당" 글을 넣는다(예전엔 설정 화면에 모두에게 보였다).
+              ListTile(
+                leading: const Icon(Icons.widgets_outlined),
+                title: const Text("위젯에 테스트 데이터 넣기"),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  testBasicWidgetFunction();
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.cloud_upload_outlined),
+                title: const Text("건물 정보 Firestore 동기화"),
+                subtitle: const Text("로컬 건물 JSON을 서버에 반영 (관리자 전용)"),
+                onTap: () async {
+                  Navigator.pop(sheetContext);
+                  await FirebaseSyncService.uploadBuildingsToFirestore();
+                  if (mounted) {
+                    showToast(context, "건물 정보 동기화를 완료했습니다.");
+                  }
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.verified_user_outlined),
+                title: const Text("App Check 토큰 확인"),
+                subtitle: const Text("강제 켜기 전에 이 기기가 토큰을 받는지 본다"),
+                onTap: () async {
+                  Navigator.pop(sheetContext);
+                  final state = await checkAppCheckToken();
+                  if (!mounted) return;
+                  final error = appCheckActivateError;
+                  showDialog<void>(
+                    context: context,
+                    builder: (c) => AlertDialog(
+                      title: Text("App Check 토큰: ${appCheckStateLabel(state)}"),
+                      content: Text(
+                        state == AppCheckState.failed && error != null
+                            ? error
+                            : (state == AppCheckState.off
+                                ? "릴리스 빌드에서만 켠다."
+                                : "이 기기는 토큰을 받는다."),
                       ),
-                    ],
-                  ),
-                );
-              },
-            ),
-            const SizedBox(height: 8),
-          ],
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(c),
+                          child: const Text("확인"),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 8),
+            ],
+          ),
         ),
       ),
     );
