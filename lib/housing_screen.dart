@@ -3859,6 +3859,7 @@ class _HousingScreenState extends State<HousingScreen>
 
     showModalBottomSheet(
       context: context,
+      showDragHandle: false, // 손잡이는 시트 안에서 직접 그린다(테마 기본과 겹치지 않게).
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => StatefulBuilder(

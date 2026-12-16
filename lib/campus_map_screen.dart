@@ -1685,6 +1685,7 @@ class _CampusMapScreenState extends State<CampusMapScreen>
 
     showModalBottomSheet(
       context: context,
+      showDragHandle: false, // 손잡이는 시트 안에서 직접 그린다(테마 기본과 겹치지 않게).
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       useSafeArea: true,
@@ -1968,6 +1969,7 @@ class _CampusMapScreenState extends State<CampusMapScreen>
 
     showModalBottomSheet(
       context: context,
+      showDragHandle: false, // 손잡이는 시트 안에서 직접 그린다(테마 기본과 겹치지 않게).
       backgroundColor: Colors.transparent,
       useSafeArea: true,
       builder: (ctx) => Padding(

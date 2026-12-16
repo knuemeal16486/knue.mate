@@ -281,6 +281,7 @@ ${pricing != null ? '- 예상 시세 조건: 보증금 ${pricing.deposit}만원 
 
     showModalBottomSheet(
       context: context,
+      showDragHandle: false, // 손잡이는 시트 안에서 직접 그린다(테마 기본과 겹치지 않게).
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
@@ -388,6 +389,7 @@ ${pricing != null ? '- 예상 시세 조건: 보증금 ${pricing.deposit}만원 
   void _showChecklistModal() {
     showModalBottomSheet(
       context: context,
+      showDragHandle: false, // 손잡이는 시트 안에서 직접 그린다(테마 기본과 겹치지 않게).
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
@@ -1320,6 +1322,7 @@ ${pricing != null ? '- 예상 시세 조건: 보증금 ${pricing.deposit}만원 
   void _showAllPrices(List<HousingPriceEntry> sorted, bool isDark) {
     showModalBottomSheet(
       context: context,
+      showDragHandle: false, // 손잡이는 시트 안에서 직접 그린다(테마 기본과 겹치지 않게).
       isScrollControlled: true,
       backgroundColor: isDark ? const Color(0xFF1C1C1E) : Colors.white,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
@@ -1474,6 +1477,7 @@ ${pricing != null ? '- 예상 시세 조건: 보증금 ${pricing.deposit}만원 
   void _showCallSelectModal(List<String> phones) {
     showModalBottomSheet(
       context: context,
+      showDragHandle: false, // 손잡이는 시트 안에서 직접 그린다(테마 기본과 겹치지 않게).
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
