@@ -1180,6 +1180,7 @@ class _WeeklyMealPageState extends State<WeeklyMealPage>
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      showDragHandle: false, // 손잡이는 아래에서 직접 그린다(테마 기본과 겹치지 않게).
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
