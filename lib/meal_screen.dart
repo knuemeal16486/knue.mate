@@ -3130,8 +3130,10 @@ class _MealDetailCardState extends State<_MealDetailCard> {
 
                       return Align(
                         alignment: Alignment.centerLeft,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
+                        // 좁은 화면(360px)에서 남은 시간 칩과 겹치면 별점 칩을 다음 줄로 내린다.
+                        child: Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
                           children: [
                             Container(
                               padding: const EdgeInsets.symmetric(
@@ -3166,7 +3168,6 @@ class _MealDetailCardState extends State<_MealDetailCard> {
                                 ],
                               ),
                             ),
-                            const SizedBox(width: 8),
                             if (!isStudentHallBreakfast)
                               Material(
                                 color: Colors.transparent,
