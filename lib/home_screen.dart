@@ -1948,14 +1948,16 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       KnueStatusChip(
                         label: '익명 · 30초 완료',
                         isDark: isDark,
                         warm: true,
                       ),
-                      const SizedBox(width: 6),
                       Text(
                         '학우 참여 프로젝트',
                         style: TextStyle(
@@ -1985,7 +1987,11 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  Row(
+                  // 360px 폭에선 버튼과 안내 글이 한 줄에 다 들어가지 않는다.
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Container(
                         padding: const EdgeInsets.symmetric(
@@ -2016,7 +2022,6 @@ class _HomeScreenState extends State<HomeScreen> {
                           ],
                         ),
                       ),
-                      const SizedBox(width: 10),
                       Text(
                         '지도에서 건물 터치 ›',
                         style: TextStyle(

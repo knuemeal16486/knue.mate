@@ -941,9 +941,18 @@ ${pricing != null ? '- 예상 시세 조건: 보증금 ${pricing.deposit}만원 
             children: [
               Text('시세·조건', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: fg)),
               const SizedBox(width: 6),
+              // 출처 글이 남는 자리를 다 쓰고, 그래도 길면 줄인다(제보하기 버튼은 오른쪽 끝).
               if (s.hasData)
-                Text('${s.sourceLabel}${s.isThin ? ' · 참고용' : ''}', style: TextStyle(fontSize: 11.5, color: sub)),
-              const Spacer(),
+                Expanded(
+                  child: Text(
+                    '${s.sourceLabel}${s.isThin ? ' · 참고용' : ''}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 11.5, color: sub),
+                  ),
+                )
+              else
+                const Spacer(),
               TextButton(
                 onPressed: _openForm,
                 style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
@@ -1779,7 +1788,10 @@ ${pricing != null ? '- 예상 시세 조건: 보증금 ${pricing.deposit}만원 
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 2,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(
                           '임대 문의 연락처',
@@ -1789,7 +1801,6 @@ ${pricing != null ? '- 예상 시세 조건: 보증금 ${pricing.deposit}만원 
                             color: isDark ? Colors.white : Colors.black87,
                           ),
                         ),
-                        const SizedBox(width: 6),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
                           decoration: BoxDecoration(
@@ -1953,12 +1964,14 @@ ${pricing != null ? '- 예상 시세 조건: 보증금 ${pricing.deposit}만원 
                     children: [
                       const Icon(Icons.add_circle_outline_rounded, size: 12, color: Colors.grey),
                       const SizedBox(width: 4),
-                      Text(
-                        '관리인/사모님 2번째 연락처 추가 제보하기 +',
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          color: isDark ? Colors.white60 : Colors.black54,
-                          decoration: TextDecoration.underline,
+                      Flexible(
+                        child: Text(
+                          '관리인/사모님 2번째 연락처 추가 제보하기 +',
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            color: isDark ? Colors.white60 : Colors.black54,
+                            decoration: TextDecoration.underline,
+                          ),
                         ),
                       ),
                     ],
