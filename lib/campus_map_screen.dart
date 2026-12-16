@@ -568,37 +568,41 @@ class _CampusMapScreenState extends State<CampusMapScreen>
                         ),
                         itemBuilder: (_, i) {
                           final item = results[i];
-                          return ListTile(
-                            dense: true,
-                            leading: Container(
-                              padding: const EdgeInsets.all(6),
-                              decoration: BoxDecoration(
-                                color: item.color.withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(8),
+                          return Material(
+                            // 색 칠한 상자에 물결이 가리지 않게(Flutter 새 버전은 assert로 잡는다).
+                            type: MaterialType.transparency,
+                            child: ListTile(
+                              dense: true,
+                              leading: Container(
+                                padding: const EdgeInsets.all(6),
+                                decoration: BoxDecoration(
+                                  color: item.color.withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Icon(
+                                  item.icon,
+                                  color: item.color,
+                                  size: 18,
+                                ),
                               ),
-                              child: Icon(
-                                item.icon,
-                                color: item.color,
-                                size: 18,
+                              title: Text(
+                                item.name,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 14,
+                                  color: isDark ? Colors.white : Colors.black87,
+                                ),
                               ),
+                              subtitle: Text(
+                                item.sub,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.grey.shade500,
+                                ),
+                              ),
+                              onTap: item.onTap,
                             ),
-                            title: Text(
-                              item.name,
-                              style: TextStyle(
-                                fontWeight: FontWeight.w800,
-                                fontSize: 14,
-                                color: isDark ? Colors.white : Colors.black87,
-                              ),
-                            ),
-                            subtitle: Text(
-                              item.sub,
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.grey.shade500,
-                              ),
-                            ),
-                            onTap: item.onTap,
                           );
                         },
                       ),
@@ -1441,60 +1445,64 @@ class _CampusMapScreenState extends State<CampusMapScreen>
                           color: selectedBuilding.color.withValues(alpha: 0.15),
                         ),
                       ),
-                      child: ListTile(
-                        dense: true,
-                        contentPadding: const EdgeInsets.fromLTRB(14, 4, 12, 4),
-                        leading: Container(
-                          width: 36,
-                          height: 36,
-                          decoration: BoxDecoration(
-                            color: selectedBuilding.color.withValues(
-                              alpha: 0.12,
+                      child: Material(
+                        // 색 칠한 상자에 물결이 가리지 않게(Flutter 새 버전은 assert로 잡는다).
+                        type: MaterialType.transparency,
+                        child: ListTile(
+                          dense: true,
+                          contentPadding: const EdgeInsets.fromLTRB(14, 4, 12, 4),
+                          leading: Container(
+                            width: 36,
+                            height: 36,
+                            decoration: BoxDecoration(
+                              color: selectedBuilding.color.withValues(
+                                alpha: 0.12,
+                              ),
+                              borderRadius: BorderRadius.circular(9),
                             ),
-                            borderRadius: BorderRadius.circular(9),
-                          ),
-                          child: Center(
-                            child: Text(
-                              floorLabel,
-                              style: TextStyle(
-                                color: selectedBuilding.color,
-                                fontWeight: FontWeight.w800,
-                                fontSize: 11,
+                            child: Center(
+                              child: Text(
+                                floorLabel,
+                                style: TextStyle(
+                                  color: selectedBuilding.color,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 11,
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                        title: Text(
-                          room,
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 13,
-                            color: isDark ? Colors.white : Colors.black87,
+                          title: Text(
+                            room,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
+                              color: isDark ? Colors.white : Colors.black87,
+                            ),
                           ),
-                        ),
-                        subtitle: Text(
-                          '${selectedBuilding.name} $floorLabel',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: isDark ? Colors.white54 : Colors.black54,
+                          subtitle: Text(
+                            '${selectedBuilding.name} $floorLabel',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: isDark ? Colors.white54 : Colors.black54,
+                            ),
                           ),
+                          trailing: Icon(
+                            Icons.chevron_right_rounded,
+                            color: isDark ? Colors.white24 : Colors.black26,
+                          ),
+                          onTap: () {
+                            _tabController.animateTo(0);
+                            Future.delayed(
+                              const Duration(milliseconds: 200),
+                              () =>
+                                  _animatedMove(selectedBuilding.position, 18.0),
+                            );
+                            Future.delayed(
+                              const Duration(milliseconds: 400),
+                              () => _showBuildingDetail(selectedBuilding),
+                            );
+                          },
                         ),
-                        trailing: Icon(
-                          Icons.chevron_right_rounded,
-                          color: isDark ? Colors.white24 : Colors.black26,
-                        ),
-                        onTap: () {
-                          _tabController.animateTo(0);
-                          Future.delayed(
-                            const Duration(milliseconds: 200),
-                            () =>
-                                _animatedMove(selectedBuilding.position, 18.0),
-                          );
-                          Future.delayed(
-                            const Duration(milliseconds: 400),
-                            () => _showBuildingDetail(selectedBuilding),
-                          );
-                        },
                       ),
                     );
                   },

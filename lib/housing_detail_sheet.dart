@@ -1518,19 +1518,23 @@ ${pricing != null ? '- 예상 시세 조건: 보증금 ${pricing.deposit}만원 
               final idx = e.key;
               final p = e.value;
               final role = idx == 0 ? '집주인 (임대인)' : '관리인 (사모님)';
-              return ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: CircleAvatar(
-                  backgroundColor: const Color(0xFF10B981).withValues(alpha: 0.15),
-                  child: const Icon(Icons.phone_rounded, color: Color(0xFF10B981), size: 18),
+              return Material(
+                // 색 칠한 상자에 물결이 가리지 않게(Flutter 새 버전은 assert로 잡는다).
+                type: MaterialType.transparency,
+                child: ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: CircleAvatar(
+                    backgroundColor: const Color(0xFF10B981).withValues(alpha: 0.15),
+                    child: const Icon(Icons.phone_rounded, color: Color(0xFF10B981), size: 18),
+                  ),
+                  title: Text('$role · $p', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                  subtitle: const Text('터치 시 바로 통화 앱으로 연결됩니다', style: TextStyle(fontSize: 11)),
+                  trailing: const Icon(Icons.chevron_right_rounded, size: 20),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _callLandlord(p);
+                  },
                 ),
-                title: Text('$role · $p', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
-                subtitle: const Text('터치 시 바로 통화 앱으로 연결됩니다', style: TextStyle(fontSize: 11)),
-                trailing: const Icon(Icons.chevron_right_rounded, size: 20),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _callLandlord(p);
-                },
               );
             }),
           ],

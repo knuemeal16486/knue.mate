@@ -146,50 +146,54 @@ class _TabEditScreenState extends State<TabEditScreen> {
                               width: 0.5,
                             ),
                     ),
-                    child: ListTile(
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 6,
-                      ),
-                      leading: Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: ink.withValues(alpha: isDark ? 0.18 : 0.10),
-                          borderRadius: BorderRadius.circular(11),
+                    child: Material(
+                      // 색 칠한 상자에 물결이 가리지 않게(Flutter 새 버전은 assert로 잡는다).
+                      type: MaterialType.transparency,
+                      child: ListTile(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 6,
                         ),
-                        child: Icon(tab.icon, color: ink, size: 21),
-                      ),
-                      title: Text(
-                        tab.label,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
+                        leading: Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: ink.withValues(alpha: isDark ? 0.18 : 0.10),
+                            borderRadius: BorderRadius.circular(11),
+                          ),
+                          child: Icon(tab.icon, color: ink, size: 21),
                         ),
-                      ),
-                      subtitle: isStartTab
-                          ? Text(
-                              "시작 화면으로 지정됨",
-                              style: TextStyle(
-                                color: accentFg,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 12.5,
+                        title: Text(
+                          tab.label,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        subtitle: isStartTab
+                            ? Text(
+                                "시작 화면으로 지정됨",
+                                style: TextStyle(
+                                  color: accentFg,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 12.5,
+                                ),
+                              )
+                            : Text(
+                                "길게 눌러서 이동",
+                                style: TextStyle(
+                                  color: KnueTokens.caption(isDark),
+                                  fontSize: 12.5,
+                                ),
                               ),
-                            )
-                          : Text(
-                              "길게 눌러서 이동",
-                              style: TextStyle(
-                                color: KnueTokens.caption(isDark),
-                                fontSize: 12.5,
-                              ),
+                        trailing: ReorderableDragStartListener(
+                          index: index,
+                          child: Padding(
+                            padding: const EdgeInsets.all(8),
+                            child: Icon(
+                              Icons.drag_handle_rounded,
+                              color: KnueTokens.caption(isDark),
                             ),
-                      trailing: ReorderableDragStartListener(
-                        index: index,
-                        child: Padding(
-                          padding: const EdgeInsets.all(8),
-                          child: Icon(
-                            Icons.drag_handle_rounded,
-                            color: KnueTokens.caption(isDark),
                           ),
                         ),
                       ),
