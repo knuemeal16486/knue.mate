@@ -162,20 +162,35 @@ class FavoriteStopsSectionState extends State<FavoriteStopsSection> with Widgets
                       children: [
                         Icon(Icons.star_rounded, size: 18, color: KnueTokens.warm(widget.isDark)),
                         const SizedBox(width: 8),
-                        Flexible(
-                          child: Text(
-                            s.name,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                        // 한 줄에 들어가면 도착 요약은 오른쪽 끝, 모자라면(좁은 화면·큰 글씨) 이름 아래로.
+                        Expanded(
+                          child: Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 8,
+                            runSpacing: 2,
+                            children: [
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      s.name,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                                    ),
+                                  ),
+                                  if (s.nodeNo != null) ...[
+                                    const SizedBox(width: 6),
+                                    Text(s.nodeNo!, style: TextStyle(fontSize: 12, color: caption)),
+                                  ],
+                                ],
+                              ),
+                              if (summaryOf(s.nodeId).isNotEmpty)
+                                Text(summaryOf(s.nodeId), style: TextStyle(fontSize: 12, color: caption)),
+                            ],
                           ),
                         ),
-                        if (s.nodeNo != null) ...[
-                          const SizedBox(width: 6),
-                          Text(s.nodeNo!, style: TextStyle(fontSize: 12, color: caption)),
-                        ],
-                        const Spacer(),
-                        if (summaryOf(s.nodeId).isNotEmpty)
-                          Text(summaryOf(s.nodeId), style: TextStyle(fontSize: 12, color: caption)),
                         const SizedBox(width: 6),
                         Text('›', style: TextStyle(fontSize: 16, color: caption)),
                       ],
