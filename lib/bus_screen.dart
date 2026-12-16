@@ -1992,11 +1992,7 @@ class _BusAppScreenState extends State<BusAppScreen>
                                   ),
                                 ),
                                 if (isLast && !passed)
-                                  KnueStatusChip(
-                                    label: "막차",
-                                    isDark: isDark,
-                                    warm: true,
-                                  ),
+                                  LastBusChip(isDark: isDark),
                                 if (!passed) ...[
                                   Builder(
                                     builder: (context) {

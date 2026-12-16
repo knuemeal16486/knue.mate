@@ -9,6 +9,33 @@ Color _urgent(bool isDark) =>
 
 Color _ink(bool isDark) => isDark ? Colors.white : const Color(0xFF1C1C1E);
 
+/// 시간표 탭의 '막차' 표시. KnueStatusChip의 앰버는 다음 차 카드의 파란 바탕 위에서
+/// 흐려 보여서 불투명한 바탕과 진한 글씨를 쓴다.
+class LastBusChip extends StatelessWidget {
+  final bool isDark;
+
+  const LastBusChip({super.key, required this.isDark});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF4A3508) : const Color(0xFFFDECC8),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        '막차',
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w800,
+          color: isDark ? KnueTokens.warmDark : const Color(0xFF8A4B08),
+        ),
+      ),
+    );
+  }
+}
+
 /// 노선·출발지·시각 한 줄. [trailing](남은 시간이나 알람 종)은 시각 오른쪽에,
 /// [trailingBelow]면 시각 아래에 둔다 — "1시간 10분 뒤"처럼 길어질 때.
 class _BusRow extends StatelessWidget {

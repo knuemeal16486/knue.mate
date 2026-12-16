@@ -738,7 +738,8 @@ flutter test test/bus_preview.dart         # 버스 탭 화면 → build/bus_pre
 버스 탭을 고치면 `bus_preview`로 그림을 보고 확인한다(실시간·빈 상태·시간표·
 노선도 시트, 밝은/어두운 모드). 기기 없이 실제 위젯을 그린다 —
 `BusAppScreen(previewBuses:, previewNearby:)`로 네트워크·Firebase를 건너뛴다.
-글꼴은 Windows의 Noto Sans KR을 읽는다.
+글꼴은 Windows의 Noto Sans KR을 읽는다(없으면 Mac의 Apple SD Gothic Neo).
+google_fonts 예외("NotoSansKR-ExtraBold was not found")로 **실패가 찍히지만 PNG는 정상 생성된다**.
 
 **시간대로 짐작한 값을 실제처럼 보여 주지 않는다.** 혼잡도·교통 상황은 API에
 없어서 시간대로 짐작했는데, 모든 카드에 같은 "보통(예상)"이 붙어 잡음이었다 —
