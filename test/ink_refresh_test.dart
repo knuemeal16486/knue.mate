@@ -3,7 +3,6 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knue_mate/features/refresh/ink_refresh.dart';
@@ -75,9 +74,13 @@ void main() {
               body: InkRefresh(
                 onRefresh: onRefresh,
                 now: DateTime(2027, 4, 3),
-                child: const SingleChildScrollView(
-                  physics: AlwaysScrollableScrollPhysics(),
-                  child: SizedBox(height: 300, child: Text('내용')),
+                // RefreshIndicator 안은 느슨한 제약이라 그냥 두면 스크롤 뷰가 내용(300)만큼 줄어
+                // 기준 거리가 바뀐다 — 화면(800×600)을 채운다.
+                child: const SizedBox.expand(
+                  child: SingleChildScrollView(
+                    physics: AlwaysScrollableScrollPhysics(),
+                    child: SizedBox(height: 300, child: Text('내용')),
+                  ),
                 ),
               ),
             ),
