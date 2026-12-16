@@ -1310,7 +1310,10 @@ class _RouteDetailSheetState extends State<_RouteDetailSheet> {
                               // 교통 상황 색상 (수직 라인)
                               final lineColor = _trafficColor(isDark);
 
-                              return InkWell(
+                              // 시트에 Material이 없어 누름 효과가 오류를 냈다. 색칠한 상자 안쪽에 둔다.
+                              return Material(
+                                type: MaterialType.transparency,
+                                child: InkWell(
                                 onLongPress: () {
                                   _toggleFavStop(stopName);
                                 },
@@ -1518,6 +1521,7 @@ class _RouteDetailSheetState extends State<_RouteDetailSheet> {
                                       ),
                                     ],
                                   ),
+                                ),
                                 ),
                               );
                             },
