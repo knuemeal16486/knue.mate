@@ -866,6 +866,19 @@ class _CampusMapScreenState extends State<CampusMapScreen>
             ],
           ),
         ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              kFacilityHoursCaveat,
+              style: TextStyle(
+                fontSize: 11,
+                color: isDark ? Colors.white38 : Colors.black38,
+              ),
+            ),
+          ),
+        ),
         if (_openNowOnly && visibleFacilities.isEmpty)
           Expanded(
             child: Center(
@@ -2420,7 +2433,7 @@ class _CampusMapScreenState extends State<CampusMapScreen>
                     child: Align(
                       alignment: Alignment.centerLeft,
                       child: Text(
-                        '운영 시간은 바뀔 수 있어요',
+                        kFacilityHoursCaveat,
                         style: TextStyle(
                           fontSize: 11,
                           color: isDark ? Colors.white38 : Colors.black38,

@@ -38,7 +38,7 @@ void main() {
     // '초등교육과'는 "대학/대학원" 큰 탭 소속이라 기본 화면(공지사항 탭)엔
     // 안 보인다. 고정(즐겨찾기)해뒀으니 탭을 넘기면 자동으로 그 학과가
     // 선택되는지까지 같이 확인한다.
-    await tester.tap(find.text('대학/대학원'));
+    await tester.tap(find.text('학과·대학원'));
     await tester.pumpAndSettle();
 
     expect(find.text('바로 가기'), findsOneWidget);
@@ -58,7 +58,7 @@ void main() {
 
     // 큰 탭을 넘기면(고정된 학과가 없으니) 학사안내 하위 탭 선택이 풀려서
     // 그 게시판(대학소식 등)은 더 이상 안 보이고, 대신 제1~4대학·대학원이 보인다.
-    await tester.tap(find.text('대학/대학원'));
+    await tester.tap(find.text('학과·대학원'));
     await tester.pumpAndSettle();
     expect(find.text('제1대학'), findsOneWidget);
     expect(find.text('대학소식'), findsNothing);
@@ -71,7 +71,7 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: NoticeScreen()));
     await tester.pump(const Duration(seconds: 30));
 
-    await tester.tap(find.text('대학/대학원'));
+    await tester.tap(find.text('학과·대학원'));
     await tester.pumpAndSettle();
     expect(find.textContaining('대학이나 학과를 고르면'), findsNothing);
     expect(find.textContaining('고정한 학과만'), findsNothing);
@@ -118,7 +118,7 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: NoticeScreen()));
     await tester.pump(const Duration(seconds: 30));
 
-    await tester.tap(find.text('대학/대학원'));
+    await tester.tap(find.text('학과·대학원'));
     await tester.pumpAndSettle();
     expect(find.textContaining('대학이나 학과를 고르면'), findsOneWidget);
     expect(find.text('일부 게시판을 불러오지 못했습니다'), findsNothing);

@@ -46,6 +46,26 @@ void main() {
     expect(prefs.getBool(kTimetableHintDismissedKey), isTrue);
   });
 
+  testWidgets('방학(신입생이 앱을 까는 2월)에도 시간표가 비었으면 안내는 보인다', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(_app(NextClassCard(accent: Colors.indigo, isDark: false, now: DateTime(2026, 2, 20, 10))));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('next-class-hint')), findsOneWidget);
+  });
+
+  testWidgets('방학엔 수업 카드는 숨는다', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      kTimetableKey: encodeTimetable(const [
+        TimetableCourse(id: 'a', name: '일반물리학', colorIndex: 0, slots: [
+          ClassSlot(weekday: 5, startMin: 660, endMin: 720),
+        ]),
+      ]),
+    });
+    await tester.pumpWidget(_app(NextClassCard(accent: Colors.indigo, isDark: false, now: DateTime(2026, 2, 20, 10))));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('next-class-card')), findsNothing);
+  });
+
   testWidgets('다음 수업 카드', (tester) async {
     SharedPreferences.setMockInitialValues({
       kTimetableKey: encodeTimetable(const [

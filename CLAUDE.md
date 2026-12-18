@@ -692,6 +692,13 @@ Flutter를 올리면 `refresh_indicator.dart`의 `_kDragContainerExtentPercentag
   건물 안내 자료에 그 방이 있으면 그 층, 없으면 번호로 층을 짐작한다(`floorFromRoom` — 시간표와 같이 쓴다).
   결과를 누르거나(지도 탭은 엔터도) 지도에서 그 건물·층이 골라진 채 열린다(`HousingFocusRequest.room`).
 
+## 신입생 점검 반영 (2026-12-18)
+
+신입생이 처음 켰다고 보고 돌아본 뒤 고친 것: 홈 빠른 실행 두 줄(시간표·강의실·학사·연락처 / 공지·공연·자취방·법률상식 —
+강의실은 지도 탭으로), 지도 탭 검색창 안내가 캠퍼스 모드에선 "건물·강의실 검색", 가까운 정류장 카드 아래에 어느 정류장
+도착 예정인지(노선 카드와 숫자가 달라 보여서), 공지 탭 이름 '대학/대학원' → **보이는 글자만** '학과·대학원'
+(데이터 키는 그대로 — 코드 여러 곳이 키로 쓴다). 법률상식은 홈 빠른 실행에서만 들어가므로 빼지 않는다.
+
 ## 시설 "지금 열렸나" (2026-12-18)
 
 캠퍼스맵 장소 탭의 시설 13곳은 운영 시간을 구조(`FacilityHours`, `lib/features/map/facility_hours.dart`)로 적고,
@@ -700,6 +707,7 @@ Flutter를 올리면 `refresh_indicator.dart`의 `_kDragContainerExtentPercentag
 방학 값(`vacation`)이 있으면 방학에 그 값을 쓴다: 겨울은 날짜 규칙(`isWinterVacation`), 여름은 기기에 저장된 학사일정
 (`isVacationOn`). 새 요청은 없다. **공휴일은 모른다** — 주말 휴무 시설이 공휴일에 "영업 중"으로 뜬다.
 ⚠️ 13곳의 값은 예전 글자를 그대로 옮긴 것이고 출처를 모른다(기숙사 식당 07:00~19:00 등). 사용자가 실제 시간(학기/방학)을 확인해 주기로 했다.
+그래서 목록 위·상세에 `kFacilityHoursCaveat`("아직 확인 중이에요")를 띄운다 — 확인되면 문구를 되돌린다.
 시간을 모르는 시설에는 칩을 붙이지 않는다.
 그림 확인: `flutter test test/facility_preview.dart` → build/facility_preview_{list,open_now,detail}.png(상태는 돌리는 시각 기준, google_fonts 예외로 "실패"가 찍혀도 PNG는 나온다).
 
@@ -722,7 +730,8 @@ Flutter를 올리면 `refresh_indicator.dart`의 `_kDragContainerExtentPercentag
 - **최종 목표는 C**(사용자 결정): 포털 시간표 캡처를 읽어 채우기. 지금은 A(손 입력)만 있다.
 - 홈 카드: 수업 중이면 "수업 중 · N분 남음", 오늘 다음 수업이면 "N분 뒤 · HH:MM"(1시간 안)·"오늘 HH:MM", 아니면
   "내일 …"·"X요일 …". 끝나는 분은 지난 것으로 본다. 방학(`isVacationOn`, 기기에 저장된 학사일정)엔 숨긴다.
-  시간표가 비었으면 안내 한 줄(닫으면 `timetable_home_hint_dismissed`로 다시 안 뜬다).
+  시간표가 비었으면 안내 한 줄(닫으면 `timetable_home_hint_dismissed`로 다시 안 뜬다). 안내는 **방학에도** 보인다 —
+  신입생은 2월(겨울방학)에 앱을 깐다.
 - 카드·시간표 블록의 '지도에서 보기'는 `CampusMapScreen.externalFocus`(정적 ValueNotifier)에 `HousingFocusRequest.room`을
   넣고 지도 탭으로 간다. 지도 탭이 꺼져 있으면 캠퍼스맵 화면을 새로 연다.
 - 그림 확인: `flutter test test/timetable_preview.dart` → build/timetable_preview_{grid,edit,home}.png.
@@ -821,6 +830,7 @@ non-fatal — 화면 오류는 앱이 죽은 게 아니다)와 네이티브 크�
   빼고, 연계전공은 관련 학과 학생만). 초등교육과이고 복수전공이 없으면 **심화과정**(11개, `trackId`)을 고른다.
 
 - **학교 공식 안내처럼 보이지 않게** 맨 위에 늘 안내 문구(`academicDisclaimer`)를 두고 학교 로고를 쓰지 않는다.
+  예전의 파란 "수정 중" 띠는 이 문구에 합쳤다(2026-12-18 — 안내가 두 줄로 쌓여 있었다).
   "졸업 가능" 같은 판정 문구는 쓰지 않는다(테스트가 잡는다) — 판정은 포털 졸업 자가진단·학과 사무실 몫.
   원문이 모호하거나 문서끼리 다른 값은 `uncertain`(주황 "확인 필요" 칩, 누르면 사유).
 - **자료 네 파일**(`assets/academic/`, 모두 `schema: 1`·`asOf`): `requirements.json`(2022~2026 입학년도별 요건표

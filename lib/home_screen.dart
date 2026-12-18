@@ -38,6 +38,8 @@ import 'ui_utils.dart';
 import 'features/home/home_hero_tile.dart';
 import 'features/refresh/ink_refresh.dart';
 import 'features/timetable/next_class_card.dart';
+import 'features/timetable/timetable_screen.dart';
+import 'campus_map_screen.dart';
 
 /// 홈 대시보드 (Apple Inset Grouped & Settings Aesthetic)
 /// 애플 설정(Settings) 및 iOS 기본 앱 특유의 절제된 심플함,
@@ -1257,77 +1259,45 @@ class _HomeScreenState extends State<HomeScreen> {
         ? "예정 없음"
         : "행사 ${_clubEvents.length}건";
 
+    Widget item(IconData icon, String label, String caption, VoidCallback onTap, {String? tintKey}) => Expanded(
+      child: _buildQuickActionItem(
+        icon: icon,
+        tint: KnueTokens.categoryColor(tintKey ?? label, isDark),
+        label: label,
+        caption: caption,
+        isDark: isDark,
+        onTap: onTap,
+      ),
+    );
+    void push(Widget page) => Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+
+    // 두 줄. 윗줄은 신입생이 첫 주에 가장 찾는 것(시간표·강의실·학사·연락처).
+    // 게시판과 같은 잉크 팔레트로 칸끼리만 구분되게 한다.
     return KnueCard(
       isDark: isDark,
       padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
-      child: Row(
+      child: Column(
         children: [
-          // 다섯 개가 나란히 붙어 있어 같은 색이면 가장 단조로워 보이는 자리.
-          // 게시판과 같은 잉크 팔레트로 서로만 구분되게 한다.
-          Expanded(
-            child: _buildQuickActionItem(
-              icon: Icons.festival_rounded,
-              tint: KnueTokens.categoryColor('공연·행사', isDark),
-              label: "공연·행사",
-              caption: clubCaption,
-              isDark: isDark,
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const ClubEventsScreen()),
-              ),
-            ),
+          Row(
+            children: [
+              item(Icons.calendar_view_week_rounded, "시간표", "다음 수업", () => push(const TimetableScreen())),
+              // 지도 탭 검색창에서 "자연관 302"를 치면 그 층이 열린다.
+              item(Icons.meeting_room_rounded, "강의실", "건물·층 찾기", () {
+                if (!RootNavigationScreen.switchTab(AppTab.map)) push(const CampusMapScreen());
+              }),
+              item(Icons.school_rounded, "학사", "졸업·규정", () => push(const AcademicGuideScreen())),
+              item(Icons.phone_in_talk_rounded, "연락처", "교직원·과사무실",
+                  () => push(const StaffContactsScreen()), tintKey: '교직원 연락처'),
+            ],
           ),
-          Expanded(
-            child: _buildQuickActionItem(
-              icon: Icons.apartment_rounded,
-              tint: KnueTokens.categoryColor('자취방', isDark),
-              label: "자취방",
-              caption: "월세·연락처",
-              isDark: isDark,
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const HousingScreen()),
-              ),
-            ),
-          ),
-          Expanded(
-            child: _buildQuickActionItem(
-              icon: Icons.balance_rounded,
-              tint: KnueTokens.categoryColor('법률상식', isDark),
-              label: "법률상식",
-              caption: "계약·알바·생활",
-              isDark: isDark,
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const LegalTipsScreen()),
-              ),
-            ),
-          ),
-          Expanded(
-            child: _buildQuickActionItem(
-              icon: Icons.school_rounded,
-              tint: KnueTokens.categoryColor('학사', isDark),
-              label: "학사",
-              caption: "졸업·규정",
-              isDark: isDark,
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const AcademicGuideScreen()),
-              ),
-            ),
-          ),
-          Expanded(
-            child: _buildQuickActionItem(
-              icon: Icons.phone_in_talk_rounded,
-              tint: KnueTokens.categoryColor('교직원 연락처', isDark),
-              label: "연락처",
-              caption: "교직원·과사무실",
-              isDark: isDark,
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const StaffContactsScreen()),
-              ),
-            ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              item(Icons.campaign_rounded, "공지", "학교·학과", () => push(const NoticeScreen())),
+              item(Icons.festival_rounded, "공연·행사", clubCaption, () => push(const ClubEventsScreen())),
+              item(Icons.apartment_rounded, "자취방", "월세·연락처", () => push(const HousingScreen())),
+              item(Icons.balance_rounded, "법률상식", "계약·알바·생활", () => push(const LegalTipsScreen())),
+            ],
           ),
         ],
       ),

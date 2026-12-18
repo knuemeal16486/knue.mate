@@ -424,7 +424,8 @@ class NearbyStopCardState extends State<NearbyStopCard> with WidgetsBindingObser
 
         const SizedBox(height: 4),
         Text(
-          _fetchedAt == null ? '' : '도착 예정 시간 · ${busAgoLabel(elapsed)} 갱신',
+          // 아래 노선 카드(교원대 정류장 기준)와 시각이 달라 보일 수 있어 어느 정류장 기준인지 적는다.
+          _fetchedAt == null ? '' : '${stop.name} 정류장 도착 예정 · ${busAgoLabel(elapsed)} 갱신',
           style: TextStyle(fontSize: 11, color: KnueTokens.caption(isDark)),
         ),
       ],

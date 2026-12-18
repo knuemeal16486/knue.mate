@@ -65,6 +65,10 @@ class FacilityStatus {
 FacilityHours _effective(FacilityHours hours, bool vacation) =>
     vacation ? (hours.vacation ?? hours) : hours;
 
+/// 시설 13곳의 시간은 예전 글자를 옮긴 것이라 출처를 모른다(2026-12-18). 사용자가 실제 시간을
+/// 확인해 주면 이 문구를 '운영 시간은 바뀔 수 있어요' 정도로 되돌린다.
+const kFacilityHoursCaveat = '운영 시간은 아직 확인 중이에요 — 실제와 다를 수 있어요';
+
 /// 구간은 `[여는 시각, 닫는 시각)` — 닫는 시각 정각은 닫힘이다.
 FacilityStatus facilityStatus(
   FacilityHours hours,

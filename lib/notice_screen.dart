@@ -407,7 +407,8 @@ class _NoticeScreenState extends State<NoticeScreen>
             ],
             bottom: TabBar(
               controller: _mainTabController,
-              tabs: _mainTabNames.map((name) => Tab(text: name)).toList(),
+              // '대학/대학원'만으로는 우리 과 공지가 여기 있는 줄 몰라서(신입생 점검, 2026-12-18) 보이는 이름만 바꾼다.
+              tabs: _mainTabNames.map((name) => Tab(text: name == '대학/대학원' ? '학과·대학원' : name)).toList(),
               indicatorColor: onBrand,
               indicatorWeight: 2.5,
               indicatorSize: TabBarIndicatorSize.label,

@@ -2317,8 +2317,11 @@ class _HousingScreenState extends State<HousingScreen>
                       _openSearchResult(results.first);
                     }
                   },
-                  decoration: const InputDecoration(
-                    hintText: "원룸 이름 검색 (예: ㄷㅅ, 다솜빌, 해오름)",
+                  decoration: InputDecoration(
+                    // 캠퍼스에선 건물·강의실을 찾는다("자연관 302"는 그 층을 연다).
+                    hintText: _campusMode
+                        ? "건물·강의실 검색 (예: 자연관 302)"
+                        : "원룸 이름 검색 (예: ㄷㅅ, 다솜빌, 해오름)",
                     hintStyle: TextStyle(fontSize: 13, color: Colors.grey),
                     border: InputBorder.none,
                     isDense: true,

@@ -18,7 +18,7 @@ void main() {
     bundle = await loadAcademicAssets(rootBundle);
   });
 
-  // 수정 중 안내 띠가 위에 한 줄 들어가 아래 칩은 화면 밖이라 안 그려진다 — 스크롤해서 그린다.
+  // 안내 줄이 위에 들어가 아래 칩은 화면 밖이라 안 그려질 수 있다 — 스크롤해서 그린다.
   Future<void> scrollTo(WidgetTester tester, Finder f) async {
     await tester.scrollUntilVisible(
       f,

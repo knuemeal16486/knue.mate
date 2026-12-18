@@ -66,8 +66,9 @@ class _NextClassCardState extends State<NextClassCard> {
       builder: (context, courses, _) => ValueListenableBuilder<bool>(
         valueListenable: TimetableStore.hintDismissed,
         builder: (context, dismissed, _) {
-          if (_vacation) return const SizedBox.shrink();
+          // 안내는 방학에도 보인다 — 신입생은 2월(겨울방학)에 앱을 깔고 시간표를 넣는다.
           if (courses.isEmpty) return dismissed ? const SizedBox.shrink() : _hint();
+          if (_vacation) return const SizedBox.shrink();
           final n = nextClass(courses, _now);
           if (n == null) return const SizedBox.shrink();
           return _card(n);
