@@ -26,6 +26,7 @@ import 'campus_building_info.dart';
 import 'features/map/building_levels.dart';
 import 'features/map/floor_focus.dart';
 import 'features/map/floor_levels_ui.dart';
+import 'features/map/place_query.dart';
 import 'ui_utils.dart';
 
 /// 자취방 지도.
@@ -466,6 +467,11 @@ class _HousingScreenState extends State<HousingScreen>
   void _onFocusRequest() {
     final r = widget.focusRequests?.value;
     if (r == null || !mounted || _loading) return;
+    _applyFocus(r);
+  }
+
+  /// 이동 요청 하나를 지도에 적용한다(장소 탭·검색·"다음 수업" 카드·지도 검색의 "자연관 302호").
+  void _applyFocus(HousingFocusRequest r) {
     final name = r.buildingName;
     if (name != null) {
       // 강의실 요청의 이름은 건물 안내 자료의 이름이다 — 지도 이름과 다를 수 있어
@@ -2308,7 +2314,7 @@ class _HousingScreenState extends State<HousingScreen>
                     if (results.isNotEmpty) {
                       _searchController.clear();
                       setState(() => _searchQuery = '');
-                      _focusBuilding(results.first.building, openDetail: true);
+                      _openSearchResult(results.first);
                     }
                   },
                   decoration: const InputDecoration(
@@ -2426,7 +2432,7 @@ class _HousingScreenState extends State<HousingScreen>
                     onTap: () {
                       _searchController.clear();
                       setState(() => _searchQuery = '');
-                      _focusBuilding(item.building, openDetail: true);
+                      _openSearchResult(item);
                     },
                   );
                 }).toList(),
@@ -2967,11 +2973,42 @@ class _HousingScreenState extends State<HousingScreen>
     }
   }
 
+  void _openSearchResult(_SearchResultItem item) {
+    final room = item.room;
+    if (room != null) {
+      _applyFocus(room);
+    } else {
+      _focusBuilding(item.building, openDetail: true);
+    }
+  }
+
   List<_SearchResultItem> _getMatchingSearchResults() {
     if (_searchQuery.isEmpty) return [];
     final q = _searchQuery.toLowerCase();
     final results = <_SearchResultItem>[];
     final matchedIds = <String>{};
+
+    // 강의실 — "자연관 302호"는 그 건물의 그 층을 바로 연다.
+    for (final hit in parseRoomQuery(_searchQuery, kBuildings)) {
+      final b = _buildingOfInfo(hit.building.name);
+      if (b == null) continue;
+      results.add(
+        _SearchResultItem(
+          name: '${hit.building.name} ${hit.room}',
+          subtitle: '${floorLabel(parseLevelNumber(hit.floor) ?? hit.floor)} · 층 보기',
+          color: hit.building.color,
+          building: b,
+          room: HousingFocusRequest.room(
+            hit.building.name,
+            hit.floor,
+            hit.room,
+            0,
+            lat: hit.building.position.latitude,
+            lon: hit.building.position.longitude,
+          ),
+        ),
+      );
+    }
 
     // 0. 가게 이름·업종 — 그 가게가 든 건물로 옮겨 간다.
     for (final (id, shop) in findShops(
@@ -3072,6 +3109,7 @@ class _HousingScreenState extends State<HousingScreen>
       if (matchedIds.contains(b.id)) continue;
       final name = b.officialName ?? b.id;
       if (matchesKoreanHousingSearch(name, q) ||
+          (kBuildingAliases[name]?.any((a) => matchesKoreanHousingSearch(a, q)) ?? false) ||
           matchesKoreanHousingSearch(displayAddress(b, _overrides[b.id]), q)) {
         matchedIds.add(b.id);
         final isCamp = b.isCampus;
@@ -7217,11 +7255,15 @@ class _SearchResultItem {
   final String subtitle;
   final Color color;
   final BaseBuilding building;
+
+  /// "자연관 302호" 검색 결과: 누르면 건물 대신 그 층을 연다.
+  final HousingFocusRequest? room;
   const _SearchResultItem({
     required this.name,
     required this.subtitle,
     required this.color,
     required this.building,
+    this.room,
   });
 }
 

@@ -191,7 +191,7 @@ void everytimeCases() {
     expect(floorFromRoom('440'), 4);
     expect(floorFromRoom('308호'), 3);
     expect(floorFromRoom('1103'), 11);
-    expect(floorFromRoom('B104'), isNull);
+    expect(floorFromRoom('B104'), -1);
     expect(floorFromRoom('실험실'), isNull);
   });
 

@@ -17,6 +17,9 @@ import 'housing_screen.dart';
 import 'features/map/campus_facilities_data.dart';
 import 'features/map/facility_hours.dart';
 import 'features/map/facility_status_chip.dart';
+import 'features/map/building_levels.dart' show parseLevelNumber;
+import 'features/map/place_query.dart';
+import 'campus_building_info.dart' show floorLabel;
 import 'features/timetable/timetable_logic.dart' show roomCandidates;
 import 'academic_calendar.dart'
     show CalendarCache, academicYearOf, isVacationOn;
@@ -441,9 +444,36 @@ class _CampusMapScreenState extends State<CampusMapScreen>
   Widget _buildSearchOverlay(Color primary, bool isDark) {
     final query = _searchQuery.trim();
     final allItems = [
+      // "자연관 302호" — 그 건물의 그 층을 지도에서 바로 연다(약칭·포털 표기 '자연과학관-440-0'도).
+      for (final hit in parseRoomQuery(query, kBuildings))
+        _SearchItem(
+          name: '${hit.building.name} ${hit.room}',
+          sub: '${floorLabel(parseLevelNumber(hit.floor) ?? hit.floor)} · 지도에서 층 보기',
+          icon: Icons.layers_rounded,
+          color: hit.building.color,
+          always: true,
+          onTap: () {
+            _searchCtrl.clear();
+            setState(() {
+              _searchOpen = false;
+              _searchQuery = '';
+            });
+            _tabController.animateTo(0);
+            Future.delayed(const Duration(milliseconds: 200), () {
+              if (!mounted) return;
+              _housingFocus.value = classroomFocusRequest(
+                hit.building,
+                {'floor': hit.floor, 'room': hit.room},
+                ++_focusSeq,
+              );
+            });
+          },
+        ),
       ...kBuildings.asMap().entries.map(
         (e) => _SearchItem(
           name: _customBuildingNames[e.key] ?? e.value.name,
+          // 약칭(자연관·종교관·학관 …)으로도 찾히게.
+          keywords: buildingNamesOf(e.value).join(' '),
           sub: e.value.description,
           icon: Icons.business,
           color: e.value.color,
@@ -533,7 +563,9 @@ class _CampusMapScreenState extends State<CampusMapScreen>
         ? <_SearchItem>[]
         : allItems
               .where((i) =>
+                  i.always ||
                   i.name.toLowerCase().contains(q) ||
+                  i.keywords.toLowerCase().contains(q) ||
                   i.sub.toLowerCase().contains(q))
               .take(60)
               .toList();
@@ -2840,12 +2872,20 @@ class _SearchItem {
   final IconData icon;
   final Color color;
   final VoidCallback onTap;
+
+  /// 이름에 안 보이지만 찾히게 할 말(건물 약칭).
+  final String keywords;
+
+  /// 검색어를 이미 풀어서 만든 결과(강의실) — 글자 비교 없이 늘 보인다.
+  final bool always;
   const _SearchItem({
     required this.name,
     required this.sub,
     required this.icon,
     required this.color,
     required this.onTap,
+    this.keywords = '',
+    this.always = false,
   });
 }
 

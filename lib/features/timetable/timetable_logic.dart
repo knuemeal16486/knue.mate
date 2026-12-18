@@ -3,20 +3,14 @@ import '../../building_data.dart';
 import '../map/building_levels.dart';
 import 'timetable_model.dart';
 
+export '../map/place_query.dart' show floorFromRoom;
+
 const kWeekdayNames = ['월', '화', '수', '목', '금', '토'];
 
 String hhmm(int min) => '${min ~/ 60}:${(min % 60).toString().padLeft(2, '0')}';
 
 /// 격자 왼쪽 시각 글자. 학생들이 보던 에브리타임처럼 12시간(13시 → '1').
 String hourLabel(int h) => '${h > 12 ? h - 12 : h}';
-
-/// 호실 번호로 층을 짐작한다: '440' → 4, '1103' → 11. 숫자로 시작하지 않으면 null.
-int? floorFromRoom(String room) {
-  final m = RegExp(r'^(\d{3,4})').firstMatch(room.trim());
-  if (m == null) return null;
-  final n = int.parse(m[1]!);
-  return n ~/ 100 == 0 ? null : n ~/ 100;
-}
 
 /// 다음(또는 지금 하는) 수업.
 class NextClass {
