@@ -207,6 +207,7 @@ dart run tool/bake_overrides.dart --write   # campus_traced.json에 쓴다
 python3 -I tool/retrace_fetch_seeds.py       # Firestore(읽기만) → tool/mapsrc/retrace_seed_live.json
 dart run tool/retrace_campus.dart            # 바뀔 내용만 본다 (build/retrace/*.png에 겹쳐 그림)
 dart run tool/retrace_campus.dart --write    # campus_traced.json의 교내 건물 ring만 바꾼다
+node tool/retrace_push_rings.js              # Firestore에 넣을 내용만 본다 (--write면 실제로 쓴다 — 승인 뒤에만)
 ```
 
 - **앱 화면의 교내 건물은 대부분 에셋이 아니라 Firestore 개발자 수정에서 온다.** 에셋 교내 56동 중
@@ -215,10 +216,15 @@ dart run tool/retrace_campus.dart --write    # campus_traced.json의 교내 건�
   (교육연구관 3396㎡, 실제 1409㎡). **에셋만 고쳐서는 화면이 안 바뀐다** — 새 외곽선을
   `housing_building_overrides/{id}`의 `customRing`(`[{x,y}]`, 미터)에 넣고
   `app_settings/housing_data`의 `version`을 올려야 한다. `customRing`만 고친다(문서를 통째로 덮지 않는다).
+  `retrace_push_rings.js`가 그 일을 한 번의 commit으로 한다(firebase CLI 로그인을 쓴다. 문서가 없으면 전체 실패).
+  **2026-12-18에 45동을 넣었다**(판 번호 38 → 39). 넣기 전 세 문서 묶음은
+  `~/Work/_보관/knue_mate_firestore_backup_2026-12-18/`에 있다(연락처가 들어 있어 저장소에 넣지 않는다).
+  되돌리려면 그 파일의 `customRing`을 같은 방식으로 다시 쓴다.
 - 그래서 두 번 뜬다. **asset** = 에셋 교내 56동을 씨앗으로(결과는 에셋에), **live** = 지금 화면에 보이는
   49동(Firestore 수정 적용)을 씨앗으로 → `build/retrace/live_rings.json`(Firestore에 넣을 값).
   씨앗은 파일에 고정돼 있어(`retrace_seed.json` = 고치기 전 에셋, `retrace_seed_live.json` = 받은 날의
   Firestore) 다시 돌려도 같은 결과가 나온다. 씨앗은 "어느 건물이 어디쯤"만 알려 주고 모양은 캡처에서 온다.
+  `retrace_fetch_seeds.py`는 건물이 새로 생기거나 합쳐졌을 때만 다시 돌린다 — 씨앗이 바뀌면 결과도 조금 달라진다.
 - 캡처(`tool/mapsrc/hires/`)는 **저장소에 없다**(.gitignore) — 사용자 위치가 찍혀 있고, 네이버 캡처는
   추적 원본으로만 쓴다. 새 캡처를 넣으면 `dart run tool/retrace_register.dart`로 월드 좌표에 맞춰
   `kHiShots`에 적는다(기준은 예전 캡처 3장의 학교용지 바탕).
