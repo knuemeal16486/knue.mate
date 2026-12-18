@@ -66,18 +66,46 @@ class TimetableStore {
     courses.value = const [];
     hintDismissed.value = false;
     _loaded = false;
+    _courseNames = null;
   }
 
   static List<String>? _courseNames;
 
-  /// 교육과정 자료(assets/academic/courses.json)에 나오는 과목 이름 전부(자동완성용, 한 번만 읽는다).
+  /// 교육과정 자료에 나오는 과목 이름 전부(자동완성·캡처 이름 맞추기용, 한 번만 읽는다).
+  /// 학과·교직 과목(assets/academic/courses.json)에 교양 과목(liberal_courses.json)을 더한다.
   static Future<List<String>> courseNames(AssetBundle bundle) async {
     final cached = _courseNames;
     if (cached != null) return cached;
     final raw = await bundle.loadString('assets/academic/courses.json');
-    final names = await compute(_namesFrom, raw);
+    String? liberal;
+    try {
+      liberal = await bundle.loadString(kLiberalCoursesAsset);
+    } catch (_) {
+      liberal = null; // 교양 목록이 없어도 학과 과목만으로 돈다.
+    }
+    final names = await compute(_allNames, (raw, liberal));
     return _courseNames = names;
   }
+}
+
+const kLiberalCoursesAsset = 'assets/academic/liberal_courses.json';
+
+List<String> _allNames((String, String?) raws) {
+  final out = {..._namesFrom(raws.$1), ...liberalNamesFrom(raws.$2 ?? '')};
+  return out.toList()..sort();
+}
+
+/// 교양 과목 파일(`{schema: 1, names: [...]}`)의 이름. 형식이 틀리면 빈 목록.
+@visibleForTesting
+List<String> liberalNamesFrom(String raw) {
+  final v = _decode(raw);
+  if (v is! Map || v['schema'] != 1) return const [];
+  final names = v['names'];
+  if (names is! List) return const [];
+  return [
+    for (final n in names)
+      if (n is String && n.trim().isNotEmpty) n.trim(),
+  ];
 }
 
 List<String> _namesFrom(String raw) {

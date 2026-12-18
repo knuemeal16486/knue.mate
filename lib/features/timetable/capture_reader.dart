@@ -1,9 +1,9 @@
 // 시간표 캡처(에브리타임식 주간 격자) 읽기 — 픽셀만 보고 요일·시각·상자를 찾는다(글자는 capture_text.dart). 순수 Dart.
 //
 // 읽는 것: 요일 칸(세로 회색 선), 시간 줄(왼쪽 시각 칸의 가로 회색 선), 색칠된 수업 상자.
-// 못 읽는 것: 글자(과목 이름·강의실·시각 숫자). 이름은 사람이 상자 그림을 보며 적고,
-// 첫 줄 시각은 사람이 고른다(가져오기 화면).
-// 같은 색으로 바로 붙은 두 수업은 한 상자로 읽힌다 — 화면에서 시간을 고쳐야 한다.
+// 못 읽는 것: 글자(과목 이름·강의실·시각 숫자) — 기기 글자 인식이 채우고(capture_text.dart) 사람이 확인한다.
+// 같은 색(또는 아주 비슷한 옅은 색)으로 바로 붙은 두 수업은 한 상자로 읽힌다 — 글자 묶음으로 다시 가른다
+// (splitBlocksByText).
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -44,12 +44,41 @@ class CaptureReading {
   final CaptureRect firstLabel;
   final int rows;
   final List<CaptureBlock> blocks;
+
+  /// 시간 줄의 y(위에서부터, rows + 1개).
+  final List<int> hourLines;
   const CaptureReading({
     required this.dayCount,
     required this.firstLabel,
     required this.rows,
     required this.blocks,
+    required this.hourLines,
   });
+
+  /// 줄마다의 시각 칸(k번째 = 첫 줄 시각 + k시의 숫자 자리).
+  List<CaptureRect> get labelRows => [
+    for (var k = 0; k + 1 < hourLines.length; k++)
+      CaptureRect(firstLabel.left, hourLines[k], firstLabel.right, hourLines[k + 1]),
+  ];
+
+  /// 사진의 y를 첫 줄부터 센 분으로(5분 단위, 시간 줄 근처는 정각).
+  int offsetMinAt(num y) => _toMin(hourLines, y);
+
+  CaptureReading withBlocks(List<CaptureBlock> blocks) =>
+      CaptureReading(dayCount: dayCount, firstLabel: firstLabel, rows: rows, blocks: blocks, hourLines: hourLines);
+}
+
+// 가장 가까운 시간 줄에 붙이고(테두리 몇 픽셀은 정각으로), 아니면 그 줄 사이를 5분 단위로 나눈다.
+int _toMin(List<int> chain, num y) {
+  var k = 0;
+  while (k < chain.length - 2 && chain[k + 1] <= y) {
+    k++;
+  }
+  final span = chain[k + 1] - chain[k];
+  final f = (y - chain[k]) / span;
+  if (f.abs() <= 0.1) return k * 60;
+  if ((f - 1).abs() <= 0.1) return (k + 1) * 60;
+  return k * 60 + (f * 60 / 5).round() * 5;
 }
 
 // 픽셀 종류. 에브리타임은 흰 바탕·옅은 회색 선·옅은 색 상자·짙은 회색 글자다.
@@ -159,18 +188,7 @@ CaptureReading? readTimetableCapture(int width, int height, Uint8List rgba) {
   final top = chain.first, bottom = chain.last;
   final unit = (bottom - top) / (chain.length - 1); // 한 시간의 픽셀
 
-  // 가장 가까운 시간 줄에 붙이고(테두리 몇 픽셀은 정각으로), 아니면 그 줄 사이를 5분 단위로 나눈다.
-  int toMin(num y) {
-    var k = 0;
-    while (k < chain.length - 2 && chain[k + 1] <= y) {
-      k++;
-    }
-    final span = chain[k + 1] - chain[k];
-    final f = (y - chain[k]) / span;
-    if (f.abs() <= 0.1) return k * 60;
-    if ((f - 1).abs() <= 0.1) return (k + 1) * 60;
-    return k * 60 + (f * 60 / 5).round() * 5;
-  }
+  int toMin(num y) => _toMin(chain, y);
 
   // 4. 요일 칸마다 위에서 아래로 훑어 같은 색이 이어지는 구간을 상자로 잡는다.
   final blocks = <CaptureBlock>[];
@@ -286,6 +304,7 @@ CaptureReading? readTimetableCapture(int width, int height, Uint8List rgba) {
     firstLabel: CaptureRect(labelLeft, top, labelRight, (top + unit).round()),
     rows: chain.length - 1,
     blocks: merged,
+    hourLines: chain,
   );
 }
 

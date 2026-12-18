@@ -70,6 +70,7 @@ dependencies:
   in_app_review: ^2.0.12
   firebase_crashlytics: ^5.4.1
   google_mlkit_text_recognition: ^0.16.0
+  path_provider: ^2.1.5 # 시간표 캡처 글자 인식의 임시 조각 그림(이미 다른 플러그인이 쓰던 버전)
 
 dev_dependencies:
   flutter_test:
@@ -143,6 +144,7 @@ flutter:
     - assets/academic/regulations.json
     - assets/academic/topics.json
     - assets/academic/courses.json
+    - assets/academic/liberal_courses.json
   #   - images/a_dot_burr.jpeg
   #   - images/a_dot_ham.jpeg
 

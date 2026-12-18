@@ -752,6 +752,30 @@ Flutter를 올리면 `refresh_indicator.dart`의 `_kDragContainerExtentPercentag
   넣고 지도 탭으로 간다. 지도 탭이 꺼져 있으면 캠퍼스맵 화면을 새로 연다.
 - 그림 확인: `flutter test test/timetable_preview.dart` → build/timetable_preview_{grid,edit,home}.png.
 
+## 시간표 캡처 글자 인식 (2026-12-18~19)
+
+흐름(`capture_import_screen.dart` `_recognize`): 픽셀로 상자·시간 줄 찾기(`capture_reader`) → **상자마다 잘라 3배로
+키워 ML Kit으로 읽기**(`capture_ocr`, 임시 PNG는 읽고 바로 지운다, 실패하거나 빈 상자는 캡처 한 장째로 읽은 것으로
+채운다) → 단어를 상자에 나누고 줄을 다시 짜기(`rowsByRect`) → 이름·교수·강의실 가르기(`parseBlockText`) → 같은 색
+상자끼리 이름·교수 맞추기(`capture_merge` `shareByColor`). 읽는 동안 "시간표를 읽고 있어요" 창을 띄운다.
+
+- 캡처 한 장째로 읽으면 11~12픽셀 글자를 많이 틀렸고, ML Kit **줄**이 옆 요일 칸 글자를 한 줄로 묶었다 —
+  그래서 자르고, 단어(element)째로 나누고 두 상자에 걸친 단어는 글자(symbol)로 가른다.
+- 첫 줄 시각은 모든 줄의 시각 숫자로 투표한다(`firstHourFromLabels`).
+- 과목 이름은 교육과정 이름(1,586개)에 **자모 편집 거리**로 맞춘다(`_closest`, 자모 7개마다 1, 가장 가까운 것이
+  하나일 때만, 로마 숫자·영문·숫자가 다르면 안 맞춘다). 인식이 로마 숫자 I를 'ㅣ'로 자주 읽는다(`_norm`).
+- 줄바꿈으로 끊긴 강의실은 건물 이름 목록(`kPortalBuildingNames` + 건물 안내 자료)으로 잇고, 건물 이름 오타도 맞춘다.
+- **교양 과목 이름**(2026-12-19): `assets/academic/courses.json`엔 교양이 없어서 `assets/academic/liberal_courses.json`
+  (`{schema: 1, names}`, 2022~2026 교육과정 안내의 교양 과목표에서 뽑은 389개)을 `TimetableStore.courseNames`가 더한다.
+  PDF가 표 칸 글자를 한 자씩 벌려 놓아 띄어쓰기를 다 살리지 못했다(`공동체인성의함양`) — 비교는 띄어쓰기를 무시하므로
+  맞추기엔 상관없다. 원문 오타 셋은 고쳤다(대준→대중, 커뮤니테이션→커뮤니케이션, 근대사화→근대사회). 뽑는 도구는
+  저장소에 없다(Drive에서 PDF 글자를 읽어 손으로 정리) — 새 학년도 교양 과목이 나오면 이 파일의 `names`에 더한다.
+- 같은 과목인지(`sameCourseName`)는 **교육과정 이름을 같이 줘야** 기술교육론·미술교육론(자모 1)을 가른다.
+- 같은 색이라도 뚜렷이 다른 이름이 둘이면 손대지 않는다. 다만 색을 돌려 쓴 다른 과목의 **못 읽은** 상자는 채워질 수
+  있다(확인 화면에서 사람이 고친다). 강의실은 나누지 않는다.
+- 같은 색으로 붙어 한 상자로 읽힌 두 수업은 글자 묶음 사이 빈틈으로 가른다(`splitBlocksByText`).
+- **실제 캡처·기기로는 아직 확인하지 못했다**(합성 값 테스트만). 상자 20개면 ML Kit을 20번 넘게 부른다 — 속도도 기기에서 볼 것.
+
 ## 홈 빠른 실행 순서 (2026-12-18)
 
 `lib/quick_action_grid.dart` — 꾹 누르면 떨리고(아이폰 홈 화면처럼) 끌어서 옮긴다. 순서는

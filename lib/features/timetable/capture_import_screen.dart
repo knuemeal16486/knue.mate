@@ -1,15 +1,19 @@
 // 시간표 캡처 가져오기 — 사진에서 요일·시각·상자를 읽고(capture_reader.dart), 상자 안 글자는 기기 안
 // 글자 인식(ML Kit, 한국어 모델이 앱에 들어 있다)으로 미리 채운다(capture_text.dart). 사람이 상자 그림을 보며
 // 확인·고친다. 사진은 기기 밖으로 보내지 않고 저장하지도 않는다.
+import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../../building_data.dart';
 import '../../ui_utils.dart';
+import 'capture_merge.dart';
+import 'capture_ocr.dart';
 import 'capture_reader.dart';
 import 'capture_text.dart';
 import 'timetable_logic.dart';
@@ -24,7 +28,18 @@ Future<bool> importTimetableCapture(BuildContext context) async {
   final bundle = DefaultAssetBundle.of(context);
   // requestFullMetadata: false — 사진 보관함 권한 없이 고른 한 장만 받는다(iOS PHPicker).
   final picked = await ImagePicker().pickImage(source: ImageSource.gallery, requestFullMetadata: false);
-  if (picked == null) return false;
+  if (picked == null || !context.mounted) return false;
+  // 읽는 동안(상자마다 잘라 키워 읽느라 몇 초 걸린다) 멈춘 것처럼 보이지 않게 닫을 수 없는 안내 창을 띄운다.
+  final busy = DialogRoute<void>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => const PopScope(canPop: false, child: _ReadingDialog()),
+  );
+  nav.push(busy);
+  void closeBusy() {
+    if (busy.isActive) nav.removeRoute(busy);
+  }
+
   // 읽기에 실패하면(깨진 사진·예상 못 한 그림) 조용히 끝나지 않고 안내를 띄운다.
   ui.Image? image;
   CaptureReading? reading;
@@ -48,6 +63,7 @@ Future<bool> importTimetableCapture(BuildContext context) async {
     reading = null;
   }
   if (image == null || reading == null || reading.blocks.isEmpty) {
+    closeBusy();
     image?.dispose();
     messenger.showSnackBar(
       const SnackBar(content: Text('시간표를 찾지 못했어요. 에브리타임 시간표 화면(밝은 화면)을 캡처해 주세요.')),
@@ -56,13 +72,19 @@ Future<bool> importTimetableCapture(BuildContext context) async {
   }
   // 사진은 화면이 치운다(State.dispose) — 닫히는 애니메이션 동안에도 상자 그림을 그리기 때문이다.
   final shown = image, read = reading;
-  final names = await TimetableStore.courseNames(bundle);
-  final ocr = await _recognize(picked.path, read, scale: shown.width / originalWidth, known: names);
+  List<String> names = const [];
+  (List<BlockText>, int?, CaptureReading)? ocr;
+  try {
+    names = await TimetableStore.courseNames(bundle);
+    ocr = await _recognize(picked.path, shown, read, scale: shown.width / originalWidth, known: names);
+  } finally {
+    closeBusy();
+  }
   final done = await nav.push<bool>(
     MaterialPageRoute(
       builder: (_) => CaptureImportScreen(
         image: shown,
-        reading: read,
+        reading: ocr?.$3 ?? read,
         courseNames: names,
         prefill: ocr?.$1,
         firstHourGuess: ocr?.$2,
@@ -76,24 +98,53 @@ Future<bool> importTimetableCapture(BuildContext context) async {
 CaptureReading? _read((int, int, Uint8List) a) => readTimetableCapture(a.$1, a.$2, a.$3);
 
 /// 기기 안 글자 인식. 실패하면(모델 없음·예상 못 한 오류) null — 사람이 적는 원래 흐름으로 간다.
-Future<(List<BlockText>, int?)?> _recognize(
+/// 돌려주는 것: 상자마다의 글자, 첫 줄 시각, 글자 묶음으로 가른 뒤의 상자들.
+///
+/// 상자·시각 칸마다 [shown]을 잘라 키워 읽는다(capture_ocr.dart). 잘라 읽기가 통째로 실패하면 사진 한 장째로
+/// 읽고([path] 원본, 글자 좌표 × [scale] = 상자 좌표), 글자가 안 나온 상자가 있으면 그 상자만 한 장째 결과로 채운다.
+Future<(List<BlockText>, int?, CaptureReading)?> _recognize(
   String path,
+  ui.Image shown,
   CaptureReading reading, {
   required double scale,
   required List<String> known,
 }) async {
   final recognizer = TextRecognizer(script: TextRecognitionScript.korean);
   try {
-    final text = await recognizer.processImage(InputImage.fromFilePath(path));
-    final lines = [
-      for (final b in text.blocks)
-        for (final l in b.lines)
-          OcrLine(l.text, l.boundingBox.left, l.boundingBox.top, l.boundingBox.right, l.boundingBox.bottom),
+    final rects = captureTextRects(reading);
+    final nBlocks = reading.blocks.length;
+    List<List<OcrRow>>? rows;
+    try {
+      rows = await _recognizeCrops(recognizer, shown, reading, rects);
+    } catch (e) {
+      debugPrint('시간표 글자 인식(잘라 읽기) 실패: $e');
+    }
+    final anyBlockEmpty = rows == null || rows.take(nBlocks).any((r) => r.isEmpty);
+    final labelsEmpty = rows == null || rows.skip(nBlocks).every((r) => r.isEmpty);
+    if (anyBlockEmpty || labelsEmpty) {
+      try {
+        final words = _words(await recognizer.processImage(InputImage.fromFilePath(path)));
+        final whole = rowsByRect(words, rects, scale: scale);
+        rows = rows == null ? whole : fillEmptyRows(rows, whole);
+      } catch (e) {
+        if (rows == null) rethrow;
+        debugPrint('시간표 글자 인식(한 장째) 실패: $e');
+      }
+    }
+    if (rows.every((r) => r.isEmpty)) return null;
+    final (split, blockRows) = splitBlocksByText(reading, rows.sublist(0, nBlocks));
+    final buildingNames = {...kPortalBuildingNames, for (final b in kBuildings) b.name}.toList();
+    final texts = [
+      for (final r in blockRows) parseBlockText([for (final x in r) x.text], known: known, buildings: buildingNames),
     ];
-    if (lines.isEmpty) return null;
     return (
-      [for (final b in reading.blocks) parseBlockText(linesInside(lines, b.rect, scale: scale), known: known)],
-      hourFromLabel(lines, reading.firstLabel, scale: scale),
+      // 같은 색 상자(같은 과목)끼리 잘 읽은 이름·교수로 맞춘다(capture_merge.dart). 같은 과목인지는 교육과정 이름까지
+      // 보고 가린다 — 안 주면 기술교육론·미술교육론처럼 자모 하나 차이 과목을 같은 과목으로 본다.
+      shareByColor(split.blocks, texts, known: known, sameName: (a, b) => sameCourseName(a, b, known: known)),
+      firstHourFromLabels([
+        for (final r in rows.sublist(nBlocks)) [for (final x in r) x.text],
+      ]),
+      split,
     );
   } catch (e) {
     debugPrint('시간표 글자 인식 실패: $e');
@@ -101,6 +152,90 @@ Future<(List<BlockText>, int?)?> _recognize(
   } finally {
     await recognizer.close();
   }
+}
+
+/// ML Kit 결과를 단어(글자 포함) 조각으로.
+List<OcrPiece> _words(RecognizedText text) {
+  OcrPiece piece(String t, Rect r, [List<OcrPiece> glyphs = const []]) =>
+      OcrPiece(t, r.left, r.top, r.right, r.bottom, glyphs);
+  return [
+    for (final b in text.blocks)
+      for (final l in b.lines)
+        for (final e in l.elements)
+          piece(e.text, e.boundingBox, [for (final s in e.symbols) piece(s.text, s.boundingBox)]),
+  ];
+}
+
+/// 조각마다 잘라 키운 그림을 임시 파일(PNG)로 써서 차례로 읽는다. 임시 폴더는 끝나면(실패해도) 통째로 지운다 —
+/// 사진 조각을 기기에 남기지 않는다. ML Kit은 파일 경로로 주는 게 두 플랫폼에서 똑같이 된다
+/// (바이트로 주면 Android는 NV21, iOS는 BGRA로 따로 만들어야 한다).
+Future<List<List<OcrRow>>> _recognizeCrops(
+  TextRecognizer recognizer,
+  ui.Image shown,
+  CaptureReading reading,
+  List<CaptureRect> rects,
+) async {
+  final crops = planCaptureCrops(reading, shown.width, shown.height);
+  final dir = await (await getTemporaryDirectory()).createTemp('timetable_ocr_');
+  try {
+    final words = <List<OcrPiece>>[];
+    for (var i = 0; i < crops.length; i++) {
+      final file = File('${dir.path}/crop_$i.png');
+      await file.writeAsBytes(await _cropPng(shown, crops[i].plan), flush: true);
+      words.add(_words(await recognizer.processImage(InputImage.fromFilePath(file.path))));
+      await file.delete();
+    }
+    return rowsFromCrops(rects, crops, words);
+  } finally {
+    try {
+      await dir.delete(recursive: true);
+    } catch (_) {}
+  }
+}
+
+/// [plan]대로 흰 바탕에 사진 한 부분을 키워 그린 PNG.
+Future<Uint8List> _cropPng(ui.Image image, CropPlan plan) async {
+  final s = plan.source;
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder);
+  canvas.drawRect(Rect.fromLTWH(0, 0, plan.width.toDouble(), plan.height.toDouble()), Paint()..color = Colors.white);
+  canvas.drawImageRect(
+    image,
+    Rect.fromLTRB(s.left.toDouble(), s.top.toDouble(), s.right.toDouble(), s.bottom.toDouble()),
+    Rect.fromLTWH(plan.margin, plan.margin, s.width * plan.scale, s.height * plan.scale),
+    Paint()..filterQuality = FilterQuality.high,
+  );
+  final picture = recorder.endRecording();
+  final out = await picture.toImage(plan.width, plan.height);
+  picture.dispose();
+  try {
+    final png = await out.toByteData(format: ui.ImageByteFormat.png);
+    if (png == null) throw StateError('PNG 변환 실패');
+    return png.buffer.asUint8List();
+  } finally {
+    out.dispose();
+  }
+}
+
+class _ReadingDialog extends StatelessWidget {
+  const _ReadingDialog();
+
+  @override
+  Widget build(BuildContext context) => const Center(
+    child: Card(
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5)),
+            SizedBox(width: 16),
+            Text('시간표를 읽고 있어요'),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 class CaptureImportScreen extends StatefulWidget {
