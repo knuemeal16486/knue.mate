@@ -1,0 +1,335 @@
+// 시간표 캡처 가져오기 — 사진에서 요일·시각·상자만 읽고(capture_reader.dart, AI·글자 인식 없음),
+// 과목 이름·강의실은 사람이 상자 그림을 보며 적는다. 사진은 기기 밖으로 보내지 않고 저장하지도 않는다.
+import 'dart:ui' as ui;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+
+import '../../building_data.dart';
+import '../../ui_utils.dart';
+import 'capture_reader.dart';
+import 'timetable_logic.dart';
+import 'timetable_store.dart';
+
+const _days = ['월', '화', '수', '목', '금', '토', '일'];
+
+/// 사진을 고르고 읽어 확인 화면을 연다. 넣었으면 true.
+Future<bool> importTimetableCapture(BuildContext context) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final nav = Navigator.of(context);
+  // requestFullMetadata: false — 사진 보관함 권한 없이 고른 한 장만 받는다(iOS PHPicker).
+  final picked = await ImagePicker().pickImage(source: ImageSource.gallery, requestFullMetadata: false);
+  if (picked == null) return false;
+  final bytes = await picked.readAsBytes();
+  ui.Image image;
+  try {
+    final codec = await ui.instantiateImageCodec(bytes);
+    image = (await codec.getNextFrame()).image;
+  } catch (_) {
+    messenger.showSnackBar(const SnackBar(content: Text('사진을 열지 못했어요')));
+    return false;
+  }
+  final raw = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+  final reading = raw == null
+      ? null
+      : await compute(_read, (image.width, image.height, raw.buffer.asUint8List()));
+  if (reading == null || reading.blocks.isEmpty) {
+    image.dispose();
+    messenger.showSnackBar(
+      const SnackBar(content: Text('시간표를 찾지 못했어요. 에브리타임 시간표 화면(밝은 화면)을 캡처해 주세요.')),
+    );
+    return false;
+  }
+  final done = await nav.push<bool>(
+    MaterialPageRoute(builder: (_) => CaptureImportScreen(image: image, reading: reading)),
+  );
+  image.dispose();
+  return done == true;
+}
+
+CaptureReading? _read((int, int, Uint8List) a) => readTimetableCapture(a.$1, a.$2, a.$3);
+
+class CaptureImportScreen extends StatefulWidget {
+  final ui.Image image;
+  final CaptureReading reading;
+
+  /// 자동완성 이름·건물(테스트·미리보기용). 없으면 교육과정 자료·건물 안내 자료에서.
+  final List<String>? courseNames;
+  final List<BuildingData>? buildings;
+  const CaptureImportScreen({
+    super.key,
+    required this.image,
+    required this.reading,
+    this.courseNames,
+    this.buildings,
+  });
+
+  @override
+  State<CaptureImportScreen> createState() => _CaptureImportScreenState();
+}
+
+class _CaptureImportScreenState extends State<CaptureImportScreen> {
+  // 에브리타임은 9시부터 그리고, 더 이른 수업이 있으면 위로 늘린다. 사진 숫자를 보고 사람이 맞춘다.
+  int _firstHour = 9;
+  late final List<TextEditingController> _names = [
+    for (final _ in widget.reading.blocks) TextEditingController(),
+  ];
+  late final List<TextEditingController> _rooms = [
+    for (final _ in widget.reading.blocks) TextEditingController(),
+  ];
+  List<String> _courseNames = const [];
+  int? _focused; // 자동완성을 보여 줄 상자
+  List<String> _hits = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    final given = widget.courseNames;
+    if (given != null) {
+      _courseNames = given;
+    } else {
+      TimetableStore.courseNames(DefaultAssetBundle.of(context)).then((n) {
+        if (mounted) _courseNames = n;
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final c in [..._names, ..._rooms]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  /// 이 화면에서 이미 적은 이름이 먼저 — 같은 과목의 다른 요일 상자를 빨리 채운다.
+  void _suggest(int i, String q) {
+    final typed = {
+      for (var j = 0; j < _names.length; j++)
+        if (j != i && _names[j].text.trim().isNotEmpty) _names[j].text.trim(),
+    };
+    setState(() {
+      _focused = i;
+      _hits = q.trim().isEmpty
+          ? typed.toList()
+          : {...courseNameCandidates(typed, q), ...courseNameCandidates(_courseNames, q)}.take(8).toList();
+    });
+  }
+
+  List<CaptureEntry> get _entries => [
+    for (var i = 0; i < widget.reading.blocks.length; i++)
+      CaptureEntry(widget.reading.blocks[i], _names[i].text, _rooms[i].text),
+  ];
+
+  int get _courseCount => {
+    for (final e in _entries)
+      if (e.name.trim().isNotEmpty && e.block.weekday <= 6) e.name.trim(),
+  }.length;
+
+  Future<void> _save() async {
+    final existing = TimetableStore.courses.value;
+    var replace = false;
+    if (existing.isNotEmpty) {
+      final choice = await showDialog<String>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: const Text('지금 시간표가 있어요'),
+          content: const Text('읽은 과목을 지금 시간표에 더할까요, 지금 시간표를 지우고 바꿀까요?'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c), child: const Text('취소')),
+            TextButton(onPressed: () => Navigator.pop(c, 'replace'), child: const Text('바꾸기')),
+            TextButton(onPressed: () => Navigator.pop(c, 'add'), child: const Text('더하기')),
+          ],
+        ),
+      );
+      if (choice == null) return;
+      replace = choice == 'replace';
+    }
+    final stamp = DateTime.now().microsecondsSinceEpoch;
+    final added = coursesFromCapture(
+      _entries,
+      firstHour: _firstHour,
+      buildings: widget.buildings ?? kBuildings,
+      usedColors: replace ? const {} : {for (final c in existing) c.colorIndex},
+      newId: (i) => 'c${stamp}_$i',
+    );
+    await TimetableStore.save([if (!replace) ...existing, ...added]);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${added.length}과목을 넣었어요')));
+    Navigator.pop(context, true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final caption = KnueTokens.caption(isDark);
+    final blocks = widget.reading.blocks;
+    final count = _courseCount;
+    return Scaffold(
+      backgroundColor: KnueTokens.bg(isDark),
+      appBar: AppBar(title: const Text('캡처로 가져오기')),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: FilledButton(
+            key: const ValueKey('capture-save'),
+            onPressed: count == 0 ? null : _save,
+            child: Text(count == 0 ? '과목 이름을 적어 주세요' : '$count과목 넣기'),
+          ),
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        children: [
+          KnueCard(
+            isDark: isDark,
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              children: [
+                _Crop(image: widget.image, rect: widget.reading.firstLabel, width: 40, maxHeight: 64),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    '사진 맨 윗줄 숫자에 맞춰 주세요',
+                    style: TextStyle(fontSize: 13, color: caption),
+                  ),
+                ),
+                IconButton(
+                  onPressed: _firstHour > 6 ? () => setState(() => _firstHour--) : null,
+                  icon: const Icon(Icons.remove_rounded),
+                ),
+                Text(
+                  '$_firstHour시',
+                  key: const ValueKey('capture-first-hour'),
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                ),
+                IconButton(
+                  onPressed: _firstHour < 12 ? () => setState(() => _firstHour++) : null,
+                  icon: const Icon(Icons.add_rounded),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 14, 4, 6),
+            child: Text(
+              '수업 상자 ${blocks.length}개를 찾았어요. 그림을 보고 과목 이름을 적어 주세요 — '
+              '같은 이름은 한 과목으로 묶이고, 이름을 비운 상자는 넣지 않아요. 시간이 틀리면 넣은 뒤 고칠 수 있어요.',
+              style: TextStyle(fontSize: 12, height: 1.45, color: caption),
+            ),
+          ),
+          for (var i = 0; i < blocks.length; i++) _blockCard(i, isDark, caption),
+        ],
+      ),
+    );
+  }
+
+  Widget _blockCard(int i, bool isDark, Color caption) {
+    final b = widget.reading.blocks[i];
+    final start = _firstHour * 60 + b.startOffsetMin, end = _firstHour * 60 + b.endOffsetMin;
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: KnueCard(
+        isDark: isDark,
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _Crop(image: widget.image, rect: b.rect, width: 96, maxHeight: 150),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    '${_days[b.weekday - 1]} ${hhmm(start)}~${hhmm(end)}',
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  if (b.weekday == 7)
+                    Text('일요일은 시간표에 넣지 못해요', style: TextStyle(fontSize: 12, color: caption)),
+                  const SizedBox(height: 8),
+                  TextField(
+                    key: ValueKey('capture-name-$i'),
+                    controller: _names[i],
+                    textInputAction: TextInputAction.next,
+                    decoration: const InputDecoration(labelText: '과목 이름', isDense: true, border: OutlineInputBorder()),
+                    onTap: () => _suggest(i, _names[i].text),
+                    onChanged: (v) => _suggest(i, v),
+                  ),
+                  if (_focused == i && _hits.isNotEmpty && !_hits.contains(_names[i].text.trim()))
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          for (final n in _hits)
+                            ActionChip(
+                              label: Text(n),
+                              onPressed: () => setState(() {
+                                _names[i].text = n;
+                                _hits = const [];
+                              }),
+                            ),
+                        ],
+                      ),
+                    ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    key: ValueKey('capture-room-$i'),
+                    controller: _rooms[i],
+                    decoration: const InputDecoration(
+                      labelText: '강의실 (선택)',
+                      hintText: '자연과학관-441-0',
+                      isDense: true,
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 사진의 한 부분을 [width] 폭으로 줄여 그린다(높이는 [maxHeight]까지).
+class _Crop extends StatelessWidget {
+  final ui.Image image;
+  final CaptureRect rect;
+  final double width, maxHeight;
+  const _Crop({required this.image, required this.rect, required this.width, required this.maxHeight});
+
+  @override
+  Widget build(BuildContext context) {
+    final h = (rect.height * width / rect.width).clamp(16.0, maxHeight);
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(6),
+      child: CustomPaint(size: Size(width, h), painter: _CropPainter(image, rect)),
+    );
+  }
+}
+
+class _CropPainter extends CustomPainter {
+  final ui.Image image;
+  final CaptureRect rect;
+  _CropPainter(this.image, this.rect);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // 위쪽(과목 이름 자리)부터 보이게, 넘치는 아래는 자른다.
+    final src = Rect.fromLTWH(
+      rect.left.toDouble(),
+      rect.top.toDouble(),
+      rect.width.toDouble(),
+      (size.height * rect.width / size.width).clamp(1.0, rect.height.toDouble()),
+    );
+    canvas.drawImageRect(image, src, Offset.zero & Size(size.width, src.height * size.width / src.width), Paint()..filterQuality = FilterQuality.medium);
+  }
+
+  @override
+  bool shouldRepaint(_CropPainter old) => old.image != image || old.rect != rect;
+}

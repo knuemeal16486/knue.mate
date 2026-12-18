@@ -7,6 +7,7 @@ import '../../constants.dart' show AppTab;
 import '../../housing_screen.dart' show HousingFocusRequest;
 import '../../root_screen.dart';
 import '../../ui_utils.dart';
+import 'capture_import_screen.dart';
 import 'course_edit_sheet.dart';
 import 'timetable_logic.dart';
 import 'timetable_model.dart';
@@ -128,8 +129,11 @@ class _TimetableScreenState extends State<TimetableScreen> {
         title: const Text('내 시간표'),
         actions: [
           PopupMenuButton<String>(
-            onSelected: (_) => _newSemester(),
-            itemBuilder: (_) => const [PopupMenuItem(value: 'new', child: Text('새 학기 시작'))],
+            onSelected: (v) => v == 'capture' ? importTimetableCapture(context) : _newSemester(),
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'capture', child: Text('캡처로 가져오기')),
+              PopupMenuItem(value: 'new', child: Text('새 학기 시작')),
+            ],
           ),
         ],
       ),
@@ -145,10 +149,22 @@ class _TimetableScreenState extends State<TimetableScreen> {
             ? Center(
                 child: Padding(
                   padding: const EdgeInsets.all(32),
-                  child: Text(
-                    '수업을 넣어 두면 홈에서 다음 수업과\n강의실을 알려 드려요.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: KnueTokens.caption(isDark), height: 1.5),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '수업을 넣어 두면 홈에서 다음 수업과\n강의실을 알려 드려요.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: KnueTokens.caption(isDark), height: 1.5),
+                      ),
+                      const SizedBox(height: 16),
+                      OutlinedButton.icon(
+                        key: const ValueKey('timetable-capture'),
+                        onPressed: () => importTimetableCapture(context),
+                        icon: const Icon(Icons.photo_library_outlined),
+                        label: const Text('에브리타임 캡처로 가져오기'),
+                      ),
+                    ],
                   ),
                 ),
               )
