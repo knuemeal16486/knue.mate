@@ -92,8 +92,8 @@ class HiShot {
 /// 옛 캡처 3장을 합친 파란 바탕(0.5m 격자). 0 = 안 덮음, 1 = 다른 색, 2 = 파란 바탕.
 /// 겹치는 곳은 trace_map과 같이 **더 안쪽으로 찍힌 캡처**가 이긴다.
 class OldBlue {
-  static const res = 0.5, ox = -260.0, oy = -730.0;
-  static const gw = 2484, gh = 2868;
+  static const res = 0.5, ox = -320.0, oy = -752.0;
+  static const gw = 2604, gh = 2912;
   static const wM = gw * res, hM = gh * res;
   final Uint8List bits;
 
@@ -104,11 +104,11 @@ class OldBlue {
   OldBlue(this.bits, this.owner);
 
   static OldBlue load() {
-    const scale = 0.619;
+    // trace_map.dart의 kShots와 같은 값. north만 배율이 다르다(2026-12-18에 바로잡음).
     const shots = {
-      'core.jpg': [-201.2, -215.0, 9],
-      'north.png': [-236.5, -712.5, 9],
-      'south.png': [-116.8, 163.5, 9],
+      'core.jpg': [-201.2, -215.0, 9, 0.619],
+      'north.png': [-309.75, -742.75, 9, 0.67925],
+      'south.png': [-116.8, 163.5, 9, 0.619],
     };
     final bits = Uint8List(gw * gh);
     final owner = Uint8List(gw * gh);
@@ -117,10 +117,10 @@ class OldBlue {
       final id = kOwners.indexOf(f.split('.').first);
       final im = img.decodeImage(File('tool/mapsrc/$f').readAsBytesSync())!;
       for (var j = 0; j < gh; j++) {
-        final py = ((oy + j * res - c[1]) / scale).round();
+        final py = ((oy + j * res - c[1]) / c[3]).round();
         if (py < 0 || py >= im.height) continue;
         for (var i = 0; i < gw; i++) {
-          final px = ((ox + i * res - c[0]) / scale).round();
+          final px = ((ox + i * res - c[0]) / c[3]).round();
           if (px < 0 || px >= im.width) continue;
           final sc = math.min(math.min(px, im.width - 1 - px), math.min(py, im.height - 1 - py)) + 1;
           if (sc <= best[j * gw + i]) continue;

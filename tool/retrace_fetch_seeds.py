@@ -73,7 +73,17 @@ def inside(pt, poly):
     return hit
 
 
+def north_frame():
+    url = 'https://firestore.googleapis.com/v1/projects/%s/databases/(default)/documents/app_settings/housing_data?key=%s' % (
+        PROJECT, KEY)
+    v = json.load(urllib.request.urlopen(url))['fields'].get('northFrame', {})
+    return int(v.get('integerValue', 1))
+
+
 def main():
+    # 에셋은 북쪽 구역을 제자리로 옮겼는데(northFrame 2) Firestore가 아직 옛 틀이면 씨앗이 어긋난다.
+    if json.load(open(ASSET)).get('northFrame', 1) != north_frame():
+        raise SystemExit('에셋과 Firestore의 북쪽 구역 틀이 다르다 — tool/fix_north_frame_firestore.py 머리말을 본다.')
     overrides = fetch('housing_building_overrides')
     custom = fetch('housing_custom_buildings')
     data = json.load(open(ASSET))

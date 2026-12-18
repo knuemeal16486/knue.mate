@@ -2,7 +2,13 @@
 //
 // 등록(px→월드)은 tool/register2.dart(학교용지 파란영역 상관)와
 // tool/register3.dart(VWorld 건물 폴리곤 상관) 두 방법이 독립적으로 2.5m 안쪽
-// 같은 값을 낸 것을 확인하고 고정했다. 배율은 세 장 모두 같은 줌(50m 눈금)이라 하나다.
+// 같은 값을 낸 것을 확인하고 고정했다.
+//
+// ※ 2026-12-18: 배율은 세 장이 같지 않다. north.png만 0.67925 m/px다(core·south는 0.619).
+// 예전엔 셋 다 0.619로 놓아 북쪽 구역이 (516,-402)를 중심으로 8.9% 줄어 있었고, 서쪽 끝은
+// OSM 도로와 50m 넘게 어긋났다. north 값은 core 틀에 맞춘 고해상도 캡처(h3·h4)와 학교용지
+// 바탕이 97.7% 겹치는 자리이고(예전 값 73.5%), OSM 도로로 따로 잰 배율(0.677,
+// tool/register_osm.dart)과도 맞는다.
 //
 // 캡처 색이 무엇을 뜻하는지:
 //   212,224,240  학교용지 바탕 — **건물 외곽선도 같은 색**이다(213,225,239).
@@ -22,21 +28,22 @@ import 'package:knue_mate/footpath_clean.dart';
 import 'package:knue_mate/stall_align.dart';
 import 'map_trace_lib.dart';
 
-const kScale = 0.619; // m/px
 const kShots = <String, List<double>>{
-  //            tx       ty      색 허용오차
-  'core.jpg': [-201.2, -215.0, 16],
-  'north.png': [-236.5, -712.5, 10],
-  'south.png': [-116.8, 163.5, 10],
+  //            tx       ty      색 허용오차  배율(m/px)
+  'core.jpg': [-201.2, -215.0, 16, 0.619],
+  'north.png': [-309.75, -742.75, 10, 0.67925],
+  'south.png': [-116.8, 163.5, 10, 0.619],
 };
 
 /// 격자 해상도. 캡처가 0.619 m/px이므로 그보다 잘게 잡아야 건물 사이
 /// 한 줄짜리 외곽선이 살아남는다 — 그 선이 곧 건물을 떼는 칼이다.
 const res = 0.3;
-const ox = -260.0, oy = -730.0;
-// 캡처 3장의 합집합은 x -236.5..972.0, y -712.5..682.8이다.
+const ox = -320.0, oy = -751.6;
+// 캡처 3장의 합집합은 x -309.8..972.0, y -742.8..682.8이다.
 // 예전 격자(x -320..910)는 동쪽 62m를 잘라먹고 있었다.
-const gw = 4140, gh = 4780; // 월드 -260..982 x -730..704
+// 원점은 예전 격자(-260, -730)에서 200칸·72칸 옮겼다. 거친 격자(4칸)·8칸 묶음의
+// 정수배라야 core·south 쪽 결과가 그대로다(70칸으로 옮겼더니 남쪽 잔디·샛길까지 달라졌다).
+const gw = 4340, gh = 4852; // 월드 -320..982 x -751.6..704
 
 class Layers {
   // ── 부지 안 ──
@@ -80,6 +87,7 @@ void main() {
     final c = kShots[f]!;
     final tx = c[0], ty = c[1];
     final tol = c[2].toInt();
+    final kScale = c[3];
     for (var j = 0; j < gh; j++) {
       final py = ((oy + j * res - ty) / kScale).round();
       if (py < 0 || py >= im.height) continue;
@@ -1972,7 +1980,7 @@ List<Map<String, dynamic>> extractPois() {
             py = (l.minY[k] + l.maxY[k]) / 2;
         out.add({
           'k': kind,
-          'p': [_r1(px * kScale + c[0]), _r1(py * kScale + c[1])],
+          'p': [_r1(px * c[3] + c[0]), _r1(py * c[3] + c[1])],
         });
       }
     });
