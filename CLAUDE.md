@@ -199,6 +199,38 @@ dart run tool/bake_overrides.dart --write   # campus_traced.json에 쓴다
     `build/topdown_{core,north,south}.png`와 확대본 `topdown_zoom_*.png`.
 - **건물** = 캡처에서 뽑아 직각으로 세운다.
 
+### 교내 건물 외곽선 다시 뜨기 (2026-12-18)
+
+교내 건물이 찌그러져 보여서 고해상도 캡처 8장으로 외곽선만 다시 떴다.
+
+```bash
+python3 -I tool/retrace_fetch_seeds.py       # Firestore(읽기만) → tool/mapsrc/retrace_seed_live.json
+dart run tool/retrace_campus.dart            # 바뀔 내용만 본다 (build/retrace/*.png에 겹쳐 그림)
+dart run tool/retrace_campus.dart --write    # campus_traced.json의 교내 건물 ring만 바꾼다
+```
+
+- **앱 화면의 교내 건물은 대부분 에셋이 아니라 Firestore 개발자 수정에서 온다.** 에셋 교내 56동 중
+  에셋 모양이 그대로 보이는 건 7동쯤이고, 나머지는 지워졌거나(`isDeleted`·`mergedWith`) 손으로 그린
+  `customRing`·추가 건물(`housing_custom_buildings`)로 덮여 있다. 찌그러진 건 그 손 그림이었다
+  (교육연구관 3396㎡, 실제 1409㎡). **에셋만 고쳐서는 화면이 안 바뀐다** — 새 외곽선을
+  `housing_building_overrides/{id}`의 `customRing`(`[{x,y}]`, 미터)에 넣고
+  `app_settings/housing_data`의 `version`을 올려야 한다. `customRing`만 고친다(문서를 통째로 덮지 않는다).
+- 그래서 두 번 뜬다. **asset** = 에셋 교내 56동을 씨앗으로(결과는 에셋에), **live** = 지금 화면에 보이는
+  49동(Firestore 수정 적용)을 씨앗으로 → `build/retrace/live_rings.json`(Firestore에 넣을 값).
+  씨앗은 파일에 고정돼 있어(`retrace_seed.json` = 고치기 전 에셋, `retrace_seed_live.json` = 받은 날의
+  Firestore) 다시 돌려도 같은 결과가 나온다. 씨앗은 "어느 건물이 어디쯤"만 알려 주고 모양은 캡처에서 온다.
+- 캡처(`tool/mapsrc/hires/`)는 **저장소에 없다**(.gitignore) — 사용자 위치가 찍혀 있고, 네이버 캡처는
+  추적 원본으로만 쓴다. 새 캡처를 넣으면 `dart run tool/retrace_register.dart`로 월드 좌표에 맞춰
+  `kHiShots`에 적는다(기준은 예전 캡처 3장의 학교용지 바탕).
+- 손댄 예외: `kKeep`(다감관 — 네이버엔 아직 주차장이라 기존 건물 그대로, 사용자 결정),
+  `kJoined`(호연관·미래도서관 — 네이버가 한 면으로 그려 씨앗으로 가른다). 기숙사 남쪽 옛 생활관 자리는
+  씨앗이 없어 안 뜬다(사용자 결정 "무시"). 대운동장 본부석·교수아파트 가동·나동은 온전히 찍힌 캡처가 없어 그대로다.
+- 이름표 글씨가 건물 가장자리에 걸치면 홈이 파인다 — 글씨 색(`kText`)을 따로 분류해 그 자리만 메운다.
+- ⚠️ **옛 north 캡처는 약 9% 작게 맞춰져 있다.** 북쪽 구역의 포장면·주차칸·건물이 OSM 도로와 20~35m
+  어긋난다. 새 외곽선도 주변 포장면과 맞도록 그 틀에 놓았다. 제대로 고치려면 north의 바닥 레이어부터 다시 떠야 한다.
+- `manual_fixes.json`의 첫 통합 항목(다정관 + 관리동 서쪽 조각)은 길 건너 조각을 붙여 없애던 것이라
+  관리동 서쪽 절반이 비어 있었다. 다시 뜬 관리동이 그 자리를 덮으므로 `campus_traced_test`가 그 항목만 건너뛴다.
+
 ### 누를 수 있는 건물·시세 제보 (2026-10-08)
 
 손님 화면에서는 **색이 칠해진 건물과 교내 건물만** 눌린다(`isHousingTappable`).

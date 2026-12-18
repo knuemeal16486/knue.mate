@@ -93,3 +93,6 @@ tool/mapsrc/gym*.png
 
 # graphify 지식 그래프(로컬 생성물)
 graphify-out/
+
+# 고해상도 추적 원본 — 사용자 위치가 찍혀 있어 올리지 않는다
+tool/mapsrc/hires/

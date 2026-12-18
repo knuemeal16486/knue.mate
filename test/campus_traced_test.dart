@@ -385,6 +385,10 @@ void main() {
 
       var checked = 0;
       for (final g in (fx['merge'] as List)) {
+        // 다정관 + 관리동 서쪽 조각: 길 건너 74m 떨어진 남의 건물 조각이었다.
+        // 고해상도 캡처로 다시 뜬 관리동(retrace_campus)이 제 자리를 되찾아
+        // 이제 두 점이 서로 다른 건물에 드는 게 맞다.
+        if ((g['at'] as List).first[0] == 466.8) continue;
         final hits = <int>{};
         for (final at in (g['at'] as List)) {
           final x = (at[0] as num).toDouble(), y = (at[1] as num).toDouble();
