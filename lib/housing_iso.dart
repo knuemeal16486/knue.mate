@@ -2806,7 +2806,6 @@ class HousingMapPainter extends CustomPainter {
     Paint stroke(double w, Color c, {StrokeCap cap = StrokeCap.round}) => Paint()
       ..style = PaintingStyle.stroke
       ..strokeCap = cap
-      ..strokeJoin = StrokeJoin.round
       ..strokeWidth = w
       ..color = c;
 
