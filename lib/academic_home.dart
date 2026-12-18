@@ -10,6 +10,7 @@ import 'academic_data.dart';
 import 'academic_progress.dart';
 import 'academic_widgets.dart';
 import 'constants.dart' show themeColor;
+import 'features/timetable/timetable_screen.dart';
 import 'notice_model.dart';
 import 'ui_utils.dart';
 
@@ -245,6 +246,27 @@ class AcademicHomeView extends StatelessWidget {
             ],
           ),
         ],
+
+        // ── 내 시간표 ──
+        AcademicGroupCard(
+          children: [
+            AcademicRow(
+              key: const ValueKey('open-timetable'),
+              leading: AcademicIconBadge(
+                icon: Icons.calendar_view_week_rounded,
+                color: KnueTokens.inkAt(2, isDark),
+              ),
+              title: '내 시간표',
+              subtitle: '수업과 강의실을 넣어 두면 홈에서 다음 수업을 알려 줘요',
+              subtitleLines: 2,
+              trailing: academicChevron(isDark),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(builder: (_) => const TimetableScreen()),
+              ),
+            ),
+          ],
+        ),
 
         // ── 다음에 챙길 것 ──
         const Padding(

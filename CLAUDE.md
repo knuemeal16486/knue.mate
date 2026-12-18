@@ -660,6 +660,25 @@ Flutter를 올리면 `refresh_indicator.dart`의 `_kDragContainerExtentPercentag
 시간을 모르는 시설에는 칩을 붙이지 않는다.
 그림 확인: `flutter test test/facility_preview.dart` → build/facility_preview_{list,open_now,detail}.png(상태는 돌리는 시각 기준, google_fonts 예외로 "실패"가 찍혀도 PNG는 나온다).
 
+## 내 시간표·홈 '다음 수업' (2026-12-18)
+
+설계는 `docs/superpowers/specs/2026-12-18-my-timetable-design.md`. 코드는 `lib/features/timetable/`
+(모델 `timetable_model.dart`, 순수 함수 `timetable_logic.dart`, 저장 `timetable_store.dart`, 화면 `timetable_screen.dart`·
+`course_edit_sheet.dart`, 홈 카드 `next_class_card.dart`). 학사 길잡이 내 학사 칸 맨 위 줄 '내 시간표'와 홈 빠른 실행 아래 카드로 들어간다.
+
+- **기기에만 저장한다**(SharedPreferences `my_timetable_v1`, `{v:1, courses:[…]}`). 학교·Firestore 요청 없음.
+  `kSettingKeys`에 넣지 않는다 — 설정 초기화에도 남는다. 새 학기엔 화면 메뉴 '새 학기 시작'으로 비운다.
+- **입력은 손으로, 시각으로**(요일 + 시작·끝 시각). 학교 교시표를 모르니 "교시로 고르기"는 없다 — 교시표를 받으면 붙인다.
+  과목 이름 자동완성은 `assets/academic/courses.json`의 과목명, 강의실은 건물 안내 자료의 호실(`roomCandidates` —
+  캠퍼스맵 강의실 검색과 같은 함수)이다. 시간이 겹치면 경고만 하고 저장은 막지 않는다.
+- **최종 목표는 C**(사용자 결정): 포털 시간표 캡처를 읽어 채우기. 지금은 A(손 입력)만 있다.
+- 홈 카드: 수업 중이면 "수업 중 · N분 남음", 오늘 다음 수업이면 "N분 뒤 · HH:MM"(1시간 안)·"오늘 HH:MM", 아니면
+  "내일 …"·"X요일 …". 끝나는 분은 지난 것으로 본다. 방학(`isVacationOn`, 기기에 저장된 학사일정)엔 숨긴다.
+  시간표가 비었으면 안내 한 줄(닫으면 `timetable_home_hint_dismissed`로 다시 안 뜬다).
+- 카드·시간표 블록의 '지도에서 보기'는 `CampusMapScreen.externalFocus`(정적 ValueNotifier)에 `HousingFocusRequest.room`을
+  넣고 지도 탭으로 간다. 지도 탭이 꺼져 있으면 캠퍼스맵 화면을 새로 연다.
+- 그림 확인: `flutter test test/timetable_preview.dart` → build/timetable_preview_{grid,edit,home}.png.
+
 ## 탭 수명 (2026-11-25 확인)
 
 하단 탭은 `PageView`(root_screen.dart)다. **화면에서 벗어난 탭은 dispose된다** — 버스 탭의 30초 갱신·

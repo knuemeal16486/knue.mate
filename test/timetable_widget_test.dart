@@ -1,0 +1,94 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:knue_mate/features/timetable/course_edit_sheet.dart';
+import 'package:knue_mate/features/timetable/next_class_card.dart';
+import 'package:knue_mate/features/timetable/timetable_model.dart';
+import 'package:knue_mate/features/timetable/timetable_store.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+// 2026-03-04 = 수요일
+final _wed0930 = DateTime(2026, 3, 4, 9, 30);
+
+Widget _app(Widget child) => MaterialApp(home: Scaffold(body: SingleChildScrollView(child: child)));
+
+void main() {
+  setUp(TimetableStore.debugReset);
+
+  test('저장한 시간표를 다시 읽는다', () async {
+    SharedPreferences.setMockInitialValues({});
+    await TimetableStore.load();
+    await TimetableStore.upsert(
+      const TimetableCourse(
+        id: 'a',
+        name: '물리학',
+        colorIndex: 0,
+        slots: [ClassSlot(weekday: 3, startMin: 540, endMin: 615)],
+      ),
+    );
+    expect(TimetableStore.nextColorIndex(), 1);
+    TimetableStore.debugReset();
+    await TimetableStore.load();
+    expect(TimetableStore.courses.value.single.name, '물리학');
+    await TimetableStore.remove('a');
+    expect(TimetableStore.courses.value, isEmpty);
+  });
+
+  testWidgets('시간표가 비었으면 안내, 닫으면 사라진다', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(_app(NextClassCard(accent: Colors.indigo, isDark: false, now: _wed0930)));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('next-class-hint')), findsOneWidget);
+    await tester.tap(find.byTooltip('닫기'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('next-class-hint')), findsNothing);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool(kTimetableHintDismissedKey), isTrue);
+  });
+
+  testWidgets('다음 수업 카드', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      kTimetableKey: encodeTimetable(const [
+        TimetableCourse(
+          id: 'a',
+          name: '일반물리학',
+          colorIndex: 0,
+          slots: [
+            ClassSlot(weekday: 3, startMin: 540, endMin: 615, buildingName: '자연과학관', floor: 3, room: '302호'),
+          ],
+        ),
+      ]),
+    });
+    await tester.pumpWidget(_app(NextClassCard(accent: Colors.indigo, isDark: false, now: _wed0930)));
+    await tester.pumpAndSettle();
+    expect(find.text('수업 중 · 45분 남음'), findsOneWidget);
+    expect(find.text('일반물리학'), findsOneWidget);
+    expect(find.text('자연과학관 3층 302호'), findsOneWidget);
+  });
+
+  testWidgets('수업 추가 시트가 저장한다', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await TimetableStore.load();
+    await tester.pumpWidget(
+      _app(const CourseEditSheet(courseNames: ['일반물리학', '물리교육론'], buildings: [])),
+    );
+    await tester.enterText(find.byKey(const ValueKey('course-name')), '물리');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(ActionChip, '물리교육론'));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('course-save')));
+    await tester.pumpAndSettle();
+    final c = TimetableStore.courses.value.single;
+    expect(c.name, '물리교육론');
+    expect((c.slots.single.weekday, c.slots.single.startMin, c.slots.single.endMin), (1, 540, 615));
+  });
+
+  testWidgets('이름이 비면 저장하지 않는다', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await TimetableStore.load();
+    await tester.pumpWidget(_app(const CourseEditSheet(courseNames: [], buildings: [])));
+    await tester.tap(find.byKey(const ValueKey('course-save')));
+    await tester.pump();
+    expect(find.text('과목 이름을 넣어 주세요.'), findsOneWidget);
+    expect(TimetableStore.courses.value, isEmpty);
+  });
+}

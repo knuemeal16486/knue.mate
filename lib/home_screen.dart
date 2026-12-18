@@ -37,6 +37,7 @@ import 'native_ad_card.dart';
 import 'ui_utils.dart';
 import 'features/home/home_hero_tile.dart';
 import 'features/refresh/ink_refresh.dart';
+import 'features/timetable/next_class_card.dart';
 
 /// 홈 대시보드 (Apple Inset Grouped & Settings Aesthetic)
 /// 애플 설정(Settings) 및 iOS 기본 앱 특유의 절제된 심플함,
@@ -643,6 +644,9 @@ class _HomeScreenState extends State<HomeScreen> {
                             const KnueSectionHeader(title: "빠른 실행"),
                             _buildQuickActionsGrid(color, isDark),
                             const SizedBox(height: 22),
+
+                            // 다음 수업 — 시간표가 있을 때만(비었으면 안내 한 줄, 방학엔 숨김)
+                            NextClassCard(accent: color, isDark: isDark),
 
                             // 3. 학사일정 및 D-Day
                             KnueSectionHeader(

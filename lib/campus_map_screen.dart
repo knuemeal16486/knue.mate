@@ -17,6 +17,7 @@ import 'housing_screen.dart';
 import 'features/map/campus_facilities_data.dart';
 import 'features/map/facility_hours.dart';
 import 'features/map/facility_status_chip.dart';
+import 'features/timetable/timetable_logic.dart' show roomCandidates;
 import 'academic_calendar.dart'
     show CalendarCache, academicYearOf, isVacationOn;
 export 'features/map/campus_facilities_data.dart';
@@ -40,6 +41,10 @@ HousingFocusRequest classroomFocusRequest(
 
 class CampusMapScreen extends StatefulWidget {
   const CampusMapScreen({super.key});
+
+  /// 다른 탭(홈 "다음 수업" 카드)에서 지도의 건물·층을 열 때 넣는다. 지도가 아직 안 만들어졌으면
+  /// 만들어질 때 읽는다. 받은 쪽이 null로 비운다.
+  static final ValueNotifier<HousingFocusRequest?> externalFocus = ValueNotifier(null);
   @override
   State<CampusMapScreen> createState() => _CampusMapScreenState();
 }
@@ -115,6 +120,10 @@ class _CampusMapScreenState extends State<CampusMapScreen>
     _loadFavoritesAndCategories();
     // 백그라운드 Firebase 건물 동기화가 화면이 열려있는 동안 끝나도 반영되도록 구독.
     kBuildingsRevision.addListener(_onBuildingsUpdated);
+    CampusMapScreen.externalFocus.addListener(_onExternalFocus);
+    if (CampusMapScreen.externalFocus.value != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _onExternalFocus());
+    }
   }
 
   void _onBuildingsUpdated() {
@@ -232,8 +241,25 @@ class _CampusMapScreenState extends State<CampusMapScreen>
     );
   }
 
+  void _onExternalFocus() {
+    final r = CampusMapScreen.externalFocus.value;
+    if (r == null || !mounted) return;
+    CampusMapScreen.externalFocus.value = null;
+    if (_searchOpen) setState(() => _searchOpen = false);
+    _tabController.animateTo(0);
+    _housingFocus.value = HousingFocusRequest.room(
+      r.buildingName,
+      r.floor,
+      r.room,
+      ++_focusSeq,
+      lat: r.lat,
+      lon: r.lon,
+    );
+  }
+
   @override
   void dispose() {
+    CampusMapScreen.externalFocus.removeListener(_onExternalFocus);
     kBuildingsRevision.removeListener(_onBuildingsUpdated);
     _tabController.dispose();
     _searchCtrl.dispose();
@@ -1352,24 +1378,7 @@ class _CampusMapScreenState extends State<CampusMapScreen>
         }
 
         // ── 2단계: 강의실 검색 ──
-        final query = _classroomSearchQuery.trim().toLowerCase();
-        final List<Map<String, dynamic>> results = [];
-        if (query.isEmpty) {
-          for (final f in selectedBuilding.floors) {
-            for (final room in f.rooms) {
-              results.add({'floor': f.floor, 'room': room});
-            }
-          }
-        } else {
-          for (final f in selectedBuilding.floors) {
-            for (final room in f.rooms) {
-              if (room.toLowerCase().contains(query) ||
-                  f.floor.toString().contains(query)) {
-                results.add({'floor': f.floor, 'room': room});
-              }
-            }
-          }
-        }
+        final results = roomCandidates(selectedBuilding, _classroomSearchQuery);
 
         return Column(
           children: [
