@@ -18,6 +18,7 @@ import 'package:knue_mate/building_data.dart';
 import 'package:knue_mate/campus_building_info.dart';
 import 'package:knue_mate/features/map/building_levels.dart';
 import 'package:knue_mate/features/map/floor_focus.dart';
+import 'package:knue_mate/features/map/sky_bridges.dart';
 import 'package:knue_mate/housing_iso.dart';
 import 'package:knue_mate/housing_service.dart';
 import 'package:knue_mate/ui_utils.dart' show KnueTokens;
@@ -52,7 +53,10 @@ void main() {
   testWidgets('층 보기 미리보기 PNG', (tester) async {
     final loaded = await tester.runAsync(() async {
       // 지도 이름표의 글꼴 이름으로 맥의 한글 글꼴을 올려 글씨가 네모로 안 나오게 한다.
-      final f = File('/System/Library/Fonts/Supplemental/AppleGothic.ttf');
+      final f = [
+        '/System/Library/Fonts/Supplemental/AppleGothic.ttf',
+        'C:/Windows/Fonts/malgun.ttf',
+      ].map(File.new).where((f) => f.existsSync()).firstOrNull ?? File('');
       final family = KnueTokens.fontFamily;
       if (f.existsSync() && family != null) {
         final loader = FontLoader(family)
@@ -104,7 +108,30 @@ void main() {
             ),
         ],
         label: '$name ${levels.byNumber(level)!.label}',
+        bridges: buildSkyBridges(
+          name,
+          level,
+          proj,
+          endOf: (n) {
+            final info = infos.where((b) => b.name == n).firstOrNull;
+            final lv = info == null ? null : buildingLevels(info);
+            if (lv == null) return null;
+            return (pieces: [for (final b in base.buildings) if (linked[b.id]?.name == n) b], above: lv.above);
+          },
+        ),
       );
+      for (final l in skyBridgeLinks(name, level)) {
+        final info = infos.firstWhere((b) => b.name == l.building);
+        final there = [for (final b in base.buildings) if (linked[b.id]?.name == l.building) b];
+        final span = skyBridgeSpan(pieces, there);
+        if (span == null) continue;
+        final za = floorBottomZ(span.pieceA, proj, level: level, above: levels.above);
+        final zb = floorBottomZ(span.pieceB, proj, level: l.level, above: buildingLevels(info)!.above);
+        stdout.writeln(
+          '  다리 → ${l.building} ${l.level}층: 틈 ${(span.a - span.b).distance.toStringAsFixed(1)}m, '
+          '바닥 높이 ${za.toStringAsFixed(1)} → ${zb.toStringAsFixed(1)}',
+        );
+      }
       final blds = layoutBuildings(
         base.buildings,
         proj,
@@ -164,6 +191,11 @@ void main() {
     }
 
     Directory('build').createSync(recursive: true);
+    await shoot('build/floor_focus_bridge_inmun_2F.png', '인문과학관', 2);
+    await shoot('build/floor_focus_bridge_jonggyo_1F.png', '종합교육관', 1);
+    await shoot('build/floor_focus_bridge_yunghap_4F.png', '융합과학관', 4);
+    await shoot('build/floor_focus_bridge_yunghap_4F_rot45.png', '융합과학관', 4, rotation: math.pi / 4);
+    await shoot('build/floor_focus_bridge_yunghap_4F_flat.png', '융합과학관', 4, topDown: true);
     await shoot('build/floor_focus_inmun_3F.png', '인문과학관', 3);
     await shoot('build/floor_focus_inmun_4F.png', '인문과학관', 4);
     await shoot('build/floor_focus_dajeong_7F.png', '다정관', 7);

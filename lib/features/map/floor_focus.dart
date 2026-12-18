@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import '../../housing_iso.dart' show BaseBuilding, IsoProjection, buildingBaseZ;
+import 'sky_bridges.dart' show SkyBridgeShape;
 
 // 건물 층 보기의 도형. 건물을 유리처럼 비우고, 고른 층만 앞이 트인 쟁반으로 낸다.
 // 여기선 좌표만 만든다 — 색·굵기는 HousingMapPainter가 정한다.
@@ -80,10 +81,14 @@ class FloorFocusPaint {
 
   /// 이름표 글자. 예: '인문과학관 3층'.
   final String label;
+
+  /// 그 층에서 나가는 구름다리(sky_bridges.dart).
+  final List<SkyBridgeShape> bridges;
   const FloorFocusPaint({
     required this.ids,
     required this.shapes,
     required this.label,
+    this.bridges = const [],
   });
 }
 

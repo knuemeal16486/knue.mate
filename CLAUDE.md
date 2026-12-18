@@ -682,6 +682,13 @@ Flutter를 올리면 `refresh_indicator.dart`의 `_kDragContainerExtentPercentag
 - 그림 확인: `flutter test test/floor_focus_preview.dart`(지도 그림, build/floor_focus_*.png) ·
   `flutter test test/floor_screen_preview.dart`(실제 화면의 층 줄·카드, build/floor_screen_*.png). google_fonts 예외로 "실패"가 찍혀도 PNG는 나온다.
 - 실제 에셋의 지도 건물을 읽는 일반 `test`는 같은 파일의 위젯 테스트보다 **먼저** 둔다(`housing_floor_focus_test`) — 뒤에 두면 rootBundle 캐시 때문에 끝나지 않는다.
+- **구름다리**(2026-12-19, `lib/features/map/sky_bridges.dart`): 사용자가 알려 준 두 곳 — 인문과학관 2층 ↔ 종합교육관(종교관)
+  1층, 융합과학관 4층 ↔ 자연과학관 4층(`kSkyBridges`, 이름은 건물 안내 자료 이름). 다리가 있는 층은 층 줄 칸에 점, 층 카드에
+  '구름다리 · 건너편 건물 N층' 줄(누르면 `_applyFocus`로 그 건물·층으로 간다), 지도엔 두 건물 윤곽의 **가장 가까운 두 점**을
+  잇는 청록 상자와 '구름다리' 이름표. 실제 다리 자리를 잰 게 아니라 위치가 조금 다를 수 있다. 다리는 **보고 있는 층 높이로
+  수평하게** 놓는다 — 기존 지도의 손 언덕 모델에선 인문 2층(5.4)과 종교관 1층(3.2) 바닥 높이가 달라 기울이면 비탈이 된다.
+  틈이 5m보다 짧으면 양쪽 벽 안으로 들여 최소 길이를 채운다(인문·종교관은 0.1m). 다리가 더 생기면 표에 한 줄.
+  그림: `floor_focus_preview`의 `floor_focus_bridge_*.png`, `floor_screen_preview`의 `floor_screen_bridge_*.png`.
 - **2단계(방 배치 그리기)는 아직 없다.** 층 판(`FloorFocusShape.plate`) 위에 방을 얹을 자리만 있다. 층별 안내판·피난안내도 사진을 받아 한 동부터 한다.
 - 기기에서 조작감은 확인하지 못했다(미리보기 PNG와 위젯 테스트로만 봤다).
 

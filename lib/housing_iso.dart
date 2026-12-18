@@ -3329,6 +3329,37 @@ class HousingMapPainter extends CustomPainter {
       canvas.drawPath(s.floorLines, stroke(ghost, 0.55, 0.8));
     }
 
+    // 구름다리: 층 쟁반과 같은 청록. 옆 건물 벽 위로도 보이게 맨 위에 얹는다.
+    for (final b in f.bridges) {
+      if (b.flat) {
+        canvas.drawPath(b.deck, fill(teal, 0.55));
+        canvas.drawPath(b.deck, tealEdge);
+        continue;
+      }
+      canvas.drawPath(b.deck, fill(plateColor));
+      canvas.drawPath(b.sides, fill(teal, 0.35));
+      canvas.drawPath(b.roof, fill(teal, 0.25));
+      canvas.drawPath(b.edges, tealEdge);
+    }
+    // 다리마다 작은 '구름다리' 이름표(흰 바탕에 청록 테두리 — 청록 바탕의 층 이름표와 구별된다).
+    for (final b in f.bridges) {
+      final tp = _badgePainter('구름다리', false);
+      final w = (tp.width + 10) * k, h = (tp.height + 5) * k;
+      final rect = Rect.fromCenter(
+        center: b.labelAt - Offset(0, h / 2 + 3 * k),
+        width: w,
+        height: h,
+      );
+      final pill = RRect.fromRectAndRadius(rect, Radius.circular(9 * k));
+      canvas.drawRRect(pill, fill(Colors.white)); // 글자가 짙은 색이라 다크에서도 흰 바탕
+      canvas.drawRRect(pill, stroke(teal, 1, 1.2));
+      canvas.save();
+      canvas.translate(rect.center.dx, rect.center.dy);
+      canvas.scale(k);
+      tp.paint(canvas, Offset(-tp.width / 2, -tp.height / 2));
+      canvas.restore();
+    }
+
     if (f.label.isEmpty) return;
     // 이름표는 그 층 바로 위에 띄운다 — 층 한가운데 두면 쟁반 안을 가린다.
     var box = f.shapes.first.labelBounds;

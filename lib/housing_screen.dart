@@ -27,6 +27,7 @@ import 'features/map/building_levels.dart';
 import 'features/map/floor_focus.dart';
 import 'features/map/floor_levels_ui.dart';
 import 'features/map/place_query.dart';
+import 'features/map/sky_bridges.dart';
 import 'ui_utils.dart';
 
 /// 자취방 지도.
@@ -612,7 +613,27 @@ class _HousingScreenState extends State<HousingScreen>
     final pieces = [...floors.pieces]
       ..sort((a, b) => proj.depthKey(a).compareTo(proj.depthKey(b)));
     _floorFocusKey = (_buildings, floors.info.name, level.number);
+    final byId = _campusInfoById;
+    SkyBridgeEnd? endOf(String name) {
+      final info = byId.values.where((i) => i.name == name).firstOrNull;
+      final levels = info == null ? null : buildingLevels(info);
+      if (levels == null) return null;
+      return (
+        pieces: [
+          for (final b in _effectiveBuildings)
+            if (identical(byId[b.id], info)) b,
+        ],
+        above: levels.above,
+      );
+    }
+
     return FloorFocusPaint(
+      bridges: buildSkyBridges(
+        floors.info.name,
+        level.number,
+        proj,
+        endOf: endOf,
+      ),
       ids: {for (final b in pieces) b.id},
       shapes: [
         for (final b in pieces)
@@ -2079,6 +2100,9 @@ class _HousingScreenState extends State<HousingScreen>
                                       child: FloorRail(
                                         levels: floors.levels,
                                         selected: level?.number,
+                                        bridged: skyBridgeLevels(
+                                          floors.info.name,
+                                        ),
                                         onTap: (n) =>
                                             _onTapLevel(floors.info.name, n),
                                         isDark: isDark,
@@ -2101,6 +2125,19 @@ class _HousingScreenState extends State<HousingScreen>
                                           _showDetail(_peekBuilding!),
                                       isDark: isDark,
                                       maxHeight: floorCardMax,
+                                      links: skyBridgeLinks(
+                                        floors.info.name,
+                                        level.number,
+                                      ),
+                                      // 건너편 건물·층을 고른 채로 옮겨 간다(강의실 검색과 같은 길).
+                                      onTapLink: (l) => _applyFocus(
+                                        HousingFocusRequest.room(
+                                          l.building,
+                                          l.level,
+                                          null,
+                                          0,
+                                        ),
+                                      ),
                                     ),
                                   )
                                 // 하단 스니크픽 미니 요약 카드 (건물 선택 시)

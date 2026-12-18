@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../ui_utils.dart' show KnueTokens;
 import 'building_levels.dart';
 import 'floor_focus.dart' show kFloorFocusColor;
+import 'sky_bridges.dart' show SkyBridgeLink;
 
 // 건물 층 보기의 화면 조각: 지도 왼쪽의 층 줄과 아래의 층 카드.
 // 상태는 없다 — 무엇이 골라졌는지는 지도 화면(HousingScreen)이 갖는다.
@@ -35,12 +36,16 @@ class FloorRail extends StatefulWidget {
   final ValueChanged<int> onTap;
   final bool isDark;
 
+  /// 구름다리가 나가는 층 — 칸 오른쪽 위에 점을 찍는다.
+  final Set<int> bridged;
+
   const FloorRail({
     super.key,
     required this.levels,
     required this.selected,
     required this.onTap,
     required this.isDark,
+    this.bridged = const {},
   });
 
   static const double width = 44, cell = 38;
@@ -120,10 +125,11 @@ class _FloorRailState extends State<FloorRail> {
           itemBuilder: (context, i) {
             final level = levels.levels[i];
             final on = level.number == widget.selected;
+            final bridged = widget.bridged.contains(level.number);
             return Semantics(
               button: true,
               selected: on,
-              label: level.label,
+              label: bridged ? '${level.label}, 구름다리' : level.label,
               // 칸 글자('B1')는 낭독에서 빼고 층 이름으로 읽힌다. 안쪽을 빼면 누르기도
               // 같이 빠지므로 여기서 다시 단다.
               excludeSemantics: true,
@@ -141,16 +147,40 @@ class _FloorRailState extends State<FloorRail> {
                             borderRadius: BorderRadius.circular(9),
                           )
                         : null,
-                    child: Text(
-                      level.short,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: on ? FontWeight.w800 : FontWeight.w600,
-                        fontFeatures: KnueTokens.tabularFigures,
-                        color: on
-                            ? Colors.white
-                            : (isDark ? Colors.white70 : Colors.black87),
-                      ),
+                    // 칸 전체를 채워야 점이 칸 모서리에 간다(글자 크기에 맞춰지면 숫자를 덮는다).
+                    child: Stack(
+                      fit: StackFit.expand,
+                      alignment: Alignment.center,
+                      children: [
+                        Center(
+                          child: Text(
+                            level.short,
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: on
+                                  ? FontWeight.w800
+                                  : FontWeight.w600,
+                              fontFeatures: KnueTokens.tabularFigures,
+                              color: on
+                                  ? Colors.white
+                                  : (isDark ? Colors.white70 : Colors.black87),
+                            ),
+                          ),
+                        ),
+                        if (bridged)
+                          Positioned(
+                            top: 3,
+                            right: 3,
+                            child: Container(
+                              width: 6,
+                              height: 6,
+                              decoration: BoxDecoration(
+                                color: on ? Colors.white : kFloorFocusColor,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                 ),
@@ -175,6 +205,10 @@ class FloorLevelCard extends StatefulWidget {
   final bool isDark;
   final double maxHeight;
 
+  /// 이 층에서 구름다리로 건너갈 수 있는 곳. 누르면 [onTapLink].
+  final List<SkyBridgeLink> links;
+  final ValueChanged<SkyBridgeLink>? onTapLink;
+
   const FloorLevelCard({
     super.key,
     required this.buildingName,
@@ -184,6 +218,8 @@ class FloorLevelCard extends StatefulWidget {
     required this.isDark,
     required this.maxHeight,
     this.highlightRoom,
+    this.links = const [],
+    this.onTapLink,
   });
 
   @override
@@ -192,6 +228,59 @@ class FloorLevelCard extends StatefulWidget {
 
 class _FloorLevelCardState extends State<FloorLevelCard> {
   final _highlightKey = GlobalKey();
+
+  /// '구름다리로 이어져요 · 종합교육관 1층 ›' 한 줄. 누르면 그 건물·층으로 간다.
+  Widget _linkRow(SkyBridgeLink l, bool isDark) {
+    final accent = isDark ? const Color(0xFF4DB6AC) : kFloorFocusColor;
+    final target =
+        '${l.building} ${l.level > 0 ? '${l.level}층' : '지하 ${-l.level}층'}';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(10, 0, 10, 6),
+      child: Material(
+        color: kFloorFocusColor.withValues(alpha: isDark ? 0.22 : 0.09),
+        borderRadius: BorderRadius.circular(10),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: widget.onTapLink == null ? null : () => widget.onTapLink!(l),
+          child: ConstrainedBox(
+            // 누르는 칸은 44 이상.
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              child: Row(
+                children: [
+                  Icon(Icons.sync_alt_rounded, size: 18, color: accent),
+                  const SizedBox(width: 8),
+                  Text(
+                    '구름다리',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: accent,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      target,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: isDark ? Colors.white : Colors.black87,
+                      ),
+                    ),
+                  ),
+                  Icon(Icons.chevron_right_rounded, size: 20, color: accent),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   void initState() {
@@ -298,6 +387,7 @@ class _FloorLevelCardState extends State<FloorLevelCard> {
                 ],
               ),
             ),
+            for (final l in widget.links) _linkRow(l, isDark),
             Flexible(
               child: level.isEmpty
                   ? Padding(
@@ -321,7 +411,12 @@ class _FloorLevelCardState extends State<FloorLevelCard> {
                           for (final s in level.sections) ...[
                             if (s.name != null)
                               Padding(
-                                padding: const EdgeInsets.fromLTRB(16, 8, 16, 2),
+                                padding: const EdgeInsets.fromLTRB(
+                                  16,
+                                  8,
+                                  16,
+                                  2,
+                                ),
                                 child: Text(
                                   s.name!,
                                   style: TextStyle(

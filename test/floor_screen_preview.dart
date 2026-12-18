@@ -25,13 +25,27 @@ void main() {
   testWidgets('층 줄·층 카드 화면 PNG', (tester) async {
     GoogleFonts.config.allowRuntimeFetching = false;
     await tester.runAsync(() async {
-      final f = File('/System/Library/Fonts/Supplemental/AppleGothic.ttf');
-      if (!f.existsSync()) return;
-      final bytes = Uint8List.fromList(f.readAsBytesSync());
-      for (final family in ['KR', KnueTokens.fontFamily]) {
-        if (family == null) continue;
-        final loader = FontLoader(family)
-          ..addFont(Future.value(ByteData.view(bytes.buffer)));
+      // 한글 글꼴: 맥 또는 윈도우. 없으면 글씨가 네모로 나온다.
+      final f = [
+        '/System/Library/Fonts/Supplemental/AppleGothic.ttf',
+        'C:/Windows/Fonts/malgun.ttf',
+      ].map(File.new).where((f) => f.existsSync()).firstOrNull;
+      if (f != null) {
+        final bytes = Uint8List.fromList(f.readAsBytesSync());
+        for (final family in {'KR', 'Roboto', 'NotoSansKR', KnueTokens.fontFamily}) {
+          if (family == null) continue;
+          final loader = FontLoader(family)
+            ..addFont(Future.value(ByteData.view(bytes.buffer)));
+          await loader.load();
+        }
+      }
+      // 아이콘 글꼴(구름다리 줄의 화살표 등).
+      final icons = File(
+        '${Platform.environment['FLUTTER_ROOT'] ?? ''}/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+      );
+      if (icons.existsSync()) {
+        final loader = FontLoader('MaterialIcons')
+          ..addFont(Future.value(ByteData.view(Uint8List.fromList(icons.readAsBytesSync()).buffer)));
         await loader.load();
       }
     });
@@ -111,9 +125,7 @@ void main() {
     }
 
     var seq = 0;
-    Future<void> shoot(String name, HousingFocusRequest Function(int) r) async {
-      focus.value = r(++seq);
-      await settle();
+    Future<void> capture(String name) async {
       final boundary =
           key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
       final image = (await tester.runAsync(
@@ -127,6 +139,12 @@ void main() {
         'build/floor_screen_$name.png',
       ).writeAsBytesSync(bytes.buffer.asUint8List());
       stdout.writeln('build/floor_screen_$name.png');
+    }
+
+    Future<void> shoot(String name, HousingFocusRequest Function(int) r) async {
+      focus.value = r(++seq);
+      await settle();
+      await capture(name);
     }
 
     String roomOf(String building, String floor, int index) => kBuildings
@@ -157,6 +175,15 @@ void main() {
       'jagwan_1F_empty',
       (s) => HousingFocusRequest.room('자연과학관', '1F', null, s),
     );
+    // 구름다리: 층 줄의 점, 카드의 '구름다리 → 종합교육관 1층' 줄, 지도의 다리. 줄을 누르면 건너편 층으로 간다.
+    await shoot(
+      'bridge_inmun_2F',
+      (s) => HousingFocusRequest.room('인문과학관', '2F', null, s),
+    );
+    await tester.tap(find.text('종합교육관 1층').first); // 라이트·다크 두 화면 중 하나
+    await settle();
+    await capture('bridge_after_tap');
+    stdout.writeln('건너간 카드: ${find.text('종합교육관 1층').evaluate().length}개, 돌아갈 줄: ${find.text('인문과학관 2층').evaluate().length}개');
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
