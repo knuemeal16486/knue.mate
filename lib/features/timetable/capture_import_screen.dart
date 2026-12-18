@@ -21,30 +21,38 @@ Future<bool> importTimetableCapture(BuildContext context) async {
   // requestFullMetadata: false — 사진 보관함 권한 없이 고른 한 장만 받는다(iOS PHPicker).
   final picked = await ImagePicker().pickImage(source: ImageSource.gallery, requestFullMetadata: false);
   if (picked == null) return false;
-  final bytes = await picked.readAsBytes();
-  ui.Image image;
+  // 읽기에 실패하면(깨진 사진·예상 못 한 그림) 조용히 끝나지 않고 안내를 띄운다.
+  ui.Image? image;
+  CaptureReading? reading;
   try {
-    final codec = await ui.instantiateImageCodec(bytes);
+    final bytes = await picked.readAsBytes();
+    // 카메라 사진(4800만 화소면 RGBA 약 200MB)은 폭 1600으로 줄여 연다. 스크린샷은 대개 그대로다.
+    final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
+    final desc = await ui.ImageDescriptor.encoded(buffer);
+    final codec = await desc.instantiateCodec(targetWidth: desc.width > 1600 ? 1600 : null);
     image = (await codec.getNextFrame()).image;
+    codec.dispose();
+    desc.dispose();
+    buffer.dispose();
+    final raw = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+    if (raw != null) {
+      reading = await compute(_read, (image.width, image.height, raw.buffer.asUint8List()));
+    }
   } catch (_) {
-    messenger.showSnackBar(const SnackBar(content: Text('사진을 열지 못했어요')));
-    return false;
+    reading = null;
   }
-  final raw = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
-  final reading = raw == null
-      ? null
-      : await compute(_read, (image.width, image.height, raw.buffer.asUint8List()));
-  if (reading == null || reading.blocks.isEmpty) {
-    image.dispose();
+  if (image == null || reading == null || reading.blocks.isEmpty) {
+    image?.dispose();
     messenger.showSnackBar(
       const SnackBar(content: Text('시간표를 찾지 못했어요. 에브리타임 시간표 화면(밝은 화면)을 캡처해 주세요.')),
     );
     return false;
   }
+  // 사진은 화면이 치운다(State.dispose) — 닫히는 애니메이션 동안에도 상자 그림을 그리기 때문이다.
+  final shown = image, read = reading;
   final done = await nav.push<bool>(
-    MaterialPageRoute(builder: (_) => CaptureImportScreen(image: image, reading: reading)),
+    MaterialPageRoute(builder: (_) => CaptureImportScreen(image: shown, reading: read, ownsImage: true)),
   );
-  image.dispose();
   return done == true;
 }
 
@@ -57,12 +65,16 @@ class CaptureImportScreen extends StatefulWidget {
   /// 자동완성 이름·건물(테스트·미리보기용). 없으면 교육과정 자료·건물 안내 자료에서.
   final List<String>? courseNames;
   final List<BuildingData>? buildings;
+
+  /// true면 화면이 사라질 때 [image]를 해제한다.
+  final bool ownsImage;
   const CaptureImportScreen({
     super.key,
     required this.image,
     required this.reading,
     this.courseNames,
     this.buildings,
+    this.ownsImage = false,
   });
 
   @override
@@ -100,6 +112,7 @@ class _CaptureImportScreenState extends State<CaptureImportScreen> {
     for (final c in [..._names, ..._rooms]) {
       c.dispose();
     }
+    if (widget.ownsImage) widget.image.dispose();
     super.dispose();
   }
 
@@ -122,10 +135,14 @@ class _CaptureImportScreenState extends State<CaptureImportScreen> {
       CaptureEntry(widget.reading.blocks[i], _names[i].text, _rooms[i].text),
   ];
 
-  int get _courseCount => {
-    for (final e in _entries)
-      if (e.name.trim().isNotEmpty && e.block.weekday <= 6) e.name.trim(),
-  }.length;
+  // 버튼 숫자는 실제로 넣을 과목 수와 같게 — 24시를 넘는 상자(첫 줄 시각을 늦게 고른 경우)는 빠진다.
+  int get _courseCount => coursesFromCapture(
+    _entries,
+    firstHour: _firstHour,
+    buildings: const [],
+    usedColors: const {},
+    newId: (i) => '$i',
+  ).length;
 
   Future<void> _save() async {
     final existing = TimetableStore.courses.value;

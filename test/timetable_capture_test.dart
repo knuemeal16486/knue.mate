@@ -128,6 +128,19 @@ void main() {
       expect(r.firstLabel.height, inInclusiveRange(_hour - 2, _hour + 2));
     });
 
+    test('촘촘한 줄무늬(요일 칸이 너무 좁은 그림)는 죽지 않고 null', () {
+      // 리뷰에서 재현: 칸 폭 8px이면 표본이 0개라 빈 색 목록에서 reduce가 터졌다.
+      final c = Pic(200, 400);
+      for (var x = 10; x <= 50; x += 8) {
+        c.rect(x, 0, x + 1, 400, _line);
+      }
+      // 가로 줄은 홀수 y에 — 세로 선 찾기(2줄마다 본다)에 안 잡혀 시각 칸이 살아 있게
+      for (var y = 1; y < 400; y += 20) {
+        c.rect(0, y, 10, y + 1, _line);
+      }
+      expect(readTimetableCapture(c.w, c.h, c.px), isNull);
+    });
+
     test('시간표가 아닌 그림은 null', () {
       final blank = Pic(600, 900);
       expect(readTimetableCapture(blank.w, blank.h, blank.px), isNull);
@@ -258,6 +271,38 @@ void main() {
       expect([for (final s in saved.first.slots) (s.weekday, s.startMin, s.endMin)], [(1, 540, 660), (3, 540, 660)]);
       expect(find.byType(CaptureImportScreen), findsNothing);
       image.dispose();
+    });
+
+    testWidgets('사진을 맡은 화면은 완전히 닫힌 뒤에 사진을 해제한다', (tester) async {
+      final (image, reading) = await sample(tester);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute<bool>(
+                  builder: (_) => CaptureImportScreen(
+                    image: image,
+                    reading: reading,
+                    courseNames: const [],
+                    buildings: const [],
+                    ownsImage: true,
+                  ),
+                ),
+              ),
+              child: const Text('열기'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('열기'));
+      await tester.pumpAndSettle();
+      tester.state<NavigatorState>(find.byType(Navigator)).pop();
+      await tester.pump(const Duration(milliseconds: 50)); // 닫히는 중
+      expect(image.debugDisposed, isFalse);
+      await tester.pumpAndSettle();
+      expect(image.debugDisposed, isTrue);
     });
 
     testWidgets('지금 시간표가 있으면 더할지 바꿀지 묻는다', (tester) async {

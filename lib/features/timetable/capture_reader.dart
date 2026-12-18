@@ -119,6 +119,8 @@ CaptureReading? readTimetableCapture(int width, int height, Uint8List rgba) {
     if (bounds[i] - bounds[i - 1] >= widest * 0.7) days.add((bounds[i - 1], bounds[i]));
   }
   if (days.length < 5 || days.length > 7) return null;
+  // 상자 안을 훑을 자리가 없을 만큼 좁은 칸은 시간표가 아니다(촘촘한 줄무늬 그림).
+  if (days.any((d) => d.$2 - d.$1 < 16)) return null;
   // 시각 칸: 첫 요일 칸 왼쪽.
   final labelRight = days.first.$1;
   final labelLeft = vLines.where((x) => x < labelRight - 4).fold<int>(0, (a, x) => math.max(a, x));
@@ -215,7 +217,7 @@ CaptureReading? readTimetableCapture(int width, int height, Uint8List rgba) {
         acc[2] += g;
         acc[3] += b;
       }
-      if (tint < background * 0.6 || tint < samples * 0.15) {
+      if (tint == 0 || tint < background * 0.6 || tint < samples * 0.15) {
         // 거의 글자뿐인 줄(좁은 칸을 꽉 채운 굵은 과목 이름)은 상자 안으로 보고 잇는다 — 한 시간의 40%까지.
         final white = background - tint;
         if (runEnd != null && white < samples * 0.1 && background < samples * 0.5 && y - runEnd! <= unit * 0.4) {
