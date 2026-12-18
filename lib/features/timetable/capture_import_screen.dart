@@ -1,14 +1,17 @@
-// 시간표 캡처 가져오기 — 사진에서 요일·시각·상자만 읽고(capture_reader.dart, AI·글자 인식 없음),
-// 과목 이름·강의실은 사람이 상자 그림을 보며 적는다. 사진은 기기 밖으로 보내지 않고 저장하지도 않는다.
+// 시간표 캡처 가져오기 — 사진에서 요일·시각·상자를 읽고(capture_reader.dart), 상자 안 글자는 기기 안
+// 글자 인식(ML Kit, 한국어 모델이 앱에 들어 있다)으로 미리 채운다(capture_text.dart). 사람이 상자 그림을 보며
+// 확인·고친다. 사진은 기기 밖으로 보내지 않고 저장하지도 않는다.
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../building_data.dart';
 import '../../ui_utils.dart';
 import 'capture_reader.dart';
+import 'capture_text.dart';
 import 'timetable_logic.dart';
 import 'timetable_store.dart';
 
@@ -18,17 +21,20 @@ const _days = ['월', '화', '수', '목', '금', '토', '일'];
 Future<bool> importTimetableCapture(BuildContext context) async {
   final messenger = ScaffoldMessenger.of(context);
   final nav = Navigator.of(context);
+  final bundle = DefaultAssetBundle.of(context);
   // requestFullMetadata: false — 사진 보관함 권한 없이 고른 한 장만 받는다(iOS PHPicker).
   final picked = await ImagePicker().pickImage(source: ImageSource.gallery, requestFullMetadata: false);
   if (picked == null) return false;
   // 읽기에 실패하면(깨진 사진·예상 못 한 그림) 조용히 끝나지 않고 안내를 띄운다.
   ui.Image? image;
   CaptureReading? reading;
+  var originalWidth = 0;
   try {
     final bytes = await picked.readAsBytes();
     // 카메라 사진(4800만 화소면 RGBA 약 200MB)은 폭 1600으로 줄여 연다. 스크린샷은 대개 그대로다.
     final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
     final desc = await ui.ImageDescriptor.encoded(buffer);
+    originalWidth = desc.width;
     final codec = await desc.instantiateCodec(targetWidth: desc.width > 1600 ? 1600 : null);
     image = (await codec.getNextFrame()).image;
     codec.dispose();
@@ -50,13 +56,52 @@ Future<bool> importTimetableCapture(BuildContext context) async {
   }
   // 사진은 화면이 치운다(State.dispose) — 닫히는 애니메이션 동안에도 상자 그림을 그리기 때문이다.
   final shown = image, read = reading;
+  final names = await TimetableStore.courseNames(bundle);
+  final ocr = await _recognize(picked.path, read, scale: shown.width / originalWidth, known: names);
   final done = await nav.push<bool>(
-    MaterialPageRoute(builder: (_) => CaptureImportScreen(image: shown, reading: read, ownsImage: true)),
+    MaterialPageRoute(
+      builder: (_) => CaptureImportScreen(
+        image: shown,
+        reading: read,
+        courseNames: names,
+        prefill: ocr?.$1,
+        firstHourGuess: ocr?.$2,
+        ownsImage: true,
+      ),
+    ),
   );
   return done == true;
 }
 
 CaptureReading? _read((int, int, Uint8List) a) => readTimetableCapture(a.$1, a.$2, a.$3);
+
+/// 기기 안 글자 인식. 실패하면(모델 없음·예상 못 한 오류) null — 사람이 적는 원래 흐름으로 간다.
+Future<(List<BlockText>, int?)?> _recognize(
+  String path,
+  CaptureReading reading, {
+  required double scale,
+  required List<String> known,
+}) async {
+  final recognizer = TextRecognizer(script: TextRecognitionScript.korean);
+  try {
+    final text = await recognizer.processImage(InputImage.fromFilePath(path));
+    final lines = [
+      for (final b in text.blocks)
+        for (final l in b.lines)
+          OcrLine(l.text, l.boundingBox.left, l.boundingBox.top, l.boundingBox.right, l.boundingBox.bottom),
+    ];
+    if (lines.isEmpty) return null;
+    return (
+      [for (final b in reading.blocks) parseBlockText(linesInside(lines, b.rect, scale: scale), known: known)],
+      hourFromLabel(lines, reading.firstLabel, scale: scale),
+    );
+  } catch (e) {
+    debugPrint('시간표 글자 인식 실패: $e');
+    return null;
+  } finally {
+    await recognizer.close();
+  }
+}
 
 class CaptureImportScreen extends StatefulWidget {
   final ui.Image image;
@@ -66,6 +111,10 @@ class CaptureImportScreen extends StatefulWidget {
   final List<String>? courseNames;
   final List<BuildingData>? buildings;
 
+  /// 글자 인식으로 미리 채운 값(상자 순서). 없으면 빈 칸.
+  final List<BlockText>? prefill;
+  final int? firstHourGuess;
+
   /// true면 화면이 사라질 때 [image]를 해제한다.
   final bool ownsImage;
   const CaptureImportScreen({
@@ -74,6 +123,8 @@ class CaptureImportScreen extends StatefulWidget {
     required this.reading,
     this.courseNames,
     this.buildings,
+    this.prefill,
+    this.firstHourGuess,
     this.ownsImage = false,
   });
 
@@ -83,13 +134,10 @@ class CaptureImportScreen extends StatefulWidget {
 
 class _CaptureImportScreenState extends State<CaptureImportScreen> {
   // 에브리타임은 9시부터 그리고, 더 이른 수업이 있으면 위로 늘린다. 사진 숫자를 보고 사람이 맞춘다.
-  int _firstHour = 9;
-  late final List<TextEditingController> _names = [
-    for (final _ in widget.reading.blocks) TextEditingController(),
-  ];
-  late final List<TextEditingController> _rooms = [
-    for (final _ in widget.reading.blocks) TextEditingController(),
-  ];
+  late int _firstHour = widget.firstHourGuess ?? 9;
+  late final List<TextEditingController> _names = _fields((t) => t.name);
+  late final List<TextEditingController> _profs = _fields((t) => t.professor);
+  late final List<TextEditingController> _rooms = _fields((t) => t.room);
   List<String> _courseNames = const [];
   int? _focused; // 자동완성을 보여 줄 상자
   List<String> _hits = const [];
@@ -107,9 +155,19 @@ class _CaptureImportScreenState extends State<CaptureImportScreen> {
     }
   }
 
+  List<TextEditingController> _fields(String Function(BlockText) pick) {
+    final p = widget.prefill;
+    return [
+      for (var i = 0; i < widget.reading.blocks.length; i++)
+        TextEditingController(text: p != null && i < p.length ? pick(p[i]) : ''),
+    ];
+  }
+
+  bool get _prefilled => widget.prefill?.any((t) => t.name.isNotEmpty) ?? false;
+
   @override
   void dispose() {
-    for (final c in [..._names, ..._rooms]) {
+    for (final c in [..._names, ..._profs, ..._rooms]) {
       c.dispose();
     }
     if (widget.ownsImage) widget.image.dispose();
@@ -132,7 +190,7 @@ class _CaptureImportScreenState extends State<CaptureImportScreen> {
 
   List<CaptureEntry> get _entries => [
     for (var i = 0; i < widget.reading.blocks.length; i++)
-      CaptureEntry(widget.reading.blocks[i], _names[i].text, _rooms[i].text),
+      CaptureEntry(widget.reading.blocks[i], _names[i].text, _rooms[i].text, _profs[i].text),
   ];
 
   // 버튼 숫자는 실제로 넣을 과목 수와 같게 — 24시를 넘는 상자(첫 줄 시각을 늦게 고른 경우)는 빠진다.
@@ -231,7 +289,7 @@ class _CaptureImportScreenState extends State<CaptureImportScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 14, 4, 6),
             child: Text(
-              '수업 상자 ${blocks.length}개를 찾았어요. 그림을 보고 과목 이름을 적어 주세요 — '
+              '${_prefilled ? '수업 상자 ${blocks.length}개를 찾아 글자를 자동으로 읽었어요. 그림과 다르면 고쳐 주세요' : '수업 상자 ${blocks.length}개를 찾았어요. 그림을 보고 과목 이름을 적어 주세요'} — '
               '같은 이름은 한 과목으로 묶이고, 이름을 비운 상자는 넣지 않아요. 시간이 틀리면 넣은 뒤 고칠 수 있어요.',
               style: TextStyle(fontSize: 12, height: 1.45, color: caption),
             ),
@@ -292,6 +350,13 @@ class _CaptureImportScreenState extends State<CaptureImportScreen> {
                         ],
                       ),
                     ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    key: ValueKey('capture-prof-$i'),
+                    controller: _profs[i],
+                    textInputAction: TextInputAction.next,
+                    decoration: const InputDecoration(labelText: '교수 (선택)', isDense: true, border: OutlineInputBorder()),
+                  ),
                   const SizedBox(height: 8),
                   TextField(
                     key: ValueKey('capture-room-$i'),

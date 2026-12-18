@@ -727,13 +727,20 @@ Flutter를 올리면 `refresh_indicator.dart`의 `_kDragContainerExtentPercentag
   교육실습·참관실습처럼 **시간 없는 과목**이 있어 시간을 모두 빼고 저장할 수 있고, 격자 아래 줄에 나온다.
   포털 강의실은 `자연과학관-440-0`(건물-호실-분반) 꼴이라 호실만 적으면 번호로 층을 채운다(`floorFromRoom`).
   지도 건물 자료에 없는 이름이 있다(제2체육관). 캡처 원본은 사용자 개인 시간표라 저장소에 넣지 않는다.
-- **최종 목표는 C**(사용자 결정): 포털 시간표 캡처를 읽어 채우기. **AI 없이 먼저 만들었다**(2026-12-18, 사용자 지시) —
-  화면 메뉴·빈 시간표의 '캡처로 가져오기'(`capture_import_screen.dart`). 읽기는 `capture_reader.dart`(순수 Dart)가
-  격자 선·색 상자로 **요일·시각만** 읽고, 과목 이름·강의실은 사람이 상자 그림을 보며 적는다(같은 이름은 한 과목).
-  첫 줄 시각도 사람이 고른다(기본 9시 — 사용자 캡처는 8시부터였다). 사진은 기기 밖으로 안 보내고 저장하지 않는다.
-  사진 고르기는 `requestFullMetadata: false`라 iOS 사진 권한 문구가 필요 없다. 테스트는 그림을 코드로 그려서 한다
-  (`test/timetable_capture_test.dart`) — 사용자 캡처는 개인 자료라 저장소에 넣지 않는다. 글자 인식(기기 안 ML Kit)은
-  사용자가 "AI"로 보는지 확인한 뒤에. 설계 문서 끝 "C — 캡처 가져오기" 절.
+- **최종 목표는 C**(사용자 결정): 포털 시간표 캡처를 읽어 채우기. 화면 메뉴·빈 시간표의 '캡처로 가져오기'
+  (`capture_import_screen.dart`). 읽기는 두 단계다: `capture_reader.dart`(순수 Dart)가 격자 선·색 상자로 **요일·시각**을
+  읽고, 기기 안 글자 인식(ML Kit, 2026-12-18 사용자 결정 "ML Kit 써 보자")이 상자 안 글자를 이름·교수·강의실로 미리 채운다
+  (`capture_text.dart` 순수 함수 — `parseBlockText`·`linesInside`·`hourFromLabel`). 사람이 상자 그림을 보며 확인·고친다
+  (같은 이름은 한 과목). 첫 줄 시각도 읽고(6~12만), 못 읽으면 기본 9시. 인식이 실패하면 빈 칸으로 원래 흐름 그대로.
+  사진은 기기 밖으로 안 보내고 저장하지 않는다. 사진 고르기는 `requestFullMetadata: false`라 iOS 사진 권한 문구가 필요 없다.
+  테스트는 그림을 코드로 그리고 글자 줄을 손으로 넣어 한다(`test/timetable_capture_test.dart`·`timetable_capture_text_test.dart`)
+  — 사용자 캡처는 개인 자료라 저장소에 넣지 않는다. **실제 기기에서 글자 인식은 아직 확인하지 못했다.**
+  - ML Kit은 **한국어 모델을 앱에 넣는다**(다운로드 없음): Android `com.google.mlkit:text-recognition-korean`
+    (arm64 기준 네이티브 11MB + 모델 2.4MB, 압축 전), iOS pod `GoogleMLKit/TextRecognitionKorean`. 플러그인이 중국어·일본어·
+    데바나가리 클래스를 참조해서 `proguard-rules.pro`에 `-dontwarn`을 넣었다(R8 통과 확인).
+  - **iOS 최소 버전 15.5**(ML Kit 요구, 예전 15.0) — Podfile·project.pbxproj 6곳. GoogleMLKit 9가 GTMSessionFetcher < 4를
+    요구해서 Podfile.lock이 5.3.1 → 3.5.0으로 내려갔다(Firebase는 ≥ 3.4 <6이라 괜찮다). Firebase를 올릴 때 이 둘이 다시
+    부딪치면 `pod update GTMSessionFetcher`로 푼다.
 - 홈 카드: 수업 중이면 "수업 중 · N분 남음", 오늘 다음 수업이면 "N분 뒤 · HH:MM"(1시간 안)·"오늘 HH:MM", 아니면
   "내일 …"·"X요일 …". 끝나는 분은 지난 것으로 본다. 방학(`isVacationOn`, 기기에 저장된 학사일정)엔 숨긴다.
   시간표가 비었으면 안내 한 줄(닫으면 `timetable_home_hint_dismissed`로 다시 안 뜬다). 안내는 **방학에도** 보인다 —

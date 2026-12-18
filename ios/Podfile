@@ -1,5 +1,6 @@
 # Uncomment this line to define a global platform for your project
-platform :ios, '15.0'
+# ML Kit 글자 인식(시간표 캡처 가져오기)이 15.5 이상을 요구한다(2026-12-18).
+platform :ios, '15.5'
 
 # CocoaPods analytics sends network stats synchronously affecting flutter build latency.
 ENV['COCOAPODS_DISABLE_STATS'] = '1'
@@ -30,6 +31,8 @@ target 'Runner' do
   use_modular_headers!
 
   flutter_install_all_ios_pods File.dirname(File.realpath(__FILE__))
+  # 시간표 캡처의 한국어 글자 인식(기기 안에서만, google_mlkit_text_recognition)
+  pod 'GoogleMLKit/TextRecognitionKorean', '~> 9.0.0'
   target 'RunnerTests' do
     inherit! :search_paths
   end
@@ -39,7 +42,7 @@ post_install do |installer|
   installer.pods_project.targets.each do |target|
     flutter_additional_ios_build_settings(target)
     target.build_configurations.each do |config|
-      config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
+      config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.5'
       # google_mobile_ads(FLTAd_Internal.h 등)가 GoogleMobileAds의 비공개 헤더
       # (GoogleMobileAds_Beta.h)를 non-modular하게 include해서, Podfile의
       # use_modular_headers!와 충돌해 아카이브가 실패함. 이 헤더 자체를 고칠 수

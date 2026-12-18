@@ -9,6 +9,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:knue_mate/building_data.dart';
 import 'package:knue_mate/features/timetable/capture_import_screen.dart';
 import 'package:knue_mate/features/timetable/capture_reader.dart';
+import 'package:knue_mate/features/timetable/capture_text.dart';
 import 'package:knue_mate/features/timetable/timetable_model.dart';
 import 'package:knue_mate/features/timetable/timetable_store.dart';
 import 'package:latlong2/latlong.dart';
@@ -270,6 +271,41 @@ void main() {
       expect(saved.map((c) => c.name), ['수리물리학I', '체육실기I']);
       expect([for (final s in saved.first.slots) (s.weekday, s.startMin, s.endMin)], [(1, 540, 660), (3, 540, 660)]);
       expect(find.byType(CaptureImportScreen), findsNothing);
+      image.dispose();
+    });
+
+    testWidgets('글자 인식 결과가 있으면 이름·교수·강의실·첫 줄 시각을 미리 채운다', (tester) async {
+      final (image, reading) = await sample(tester);
+      tester.view.physicalSize = const Size(800, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: CaptureImportScreen(
+            image: image,
+            reading: reading,
+            courseNames: const [],
+            buildings: const [],
+            firstHourGuess: 8,
+            prefill: const [
+              BlockText('수리물리학I', '김가나', '자연과학관-440-0'),
+              BlockText('수리물리학I', '김가나', ''),
+              BlockText('', '', ''), // 못 읽은 상자는 비워 둔다
+            ],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('자동으로 읽었어요'), findsOneWidget);
+      expect(find.text('8시'), findsOneWidget);
+      expect(find.text('김가나'), findsNWidgets(2));
+      expect(find.text('자연과학관-440-0'), findsOneWidget);
+      expect(find.text('1과목 넣기'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('capture-save')));
+      await tester.pumpAndSettle();
+      final saved = TimetableStore.courses.value.single;
+      expect((saved.name, saved.professor), ('수리물리학I', '김가나'));
+      expect(saved.slots.first.startMin, 540); // 8시 첫 줄 + 60분
       image.dispose();
     });
 

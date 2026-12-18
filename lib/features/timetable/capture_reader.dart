@@ -1,4 +1,4 @@
-// 시간표 캡처(에브리타임식 주간 격자) 읽기 — AI·글자 인식 없이 픽셀만 본다. 순수 Dart.
+// 시간표 캡처(에브리타임식 주간 격자) 읽기 — 픽셀만 보고 요일·시각·상자를 찾는다(글자는 capture_text.dart). 순수 Dart.
 //
 // 읽는 것: 요일 칸(세로 회색 선), 시간 줄(왼쪽 시각 칸의 가로 회색 선), 색칠된 수업 상자.
 // 못 읽는 것: 글자(과목 이름·강의실·시각 숫자). 이름은 사람이 상자 그림을 보며 적고,
@@ -299,7 +299,8 @@ class CaptureEntry {
   final CaptureBlock block;
   final String name;
   final String room;
-  const CaptureEntry(this.block, this.name, this.room);
+  final String professor;
+  const CaptureEntry(this.block, this.name, this.room, [this.professor = '']);
 }
 
 /// 이름이 같은 상자끼리 한 과목으로 묶는다. 이름이 빈 상자와 일요일(앱 시간표에 없음)은 뺀다.
@@ -312,6 +313,7 @@ List<TimetableCourse> coursesFromCapture(
   required String Function(int i) newId,
 }) {
   final groups = <String, List<ClassSlot>>{};
+  final professors = <String, String>{}; // 과목마다 처음 적힌 교수
   for (final e in entries) {
     final name = e.name.trim();
     if (name.isEmpty || e.block.weekday > 6) continue;
@@ -325,7 +327,10 @@ List<TimetableCourse> coursesFromCapture(
       floor: hit?.floor ?? (room.isEmpty ? null : floorFromRoom(room)),
       room: room.isEmpty ? null : (hit?.room ?? room),
     );
-    if (slot.isValid) (groups[name] ??= []).add(slot);
+    if (!slot.isValid) continue;
+    (groups[name] ??= []).add(slot);
+    final prof = e.professor.trim();
+    if (prof.isNotEmpty) professors.putIfAbsent(name, () => prof);
   }
   // 새 과목의 색: 쓰지 않은 색부터, 다 쓰면 차례로(TimetableStore.nextColorIndex와 같은 규칙).
   final free = [for (var c = 0; c < 8; c++) if (!usedColors.contains(c)) c];
@@ -335,6 +340,7 @@ List<TimetableCourse> coursesFromCapture(
       TimetableCourse(
         id: newId(i),
         name: g.key,
+        professor: professors[g.key],
         colorIndex: i < free.length ? free[i++] : (usedColors.length + i++) % 8,
         slots: g.value..sort((a, b) => a.weekday != b.weekday ? a.weekday - b.weekday : a.startMin - b.startMin),
       ),

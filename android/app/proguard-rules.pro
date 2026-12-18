@@ -33,3 +33,10 @@
 -keepclassmembers,allowobfuscation class * {
   @com.google.gson.annotations.SerializedName <fields>;
 }
+
+
+# google_mlkit_text_recognition: 플러그인이 중국어·데바나가리·일본어 인식기 클래스도
+# 참조하지만 앱은 한국어 모델만 넣는다. 없는 클래스라고 R8이 멈추지 않게.
+-dontwarn com.google.mlkit.vision.text.chinese.**
+-dontwarn com.google.mlkit.vision.text.devanagari.**
+-dontwarn com.google.mlkit.vision.text.japanese.**

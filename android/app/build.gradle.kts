@@ -89,5 +89,7 @@ configurations.all {
 dependencies {
     // [여기에 추가하세요]
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    // 시간표 캡처의 한국어 글자 인식 모델(기기 안, google_mlkit_text_recognition)
+    implementation("com.google.mlkit:text-recognition-korean:16.0.1")
     
 }
