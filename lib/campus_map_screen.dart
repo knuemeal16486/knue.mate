@@ -15,6 +15,10 @@ import 'admin_auth_service.dart';
 import 'staff_contacts_screen.dart';
 import 'housing_screen.dart';
 import 'features/map/campus_facilities_data.dart';
+import 'features/map/facility_hours.dart';
+import 'features/map/facility_status_chip.dart';
+import 'academic_calendar.dart'
+    show CalendarCache, academicYearOf, isVacationOn;
 export 'features/map/campus_facilities_data.dart';
 
 // ─────────────────────────────────────────────────── 메인 위젯 ──
@@ -35,6 +39,11 @@ class _CampusMapScreenState extends State<CampusMapScreen>
   // 건물/시설/카테고리 순서 상태 (null이면 기본 순서)
   List<int> _buildingOrder = [];
   List<int> _facilityOrder = [];
+
+  /// 장소 탭: 지금 연 시설만 보기(저장하지 않는다).
+  bool _openNowOnly = false;
+  bool _vacation = false;
+  Timer? _minuteTick;
   List<String> _categoryOrder = ['교육', '편의', '이동', '시설'];
 
   // 숨김 목록
@@ -87,6 +96,11 @@ class _CampusMapScreenState extends State<CampusMapScreen>
     _buildingOrder = pop + rest;
 
     _facilityOrder = List.generate(kFacilities.length, (i) => i);
+    _loadVacation();
+    // 시설 영업 상태 칩이 시각을 따라가게 한다. 화면이 가려져 있으면 다시 그리지 않는다.
+    _minuteTick = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted && TickerMode.valuesOf(context).enabled) setState(() {});
+    });
     _loadCustomNames();
     _loadFavoritesAndCategories();
     // 백그라운드 Firebase 건물 동기화가 화면이 열려있는 동안 끝나도 반영되도록 구독.
@@ -95,6 +109,14 @@ class _CampusMapScreenState extends State<CampusMapScreen>
 
   void _onBuildingsUpdated() {
     if (mounted) setState(() {});
+  }
+
+  /// 방학 여부 — 기기에 저장된 학사일정만 읽는다(새 요청 없음).
+  Future<void> _loadVacation() async {
+    final now = DateTime.now();
+    final year = await CalendarCache.load(academicYearOf(now.year, now.month));
+    if (!mounted) return;
+    setState(() => _vacation = isVacationOn(year?.events ?? const [], now));
   }
 
   /// 3D 지도의 개발자 모드(편집 도구) 켜기. 캠퍼스맵에 끼운 3D 지도에는
@@ -203,6 +225,7 @@ class _CampusMapScreenState extends State<CampusMapScreen>
   @override
   void dispose() {
     kBuildingsRevision.removeListener(_onBuildingsUpdated);
+    _minuteTick?.cancel();
     _tabController.dispose();
     _searchCtrl.dispose();
     _housingFocus.dispose();
@@ -661,9 +684,13 @@ class _CampusMapScreenState extends State<CampusMapScreen>
     final orderedFacilities = _facilityOrder
         .map((i) => (i, kFacilities[i]))
         .toList();
-    final visibleFacilities = orderedFacilities
+    final now = DateTime.now();
+    final shownFacilities = orderedFacilities
         .where((e) => !_hiddenFacilityIdx.contains(e.$1))
         .toList();
+    final visibleFacilities = _openNowOnly
+        ? openNowFacilities(shownFacilities, now, vacation: _vacation)
+        : shownFacilities;
     return Column(
       children: [
         // 상단 여백은 그룹 탭(_buildPlacesTab)이 이미 잡아준다.
@@ -671,12 +698,16 @@ class _CampusMapScreenState extends State<CampusMapScreen>
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
           child: Row(
             children: [
-              Text(
-                '부속시설 목록',
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 14,
-                  color: isDark ? Colors.white70 : Colors.black54,
+              Flexible(
+                child: Text(
+                  '부속시설 목록',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                    color: isDark ? Colors.white70 : Colors.black54,
+                  ),
                 ),
               ),
               if (_hiddenFacilityIdx.isNotEmpty)
@@ -705,6 +736,34 @@ class _CampusMapScreenState extends State<CampusMapScreen>
                   ),
                 ),
               const Spacer(),
+              Semantics(
+                button: true,
+                selected: _openNowOnly,
+                child: GestureDetector(
+                  onTap: () => setState(() => _openNowOnly = !_openNowOnly),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: _openNowOnly
+                          ? primary
+                          : primary.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      '지금 연 곳',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: _openNowOnly ? Colors.white : primary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
               GestureDetector(
                 onTap: () => _showFacilityReorderSheet(isDark, primary),
                 child: Container(
@@ -735,125 +794,156 @@ class _CampusMapScreenState extends State<CampusMapScreen>
             ],
           ),
         ),
-        Expanded(
-          child: ListView.builder(
-            padding: const EdgeInsets.only(top: 8, bottom: 24),
-            itemCount: visibleFacilities.length,
-            itemBuilder: (ctx, i) {
-              final idx = visibleFacilities[i].$1;
-              final f = visibleFacilities[i].$2;
-              final displayedName = _customFacilityNames[idx] ?? f.name;
-              final isCustom = _customFacilityNames.containsKey(idx);
+        if (_openNowOnly && visibleFacilities.isEmpty)
+          Expanded(
+            child: Center(
+              child: Text(
+                '지금 연 곳이 없어요',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: isDark ? Colors.white54 : Colors.black45,
+                ),
+              ),
+            ),
+          )
+        else
+          Expanded(
+            child: ListView.builder(
+              padding: const EdgeInsets.only(top: 8, bottom: 24),
+              itemCount: visibleFacilities.length,
+              itemBuilder: (ctx, i) {
+                final idx = visibleFacilities[i].$1;
+                final f = visibleFacilities[i].$2;
+                final displayedName = _customFacilityNames[idx] ?? f.name;
+                final isCustom = _customFacilityNames.containsKey(idx);
 
-              return GestureDetector(
-                onTap: () {
-                  _searchCtrl.clear();
-                  setState(() {
-                    _searchOpen = false;
-                    _searchQuery = '';
-                  });
-                  _tabController.animateTo(0);
-                  Future.delayed(
-                    const Duration(milliseconds: 200),
-                    () => _animatedMove(f.position, 18.5),
-                  );
-                  _showFacilityDetail(f);
-                },
-                child: Container(
-                  margin: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF1E1E2E) : Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: isDark ? Colors.white12 : Colors.black12,
-                      width: 0.5,
+                return GestureDetector(
+                  onTap: () {
+                    _searchCtrl.clear();
+                    setState(() {
+                      _searchOpen = false;
+                      _searchQuery = '';
+                    });
+                    _tabController.animateTo(0);
+                    Future.delayed(
+                      const Duration(milliseconds: 200),
+                      () => _animatedMove(f.position, 18.5),
+                    );
+                    _showFacilityDetail(f);
+                  },
+                  child: Container(
+                    margin: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 6,
                     ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.03),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
+                    decoration: BoxDecoration(
+                      color: isDark ? const Color(0xFF1E1E2E) : Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: isDark ? Colors.white12 : Colors.black12,
+                        width: 0.5,
                       ),
-                    ],
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 42,
-                          height: 42,
-                          decoration: BoxDecoration(
-                            color: f.type.color.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Center(
-                            child: Icon(
-                              f.type.icon,
-                              color: f.type.color,
-                              size: 20,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Flexible(
-                                    child: Text(
-                                      displayedName,
-                                      style: TextStyle(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w700,
-                                        color: isDark
-                                            ? Colors.white
-                                            : Colors.black87,
-                                        height: 1.2,
-                                      ),
-                                    ),
-                                  ),
-                                  if (isCustom)
-                                    Padding(
-                                      padding: const EdgeInsets.only(left: 6),
-                                      child: Icon(
-                                        Icons.edit_note_rounded,
-                                        size: 14,
-                                        color: primary,
-                                      ),
-                                    ),
-                                ],
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                f.type.label,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: isDark
-                                      ? Colors.white54
-                                      : Colors.black54,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Icon(
-                          Icons.chevron_right_rounded,
-                          color: isDark ? Colors.white38 : Colors.black26,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.03),
+                          blurRadius: 8,
+                          offset: const Offset(0, 2),
                         ),
                       ],
                     ),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 42,
+                            height: 42,
+                            decoration: BoxDecoration(
+                              color: f.type.color.withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Center(
+                              child: Icon(
+                                f.type.icon,
+                                color: f.type.color,
+                                size: 20,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        displayedName,
+                                        style: TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w700,
+                                          color: isDark
+                                              ? Colors.white
+                                              : Colors.black87,
+                                          height: 1.2,
+                                        ),
+                                      ),
+                                    ),
+                                    if (isCustom)
+                                      Padding(
+                                        padding: const EdgeInsets.only(left: 6),
+                                        child: Icon(
+                                          Icons.edit_note_rounded,
+                                          size: 14,
+                                          color: primary,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                                const SizedBox(height: 4),
+                                Row(
+                                  children: [
+                                    Text(
+                                      f.type.label,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: isDark
+                                            ? Colors.white54
+                                            : Colors.black54,
+                                      ),
+                                    ),
+                                    if (f.hours != null) ...[
+                                      const SizedBox(width: 8),
+                                      Flexible(
+                                        child: FacilityStatusChip(
+                                          status: facilityStatus(
+                                            f.hours!,
+                                            now,
+                                            vacation: _vacation,
+                                          ),
+                                          now: now,
+                                          isDark: isDark,
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            color: isDark ? Colors.white38 : Colors.black26,
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                ),
-              );
-            },
+                );
+              },
+            ),
           ),
-        ),
       ],
     );
   }
@@ -2235,17 +2325,50 @@ class _CampusMapScreenState extends State<CampusMapScreen>
                         color: isDark ? Colors.white38 : Colors.black38,
                       ),
                       const SizedBox(width: 8),
-                      Text(
-                        f.detail!,
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: isDark ? Colors.white70 : Colors.black87,
-                          fontWeight: FontWeight.w500,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (f.hours != null) ...[
+                              FacilityStatusChip(
+                                status: facilityStatus(
+                                  f.hours!,
+                                  DateTime.now(),
+                                  vacation: _vacation,
+                                ),
+                                now: DateTime.now(),
+                                isDark: isDark,
+                              ),
+                              const SizedBox(height: 3),
+                            ],
+                            Text(
+                              f.detailFor(vacation: _vacation)!,
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: isDark ? Colors.white70 : Colors.black87,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
                   ),
                 ),
+                if (f.hours != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        '운영 시간은 바뀔 수 있어요',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: isDark ? Colors.white38 : Colors.black38,
+                        ),
+                      ),
+                    ),
+                  ),
               ],
               // 버튼
               Padding(
