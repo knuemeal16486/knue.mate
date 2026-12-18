@@ -596,6 +596,7 @@ Flutter를 올리면 `refresh_indicator.dart`의 `_kDragContainerExtentPercentag
 (`isVacationOn`). 새 요청은 없다. **공휴일은 모른다** — 주말 휴무 시설이 공휴일에 "영업 중"으로 뜬다.
 ⚠️ 13곳의 값은 예전 글자를 그대로 옮긴 것이고 출처를 모른다(기숙사 식당 07:00~19:00 등). 사용자가 실제 시간(학기/방학)을 확인해 주기로 했다.
 시간을 모르는 시설에는 칩을 붙이지 않는다.
+그림 확인: `flutter test test/facility_preview.dart` → build/facility_preview_{list,open_now,detail}.png(상태는 돌리는 시각 기준, google_fonts 예외로 "실패"가 찍혀도 PNG는 나온다).
 
 ## 탭 수명 (2026-11-25 확인)
 
