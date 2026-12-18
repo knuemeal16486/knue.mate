@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
+import 'facility_hours.dart';
+
 /// 캠퍼스 내·외부 부속시설 분류.
 enum FacilityType {
   restaurant,
@@ -107,9 +109,7 @@ extension FacilityTypeExt on FacilityType {
     FacilityType.laundry ||
     FacilityType.bookstore => 16.0,
     FacilityType.printer || FacilityType.ev => 16.5,
-    FacilityType.toilet ||
-    FacilityType.gym ||
-    FacilityType.department => 17.0,
+    FacilityType.toilet || FacilityType.gym || FacilityType.department => 17.0,
   };
 
   String get category => switch (this) {
@@ -136,7 +136,17 @@ class MapFacility {
   final String name;
   final FacilityType type;
   final LatLng position;
-  final String? detail;
+  final String? _detail;
+
+  /// 운영 시간. 있으면 "지금 열렸나"를 계산하고 [detail] 글자도 여기서 만든다.
+  final FacilityHours? hours;
+
+  /// 상세 카드에 보이는 한 줄. 운영 시간이 있으면 그 글자, 없으면 넘겨받은 글자.
+  String? get detail => detailFor(vacation: false);
+
+  /// 방학 값까지 반영한 한 줄.
+  String? detailFor({required bool vacation}) =>
+      hours == null ? _detail : facilityHoursText(hours!, vacation: vacation);
 
   /// null이 아니면 개발자 모드로 추가된 위치(Firestore 문서 id) —
   /// 코드에 박힌 [kFacilities]와 구분해 삭제 버튼을 보여줄 때 쓴다.
@@ -146,9 +156,10 @@ class MapFacility {
     required this.name,
     required this.type,
     required this.position,
-    this.detail,
+    String? detail,
+    this.hours,
     this.adminId,
-  });
+  }) : _detail = detail;
 }
 
 final List<MapFacility> kFacilities = [
@@ -156,79 +167,88 @@ final List<MapFacility> kFacilities = [
     name: '연수원 공감 ',
     type: FacilityType.cafe,
     position: LatLng(36.613702, 127.356901),
-    detail: '09:00~18:00',
+    hours: FacilityHours([HourRange.hm(9, 0, 18, 0)]),
   ),
   const MapFacility(
     name: '도서관 공감',
     type: FacilityType.cafe,
     position: LatLng(36.609039, 127.358218),
-    detail: '08:00~20:00',
+    hours: FacilityHours([HourRange.hm(8, 0, 20, 0)]),
   ),
   const MapFacility(
     name: '브리드 커피',
     type: FacilityType.cafe,
     position: LatLng(36.6083883, 127.3600495),
-    detail: '09:00~18:00',
+    hours: FacilityHours([HourRange.hm(9, 0, 18, 0)]),
   ),
   const MapFacility(
     name: 'CU 학생회관',
     type: FacilityType.convenience,
     position: LatLng(36.6084443, 127.3595452),
-    detail: '24시간 무인',
+    hours: FacilityHours.allDay(note: '무인'),
   ),
   const MapFacility(
     name: 'CU 다정관',
     type: FacilityType.convenience,
     position: LatLng(36.613345, 127.359776),
-    detail: '24시간 무인',
+    hours: FacilityHours.allDay(note: '무인'),
   ),
   const MapFacility(
     name: '교원대 우체국',
     type: FacilityType.post,
     position: LatLng(36.6084174, 127.3594701),
-    detail: '09:00~18:00 (주말 휴무)',
+    hours: FacilityHours([
+      HourRange.hm(9, 0, 18, 0),
+    ], byWeekday: kWeekendClosed),
   ),
   const MapFacility(
     name: '학생회관 식당',
     type: FacilityType.restaurant,
     position: LatLng(36.6082839, 127.3597920),
-    detail: '11:00~14:00 / 17:00~19:00',
+    hours: FacilityHours([
+      HourRange.hm(11, 0, 14, 0),
+      HourRange.hm(17, 0, 19, 0),
+    ]),
   ),
   const MapFacility(
     name: '교내 서점',
     type: FacilityType.bookstore,
     position: LatLng(36.6083582, 127.3595345),
-    detail: '09:00~18:00 (주말 휴무)',
+    hours: FacilityHours([
+      HourRange.hm(9, 0, 18, 0),
+    ], byWeekday: kWeekendClosed),
   ),
   const MapFacility(
     name: '기숙사 식당',
     type: FacilityType.restaurant,
     position: LatLng(36.612830, 127.360559),
-    detail: '07:00~19:00',
+    hours: FacilityHours([HourRange.hm(7, 0, 19, 0)]),
   ),
   const MapFacility(
     name: '농협은행 교원대출장소',
     type: FacilityType.bank,
     position: LatLng(36.6084551, 127.3569837),
-    detail: '09:00~16:00 (주말 휴무)',
+    hours: FacilityHours([
+      HourRange.hm(9, 0, 16, 0),
+    ], byWeekday: kWeekendClosed),
   ),
   const MapFacility(
     name: 'CU 뉴교원대원룸점',
     type: FacilityType.convenience,
     position: LatLng(36.609641, 127.355747),
-    detail: '24시간',
+    hours: FacilityHours.allDay(),
   ),
   const MapFacility(
     name: 'CU 한국교원대점',
     type: FacilityType.convenience,
     position: LatLng(36.6071352, 127.3536792),
-    detail: '24시간',
+    hours: FacilityHours.allDay(),
   ),
   const MapFacility(
     name: '셀프빨래방',
     type: FacilityType.laundry,
     position: LatLng(36.6093335, 127.3556359),
-    detail: '24시간 무인',
+    hours: FacilityHours.allDay(note: '무인'),
   ),
   const MapFacility(
     name: '카페 시즌',
