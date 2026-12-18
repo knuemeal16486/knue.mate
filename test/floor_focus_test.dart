@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knue_mate/features/map/floor_focus.dart';
@@ -42,13 +41,13 @@ void main() {
     final s = _shape(-1, below: 1);
     expect(s.z1, closeTo(baseZ, 1e-9));
     expect(s.z0, closeTo(baseZ - h / 4, 1e-9));
-    expect(s.underDashes, isNotEmpty);
+    expect(s.underEdges.computeMetrics(), isNotEmpty);
     expect(s.underPlate.getBounds().isEmpty, isFalse);
   });
 
   test('지하가 없으면 땅속 상자를 만들지 않는다', () {
     final s = _shape(2);
-    expect(s.underDashes, isEmpty);
+    expect(s.underEdges.computeMetrics(), isEmpty);
     expect(s.underPlate.getBounds().isEmpty, isTrue);
     expect(s.underFront.getBounds().isEmpty, isTrue);
   });
@@ -118,11 +117,11 @@ void main() {
     expect(s.plate.getBounds().isEmpty, isFalse);
     expect(s.ghostBack.getBounds().isEmpty, isTrue);
     expect(s.bandFront.getBounds().isEmpty, isTrue);
-    expect(s.plate.getBounds().contains(s.labelAnchor), isTrue);
+    expect(s.bounds, s.plate.getBounds());
   });
 
-  test('이름표 자리는 지붕 위', () {
-    final s = _shape(2);
-    expect(s.roof.getBounds().contains(s.labelAnchor), isTrue);
+  test('차지하는 자리는 지붕(땅속 상자는 빼고)', () {
+    final s = _shape(-1, below: 1);
+    expect(s.bounds, s.roof.getBounds());
   });
 }

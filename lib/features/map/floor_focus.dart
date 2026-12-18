@@ -6,9 +6,12 @@ import '../../housing_iso.dart' show BaseBuilding, IsoProjection, buildingBaseZ;
 // 건물 층 보기의 도형. 건물을 유리처럼 비우고, 고른 층만 앞이 트인 쟁반으로 낸다.
 // 여기선 좌표만 만든다 — 색·굵기는 HousingMapPainter가 정한다.
 
+/// 층 보기의 강조색(청록). 지도의 층 쟁반·이름표와 화면의 층 줄·층 카드가 같이 쓴다.
+const kFloorFocusColor = Color(0xFF00897B);
+
 /// 한 건물 조각의 층 보기 도형. 좌표는 [IsoProjection.project]가 낸 화면 좌표다.
 class FloorFocusShape {
-  /// 평면 시점: [plate](바닥 윤곽)와 [labelAnchor]만 쓴다.
+  /// 평면 시점: [plate](바닥 윤곽)만 쓴다.
   final bool flat;
 
   /// 그 층의 바닥·천장 높이(세계 z).
@@ -43,10 +46,10 @@ class FloorFocusShape {
   final Path underPlate, underFront;
 
   /// 땅속 상자의 모서리 — 점선으로 긋는다.
-  final List<(Offset, Offset)> underDashes;
+  final Path underEdges;
 
-  /// 지붕 중심.
-  final Offset labelAnchor;
+  /// 화면에서 차지하는 자리(땅 위 부분). 이름표를 이 위에 띄운다.
+  Rect get bounds => (flat ? plate : roof).getBounds();
 
   const FloorFocusShape({
     required this.flat,
@@ -64,8 +67,7 @@ class FloorFocusShape {
     required this.floorLines,
     required this.underPlate,
     required this.underFront,
-    required this.underDashes,
-    required this.labelAnchor,
+    required this.underEdges,
   });
 }
 
@@ -132,7 +134,6 @@ FloorFocusShape buildFloorFocus(
   ];
   final frontCount = front.where((f) => f).length;
 
-  final c = b.center;
   if (p.topDown) {
     final empty = Path();
     return FloorFocusShape(
@@ -151,16 +152,17 @@ FloorFocusShape buildFloorFocus(
       floorLines: empty,
       underPlate: empty,
       underFront: empty,
-      underDashes: const [],
-      labelAnchor: p.project(c.dx, c.dy),
+      underEdges: empty,
     );
   }
 
   final ghostBack = Path(), ghostFront = Path(), edges = Path();
   final bandBack = Path(), bandFront = Path(), floorLines = Path();
-  final underFront = Path();
-  final dashes = <(Offset, Offset)>[];
+  final underFront = Path(), underEdges = Path();
   final dashedPosts = <int>{};
+  void line(Path path, Offset a, Offset c) => path
+    ..moveTo(a.dx, a.dy)
+    ..lineTo(c.dx, c.dy);
   void wall(Path path, int i, double za, double zb) {
     final j = (i + 1) % n;
     path.addPolygon([at(i, zb), at(j, zb), at(j, za), at(i, za)], true);
@@ -183,15 +185,13 @@ FloorFocusShape buildFloorFocus(
     }
     for (var k = 1; k < floors; k++) {
       final z = baseZ + fh * k;
-      floorLines
-        ..moveTo(at(i, z).dx, at(i, z).dy)
-        ..lineTo(at(j, z).dx, at(j, z).dy);
+      line(floorLines, at(i, z), at(j, z));
     }
     if (under > 0) {
       wall(underFront, i, bottom, baseZ);
-      dashes.add((at(i, bottom), at(j, bottom)));
+      line(underEdges, at(i, bottom), at(j, bottom));
       for (final v in [i, j]) {
-        if (dashedPosts.add(v)) dashes.add((at(v, bottom), at(v, baseZ)));
+        if (dashedPosts.add(v)) line(underEdges, at(v, bottom), at(v, baseZ));
       }
     }
   }
@@ -212,7 +212,6 @@ FloorFocusShape buildFloorFocus(
     floorLines: floorLines,
     underPlate: under > 0 ? plateAt(bottom) : Path(),
     underFront: underFront,
-    underDashes: dashes,
-    labelAnchor: p.project(c.dx, c.dy, top),
+    underEdges: underEdges,
   );
 }

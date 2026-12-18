@@ -1,11 +1,12 @@
 import 'dart:convert';
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show mapEquals;
+import 'package:flutter/foundation.dart' show mapEquals, setEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 
 import 'campus_greenery.dart';
+import 'features/map/floor_focus.dart';
 import 'housing_model.dart' show IsochroneCenter;
 import 'stall_align.dart';
 import 'ui_utils.dart' show KnueTokens;
@@ -2290,6 +2291,10 @@ class HousingMapPainter extends CustomPainter {
   /// 호출부가 문턱(0.7배)을 넘을 때만 바꿔 넘긴다. null이면 배율로 정한다.
   final bool? windowsVisible;
 
+  /// 건물 층 보기. 있으면 그 건물은 평소 차례에서 빼고, 맨 위에 유리 건물과
+  /// 고른 층을 그린다([_paintFloorFocus]). null이면 예전 그림 그대로다.
+  final FloorFocusPaint? floorFocus;
+
   HousingMapPainter({
     required this.buildings,
     required this.roads,
@@ -2310,6 +2315,7 @@ class HousingMapPainter extends CustomPainter {
     this.walkGuideMeters,
     this.layer = HousingMapLayer.all,
     this.windowsVisible,
+    this.floorFocus,
   }) : super(repaint: layer == HousingMapLayer.base ? null : view);
 
   @override
@@ -2354,7 +2360,10 @@ class HousingMapPainter extends CustomPainter {
     }
     // 수목은 건물보다 아래 층에 그려 고층 건물(다정관·다감관 등) 지붕 위로 나무가 덮이지 않게 한다.
     _paintTrees(canvas);
+    final focused = floorFocus?.ids ?? const <String>{};
     for (final b in buildings) {
+      // 층 보기 중인 건물은 이름표 층이 유리로 그린다.
+      if (focused.contains(b.building.id)) continue;
       _paintBuilding(canvas, b);
     }
     _paintBuildingNumbers(canvas);
@@ -2362,6 +2371,7 @@ class HousingMapPainter extends CustomPainter {
 
   /// 배율에 따라 크기가 달라지는 것들(화면에서 늘 같은 크기로 보이게 그린다).
   void _paintOverlay(Canvas canvas) {
+    _paintFloorFocus(canvas);
     _paintLandmarkBadges(canvas);
     // 도보 등시선 뱃지 핀 (건물 위 상단 레이어에 3분/5분/10분 라벨 및 기준점 핀)
     if (isochroneCenter != null && projection != null) {
@@ -3197,6 +3207,8 @@ class HousingMapPainter extends CustomPainter {
           if (showBuildingNumbers && b.building.isCampus && !b.highlighted) {
             return false;
           }
+          // 층 보기 중인 건물은 층 이름표가 대신한다.
+          if (floorFocus?.ids.contains(b.building.id) ?? false) return false;
           return b.cachedBadgePainter != null;
         }).toList()..sort((x, y) {
           if (x.highlighted != y.highlighted) return x.highlighted ? -1 : 1;
@@ -3265,6 +3277,80 @@ class HousingMapPainter extends CustomPainter {
       tp.paint(canvas, Offset(-tp.width / 2, -tp.height / 2));
       canvas.restore();
     }
+  }
+
+  /// 건물 층 보기: 건물은 유리(12%)로, 고른 층은 앞이 트인 청록 쟁반으로.
+  /// 지하층은 땅속 상자를 점선으로 그리고 그 안에 놓는다. 선 굵기와 이름표는
+  /// 확대해도 화면에서 같은 크기다.
+  void _paintFloorFocus(Canvas canvas) {
+    final f = floorFocus;
+    if (f == null || f.shapes.isEmpty) return;
+    final k = 1.0 / viewScale;
+    const teal = kFloorFocusColor;
+    final ghost = isDark ? const Color(0xFFB0BEC5) : const Color(0xFF78909C);
+    final hsl = HSLColor.fromColor(teal);
+    final plateColor = hsl
+        .withLightness((hsl.lightness + 0.22).clamp(0.0, 1.0))
+        .toColor();
+    Paint fill(Color c, [double alpha = 1]) =>
+        Paint()..color = c.withValues(alpha: alpha);
+    Paint stroke(Color c, double alpha, double width) => Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = width * k
+      ..strokeJoin = StrokeJoin.round
+      ..color = c.withValues(alpha: alpha);
+    final ghostFill = fill(ghost, 0.12);
+    final ghostEdge = stroke(ghost, 0.75, 1);
+    final tealEdge = stroke(teal, 1, 2);
+
+    for (final s in f.shapes) {
+      if (s.flat) {
+        canvas.drawPath(s.plate, fill(teal, 0.45));
+        canvas.drawPath(s.plate, tealEdge);
+        continue;
+      }
+      // 땅속 상자 → 뒤 유령 → 그 층 → 앞 유령·지붕 순. 앞벽을 나중에 얹어야
+      // 쟁반 안이 들여다보인다.
+      canvas.drawPath(s.underPlate, fill(ghost, 0.10));
+      canvas.drawPath(s.underFront, fill(ghost, 0.08));
+      canvas.drawPath(
+        _dashPath(s.underEdges, 5 * k, 4 * k),
+        stroke(ghost, 0.7, 1),
+      );
+      canvas.drawPath(s.ghostBack, ghostFill);
+      canvas.drawPath(s.plate, fill(plateColor));
+      canvas.drawPath(s.bandBack, fill(teal));
+      canvas.drawPath(s.bandFront, fill(teal, 0.30));
+      canvas.drawPath(s.plate, tealEdge);
+      canvas.drawPath(s.ceiling, tealEdge);
+      canvas.drawPath(s.ghostFront, ghostFill);
+      canvas.drawPath(s.edges, ghostEdge);
+      canvas.drawPath(s.roof, ghostFill);
+      canvas.drawPath(s.roof, ghostEdge);
+      canvas.drawPath(s.floorLines, stroke(ghost, 0.55, 0.8));
+    }
+
+    if (f.label.isEmpty) return;
+    // 이름표는 건물 위에 띄운다 — 지붕 한가운데 두면 맨 위층 쟁반을 가린다.
+    var box = f.shapes.first.bounds;
+    for (final s in f.shapes.skip(1)) {
+      box = box.expandToInclude(s.bounds);
+    }
+    final tp = _badgePainter(f.label, true);
+    final w = (tp.width + 14) * k, h = (tp.height + 7) * k;
+    final rect = Rect.fromCenter(
+      center: Offset(box.center.dx, box.top - h / 2 - 5 * k),
+      width: w,
+      height: h,
+    );
+    final pill = RRect.fromRectAndRadius(rect, Radius.circular(11 * k));
+    canvas.drawRRect(pill, fill(teal));
+    canvas.drawRRect(pill, stroke(Colors.white, 1, 1));
+    canvas.save();
+    canvas.translate(rect.center.dx, rect.center.dy);
+    canvas.scale(k);
+    tp.paint(canvas, Offset(-tp.width / 2, -tp.height / 2));
+    canvas.restore();
   }
 
   /// 선택된 건물에서 교원대 정문까지 도보 점선 경로 및 소요 시간 가이드 캡슐
@@ -3785,7 +3871,11 @@ class HousingMapPainter extends CustomPainter {
       old.isDark != isDark ||
       old.origin != origin ||
       old.isochroneCenter != isochroneCenter ||
-      old.shadows != shadows;
+      old.shadows != shadows ||
+      // 바닥 층은 건물을 건너뛸 뿐이라, 같은 건물 안에서 층만 바뀔 땐 그대로 둔다.
+      (layer == HousingMapLayer.base
+          ? !setEquals(old.floorFocus?.ids, floorFocus?.ids)
+          : !identical(old.floorFocus, floorFocus));
 }
 
 /// 교내 건물 지붕 색 (네이버 지도 정밀 매칭: 정갈하고 눈부신 순백색 화이트 #FFFFFF)
