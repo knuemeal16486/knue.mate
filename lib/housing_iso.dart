@@ -3331,10 +3331,10 @@ class HousingMapPainter extends CustomPainter {
     }
 
     if (f.label.isEmpty) return;
-    // 이름표는 건물 위에 띄운다 — 지붕 한가운데 두면 맨 위층 쟁반을 가린다.
-    var box = f.shapes.first.bounds;
+    // 이름표는 그 층 바로 위에 띄운다 — 층 한가운데 두면 쟁반 안을 가린다.
+    var box = f.shapes.first.labelBounds;
     for (final s in f.shapes.skip(1)) {
-      box = box.expandToInclude(s.bounds);
+      box = box.expandToInclude(s.labelBounds);
     }
     final tp = _badgePainter(f.label, true);
     final w = (tp.width + 14) * k, h = (tp.height + 7) * k;

@@ -48,8 +48,9 @@ class FloorFocusShape {
   /// 땅속 상자의 모서리 — 점선으로 긋는다.
   final Path underEdges;
 
-  /// 화면에서 차지하는 자리(땅 위 부분). 이름표를 이 위에 띄운다.
-  Rect get bounds => (flat ? plate : roof).getBounds();
+  /// 이름표를 띄울 자리: 그 층 천장 윤곽의 범위. 지붕 위에 띄우면 높은 건물에서
+  /// 이름표가 층과 멀어지고 화면 위쪽 검색창·칩에 가린다.
+  Rect get labelBounds => (flat ? plate : ceiling).getBounds();
 
   const FloorFocusShape({
     required this.flat,

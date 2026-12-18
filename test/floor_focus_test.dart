@@ -117,11 +117,13 @@ void main() {
     expect(s.plate.getBounds().isEmpty, isFalse);
     expect(s.ghostBack.getBounds().isEmpty, isTrue);
     expect(s.bandFront.getBounds().isEmpty, isTrue);
-    expect(s.bounds, s.plate.getBounds());
+    expect(s.labelBounds, s.plate.getBounds());
   });
 
-  test('차지하는 자리는 지붕(땅속 상자는 빼고)', () {
-    final s = _shape(-1, below: 1);
-    expect(s.bounds, s.roof.getBounds());
+  test('이름표 자리는 그 층 천장 — 높은 건물에서도 층 바로 위', () {
+    final low = _shape(1), high = _shape(4);
+    expect(low.labelBounds, low.ceiling.getBounds());
+    expect(high.labelBounds.top, lessThan(low.labelBounds.top));
+    expect(low.labelBounds.top, greaterThan(low.roof.getBounds().top));
   });
 }

@@ -23,6 +23,9 @@ import 'housing_view3d.dart';
 import 'housing_view3d_screen.dart';
 import 'building_data.dart' show BuildingData, kBuildings;
 import 'campus_building_info.dart';
+import 'features/map/building_levels.dart';
+import 'features/map/floor_focus.dart';
+import 'features/map/floor_levels_ui.dart';
 import 'ui_utils.dart';
 
 /// 자취방 지도.
@@ -55,11 +58,30 @@ class HousingFocusRequest {
   final String? buildingName;
   final double? lat, lon;
   final int seq;
+
+  /// 강의실 요청일 때: 건물 안내 자료의 층 값([FloorData.floor])과 호실 글자.
+  final dynamic floor;
+  final String? room;
   const HousingFocusRequest.building(this.buildingName, this.seq)
     : lat = null,
-      lon = null;
+      lon = null,
+      floor = null,
+      room = null;
   const HousingFocusRequest.at(this.lat, this.lon, this.seq)
-    : buildingName = null;
+    : buildingName = null,
+      floor = null,
+      room = null;
+
+  /// 강의실 검색 결과: [buildingName](건물 안내 자료의 이름)의 [floor]층을 고른 채로 연다.
+  /// 지도에서 건물을 못 찾으면 [lat]·[lon]으로 옮긴다.
+  const HousingFocusRequest.room(
+    this.buildingName,
+    this.floor,
+    this.room,
+    this.seq, {
+    this.lat,
+    this.lon,
+  });
 }
 
 class HousingScreen extends StatefulWidget {
@@ -446,15 +468,32 @@ class _HousingScreenState extends State<HousingScreen>
     if (r == null || !mounted || _loading) return;
     final name = r.buildingName;
     if (name != null) {
-      final b = _findBuildingByName(name);
+      // 강의실 요청의 이름은 건물 안내 자료의 이름이다 — 지도 이름과 다를 수 있어
+      // (좌표로 이어진 건물) 안내 자료에 이어진 건물부터 찾는다.
+      final b =
+          (r.floor != null ? _buildingOfInfo(name) : null) ??
+          _findBuildingByName(name);
       if (b != null) {
         setState(() {
           _campusMode = _campusMode || b.isCampus;
+          _isListView = false;
           _peekBuilding = b;
+          final floors = r.floor == null ? null : _peekFloors();
+          final level = floors == null
+              ? null
+              : levelOf(floors.levels, r.floor);
+          _levelInfoName = level == null ? null : floors!.info.name;
+          _levelNumber = level?.number;
+          _levelRoom = level == null ? null : r.room;
           _rebuild();
         });
         _focusBuilding(b, openDetail: false);
         return;
+      }
+      if (r.floor != null) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(const SnackBar(content: Text('지도에서 건물을 찾지 못했어요')));
       }
     }
     if (r.lat != null && r.lon != null) {
@@ -478,6 +517,109 @@ class _HousingScreenState extends State<HousingScreen>
         ? _overrides[b.id]!.name
         : b.officialName,
   );
+
+  /// 건물 안내 자료([BuildingData.name])에 이어진 지도 건물.
+  BaseBuilding? _buildingOfInfo(String infoName) {
+    final byId = _campusInfoById;
+    for (final b in _effectiveBuildings) {
+      if (byId[b.id]?.name == infoName) return b;
+    }
+    return null;
+  }
+
+  // ── 건물 층 보기 ──
+  // 교내 건물을 고르면 층 줄이 뜨고, 층을 누르면 지도가 그 층을 보여 준다
+  // (features/map/floor_focus.dart). 층은 건물 안내 자료 단위로 기억한다 — 같은
+  // 건물의 다른 조각을 눌러도 유지되고, 다른 건물을 고르면 build가 푼다.
+  String? _levelInfoName;
+  int? _levelNumber;
+
+  /// 강의실 검색에서 찾던 호실. 층 카드가 강조한다.
+  String? _levelRoom;
+
+  /// painter 두 층에 넘기는 층 보기. 건물·층·시점이 그대로면 같은 객체를 다시
+  /// 준다 — 매번 새로 만들면 지도 바닥 층이 build마다 다시 그려진다.
+  FloorFocusPaint? _floorFocus;
+  (List<IsoBuilding>, String, int)? _floorFocusKey;
+
+  /// 지금 고른 건물의 층 자료: 안내 자료·층 목록·같은 자료에 이어진 지도 조각.
+  /// 교내 건물이 아니거나 층을 못 읽는 건물이면 null.
+  ({BuildingData info, BuildingLevels levels, List<BaseBuilding> pieces})?
+  _peekFloors() {
+    final peek = _peekBuilding;
+    if (peek == null || !peek.isCampus) return null;
+    final byId = _campusInfoById;
+    final info = byId[peek.id];
+    if (info == null) return null;
+    final levels = buildingLevels(info);
+    if (levels == null) return null;
+    return (
+      info: info,
+      levels: levels,
+      pieces: [
+        for (final b in _effectiveBuildings)
+          if (identical(byId[b.id], info)) b,
+      ],
+    );
+  }
+
+  void _clearLevel() {
+    _levelInfoName = null;
+    _levelNumber = null;
+    _levelRoom = null;
+  }
+
+  /// 층 줄의 칸을 눌렀다: 다른 층이면 그 층, 같은 층이면 푼다.
+  void _onTapLevel(String infoName, int number) {
+    setState(() {
+      if (_levelInfoName == infoName && _levelNumber == number) {
+        _clearLevel();
+      } else {
+        _levelInfoName = infoName;
+        _levelNumber = number;
+        _levelRoom = null;
+      }
+    });
+  }
+
+  FloorFocusPaint? _floorFocusFor(
+    ({BuildingData info, BuildingLevels levels, List<BaseBuilding> pieces})?
+    floors,
+    Level? level,
+  ) {
+    if (floors == null || level == null || floors.pieces.isEmpty) {
+      _floorFocusKey = null;
+      return null;
+    }
+    final key = _floorFocusKey;
+    final cached = _floorFocus;
+    if (cached != null &&
+        key != null &&
+        identical(key.$1, _buildings) &&
+        key.$2 == floors.info.name &&
+        key.$3 == level.number) {
+      return cached;
+    }
+    final proj = _proj;
+    // 먼 조각부터 그려야 가까운 조각이 위에 온다.
+    final pieces = [...floors.pieces]
+      ..sort((a, b) => proj.depthKey(a).compareTo(proj.depthKey(b)));
+    _floorFocusKey = (_buildings, floors.info.name, level.number);
+    return FloorFocusPaint(
+      ids: {for (final b in pieces) b.id},
+      shapes: [
+        for (final b in pieces)
+          buildFloorFocus(
+            b,
+            proj,
+            level: level.number,
+            above: floors.levels.above,
+            below: floors.levels.below,
+          ),
+      ],
+      label: '${floors.info.name} ${level.label}',
+    );
+  }
 
   /// 캠퍼스맵이 보낸 위도·경도 자리의 건물: 그 좌표를 가진 캠퍼스맵 건물에
   /// 이어진 3D 건물, 없으면 그 점을 품은 건물.
@@ -1703,6 +1845,22 @@ class _HousingScreenState extends State<HousingScreen>
         var hudBottom = _peekBuilding != null
             ? (peekHasShops ? 180.0 : 150.0)
             : barBase;
+
+        // 건물 층 보기. 다른 건물을 골랐으면(또는 고른 건물이 없으면) 층을 푼다.
+        final floors = _isListView ? null : _peekFloors();
+        if (_levelNumber != null && floors?.info.name != _levelInfoName) {
+          _clearLevel();
+        }
+        final level = floors == null || _levelNumber == null
+            ? null
+            : floors.levels.byNumber(_levelNumber!);
+        _floorFocus = _floorFocusFor(floors, level);
+        // 층 카드는 호실 수만큼 커지되 화면의 38%를 넘지 않는다.
+        final floorCardMax = math.min(
+          300.0,
+          MediaQuery.sizeOf(context).height * 0.38,
+        );
+        if (level != null) hudBottom = math.max(hudBottom, floorCardMax + 28);
         if (showCompareBar) {
           hudBottom = math.max(hudBottom, compareBottom + compareBarH + barGap);
         }
@@ -1900,8 +2058,46 @@ class _HousingScreenState extends State<HousingScreen>
                                     ),
                                   ),
 
+                                // 층 선택 줄(네이버 실내 지도식). 오른쪽엔 회전·확대 도구가
+                                // 있어 왼쪽에 둔다. 칸이 많으면 안에서 스크롤한다.
+                                if (floors != null)
+                                  Positioned(
+                                    left: 14,
+                                    top: topBase + 114,
+                                    bottom: level != null
+                                        ? floorCardMax + 28
+                                        : hudBottom,
+                                    child: Align(
+                                      alignment: Alignment.centerLeft,
+                                      child: FloorRail(
+                                        levels: floors.levels,
+                                        selected: level?.number,
+                                        onTap: (n) =>
+                                            _onTapLevel(floors.info.name, n),
+                                        isDark: isDark,
+                                      ),
+                                    ),
+                                  ),
+
+                                // 층을 골랐으면 미리보기 카드 자리에 그 층의 호실 카드.
+                                if (floors != null && level != null)
+                                  Positioned(
+                                    bottom: 16,
+                                    left: 12,
+                                    right: 12,
+                                    child: FloorLevelCard(
+                                      buildingName: floors.info.name,
+                                      level: level,
+                                      highlightRoom: _levelRoom,
+                                      onClose: () => setState(_clearLevel),
+                                      onOpenBuilding: () =>
+                                          _showDetail(_peekBuilding!),
+                                      isDark: isDark,
+                                      maxHeight: floorCardMax,
+                                    ),
+                                  )
                                 // 하단 스니크픽 미니 요약 카드 (건물 선택 시)
-                                if (!_isListView && _peekBuilding != null)
+                                else if (!_isListView && _peekBuilding != null)
                                   Positioned(
                                     bottom: 16,
                                     left: 12,
@@ -6293,6 +6489,7 @@ class _HousingScreenState extends State<HousingScreen>
                           shadows: _shadowPath,
                           projection: _proj,
                           isochroneCenter: isochrone,
+                          floorFocus: _floorFocus,
                         ),
                       ),
                     ),
@@ -6311,6 +6508,7 @@ class _HousingScreenState extends State<HousingScreen>
                           view: _transformController,
                           priceTags: priceTags,
                           isochroneCenter: isochrone,
+                          floorFocus: _floorFocus,
                         ),
                       ),
                     ),
