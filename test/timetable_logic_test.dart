@@ -21,6 +21,7 @@ TimetableCourse course(String name, List<ClassSlot> slots, {String id = ''}) =>
     TimetableCourse(id: id.isEmpty ? name : id, name: name, colorIndex: 0, slots: slots);
 
 void main() {
+  everytimeCases();
   // 2026-03-04 = 수요일
   final wed0930 = DateTime(2026, 3, 4, 9, 30);
 
@@ -167,5 +168,34 @@ void main() {
     expect(courseNameCandidates(names, '물리').take(2), ['물리교육론', '물리학실험']);
     expect(courseNameCandidates(names, '물리 학'), containsAll(['일반물리학', '현대물리학', '물리학실험']));
     expect(courseNameCandidates(names, ' '), isEmpty);
+  });
+}
+
+// 에브리타임 실제 시간표에서 본 것(2026-12-18): 교육실습처럼 시간 없는 과목, 밤 10시까지 수업,
+// 호실을 번호로만 적는 경우(자연과학관-440-0).
+void everytimeCases() {
+  test('시간 없는 과목도 저장·복원된다', () {
+    final c = course('교육실습I', const []);
+    final back = decodeTimetable(encodeTimetable([c]));
+    expect(back.single.name, '교육실습I');
+    expect(back.single.slots, isEmpty);
+    expect(nextClass(back, DateTime(2026, 3, 4, 9)), isNull);
+  });
+
+  test('밤 10시 수업까지 격자가 늘어난다', () {
+    final l = layoutWeek([course('초등미술교육방법론', [slot(4, '18:00', '22:00')])]);
+    expect((l.startHour, l.endHour), (9, 22));
+  });
+
+  test('호실 번호로 층을 짐작한다', () {
+    expect(floorFromRoom('440'), 4);
+    expect(floorFromRoom('308호'), 3);
+    expect(floorFromRoom('1103'), 11);
+    expect(floorFromRoom('B104'), isNull);
+    expect(floorFromRoom('실험실'), isNull);
+  });
+
+  test('시각 글자는 에타처럼 12시간', () {
+    expect([for (final h in [8, 12, 13, 21]) hourLabel(h)], ['8', '12', '1', '9']);
   });
 }

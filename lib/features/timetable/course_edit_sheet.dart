@@ -50,7 +50,7 @@ class _SlotDraft {
       startMin: startMin,
       endMin: endMin,
       buildingName: building,
-      floor: r.isEmpty ? null : floor,
+      floor: r.isEmpty ? null : floor ?? floorFromRoom(r),
       room: r.isEmpty ? null : r,
     );
   }
@@ -71,7 +71,7 @@ class _CourseEditSheetState extends State<CourseEditSheet> {
   @override
   void initState() {
     super.initState();
-    if (_slots.isEmpty) _addSlot();
+    if (widget.initial == null) _addSlot();
     final given = widget.courseNames;
     if (given != null) {
       _names = given;
@@ -93,9 +93,9 @@ class _CourseEditSheetState extends State<CourseEditSheet> {
   }
 
   void _addSlot() {
-    // 길이는 직전 줄(없으면 75분)을 따른다.
+    // 길이는 직전 줄(없으면 1시간 — 에타 시간표의 수업은 한 시간 단위)을 따른다.
     final last = _slots.isEmpty ? null : _slots.last;
-    final len = last == null ? 75 : last.endMin - last.startMin;
+    final len = last == null ? 60 : last.endMin - last.startMin;
     final start = last?.startMin ?? 9 * 60;
     _slots.add(_SlotDraft(last == null ? 1 : (last.weekday % 5) + 1, start, start + len, last?.building, null, null));
   }
@@ -223,6 +223,14 @@ class _CourseEditSheetState extends State<CourseEditSheet> {
           const SizedBox(height: 18),
           Text('시간', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: caption)),
           for (final s in _slots) _slotCard(s, isDark),
+          if (_slots.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                '시간 없는 과목으로 저장해요(교육실습처럼). 시간표 아래 줄에 보여요.',
+                style: TextStyle(fontSize: 12, color: caption),
+              ),
+            ),
           TextButton.icon(
             onPressed: () => setState(_addSlot),
             icon: const Icon(Icons.add_rounded),
@@ -268,7 +276,6 @@ class _CourseEditSheetState extends State<CourseEditSheet> {
                   ],
                 ),
               ),
-              if (_slots.length > 1)
                 IconButton(
                   tooltip: '이 시간 빼기',
                   icon: const Icon(Icons.close_rounded, size: 20),
@@ -306,6 +313,7 @@ class _CourseEditSheetState extends State<CourseEditSheet> {
           Padding(
             padding: const EdgeInsets.only(right: 8),
             child: TextField(
+              key: ValueKey('slot-room-${_slots.indexOf(s)}'),
               controller: s.room,
               decoration: InputDecoration(
                 labelText: '강의실',

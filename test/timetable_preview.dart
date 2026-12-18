@@ -40,15 +40,23 @@ Future<void> _loadFonts() async {
 ClassSlot _s(int d, int sh, int sm, int eh, int em, [String? b, Object? f, String? r]) =>
     ClassSlot(weekday: d, startMin: sh * 60 + sm, endMin: eh * 60 + em, buildingName: b, floor: f, room: r);
 
+// 실제 에브리타임 시간표 모양을 본떴다(3시간 연강, 밤 10시까지, 시간 없는 과목). 교수 이름은 지어낸 것.
 final _courses = [
   TimetableCourse(id: '1', name: '일반물리학', professor: '김교수', colorIndex: 0, slots: [
-    _s(1, 9, 0, 10, 15, '자연과학관', 3, '302호'),
-    _s(3, 9, 0, 10, 15, '자연과학관', 3, '302호'),
+    _s(1, 9, 0, 10, 0, '자연과학관', 3, '302호'),
+    _s(3, 9, 0, 10, 0, '자연과학관', 3, '302호'),
   ]),
-  TimetableCourse(id: '2', name: '물리교육론', colorIndex: 1, slots: [_s(2, 13, 0, 15, 45, '교육연구관', 2, '201호')]),
-  TimetableCourse(id: '3', name: '교육학개론', colorIndex: 2, slots: [_s(4, 10, 30, 11, 45, '종합교육관', 5, '501호')]),
-  TimetableCourse(id: '4', name: '역학 실험', colorIndex: 3, slots: [_s(5, 14, 0, 17, 0, '자연과학관', 1, '실험실')]),
-  TimetableCourse(id: '5', name: '대학영어', colorIndex: 4, slots: [_s(1, 13, 0, 14, 15), _s(3, 13, 0, 14, 15)]),
+  TimetableCourse(id: '2', name: '초등과학교육방법론★', professor: '이교수', colorIndex: 1, slots: [
+    _s(3, 10, 0, 13, 0, '교양학관', 2, '210'),
+  ]),
+  TimetableCourse(id: '3', name: '수리물리학II', professor: '박교수', colorIndex: 2, slots: [
+    _s(2, 10, 0, 12, 0, '자연과학관', 4, '440'),
+    _s(1, 18, 0, 19, 0, '자연과학관', 4, '440'),
+  ]),
+  TimetableCourse(id: '4', name: '전산물리학', colorIndex: 3, slots: [_s(3, 14, 0, 18, 0, '자연과학관', 4, '402')]),
+  TimetableCourse(id: '5', name: '음악실기II', professor: '정교수', colorIndex: 4, slots: [_s(2, 18, 0, 20, 0, '음악관', null, '103')]),
+  TimetableCourse(id: '6', name: '초등미술교육방법론★', colorIndex: 5, slots: [_s(4, 18, 0, 22, 0, '교양학관', 4, '410')]),
+  TimetableCourse(id: '7', name: '교육실습I', colorIndex: 6, slots: []),
 ];
 
 const _science = BuildingData(

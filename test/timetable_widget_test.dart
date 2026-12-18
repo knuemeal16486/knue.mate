@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:knue_mate/features/timetable/course_edit_sheet.dart';
 import 'package:knue_mate/features/timetable/next_class_card.dart';
 import 'package:knue_mate/features/timetable/timetable_model.dart';
+import 'package:knue_mate/features/timetable/timetable_screen.dart';
 import 'package:knue_mate/features/timetable/timetable_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -79,7 +80,63 @@ void main() {
     await tester.pumpAndSettle();
     final c = TimetableStore.courses.value.single;
     expect(c.name, '물리교육론');
-    expect((c.slots.single.weekday, c.slots.single.startMin, c.slots.single.endMin), (1, 540, 615));
+    expect((c.slots.single.weekday, c.slots.single.startMin, c.slots.single.endMin), (1, 540, 600));
+  });
+
+  testWidgets('시간을 모두 빼면 시간 없는 과목으로 저장한다', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await TimetableStore.load();
+    await tester.pumpWidget(_app(const CourseEditSheet(courseNames: [], buildings: [])));
+    await tester.enterText(find.byKey(const ValueKey('course-name')), '교육실습I');
+    await tester.tap(find.byTooltip('이 시간 빼기'));
+    await tester.pump();
+    expect(find.textContaining('시간 없는 과목'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('course-save')));
+    await tester.pumpAndSettle();
+    expect(TimetableStore.courses.value.single.slots, isEmpty);
+  });
+
+  testWidgets('시간 없는 과목은 격자 아래 줄에 나온다', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      kTimetableKey: encodeTimetable(const [
+        TimetableCourse(id: 'a', name: '역학II', colorIndex: 0, slots: [
+          ClassSlot(weekday: 1, startMin: 780, endMin: 840),
+        ]),
+        TimetableCourse(id: 'b', name: '교육실습I', colorIndex: 1, slots: []),
+      ]),
+    });
+    await tester.pumpWidget(const MaterialApp(home: TimetableScreen()));
+    await tester.pumpAndSettle();
+    expect(find.text('교육실습I'), findsOneWidget);
+    expect(find.text('1'), findsWidgets); // 13시는 '1'
+  });
+
+  testWidgets('1시간 칸에 긴 이름·교수·강의실이 들어가도 넘치지 않는다', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      kTimetableKey: encodeTimetable(const [
+        TimetableCourse(id: 'a', name: '초등도덕교육방법론★', professor: '김교수', colorIndex: 0, slots: [
+          ClassSlot(weekday: 1, startMin: 780, endMin: 840, buildingName: '자연과학관', floor: 4, room: '407'),
+        ]),
+      ]),
+    });
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const MaterialApp(home: TimetableScreen()));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('호실만 적으면 번호로 층을 채운다', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await TimetableStore.load();
+    await tester.pumpWidget(_app(const CourseEditSheet(courseNames: [], buildings: [])));
+    await tester.enterText(find.byKey(const ValueKey('course-name')), '수리물리학II');
+    await tester.enterText(find.byKey(const ValueKey('slot-room-0')), '440');
+    await tester.tap(find.byKey(const ValueKey('course-save')));
+    await tester.pumpAndSettle();
+    final s = TimetableStore.courses.value.single.slots.single;
+    expect((s.room, s.floor, s.endMin - s.startMin), ('440', 4, 60));
   });
 
   testWidgets('이름이 비면 저장하지 않는다', (tester) async {

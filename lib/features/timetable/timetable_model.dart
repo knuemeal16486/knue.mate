@@ -80,8 +80,8 @@ class TimetableCourse {
     if (v is! Map) return null;
     final id = v['id'], name = v['name'], color = v['color'], slots = v['slots'];
     if (id is! String || name is! String || name.trim().isEmpty || slots is! List) return null;
+    // 시간이 비어도 받는다(교육실습처럼 시간 없는 과목).
     final parsed = [for (final s in slots) ?ClassSlot.fromJson(s)];
-    if (parsed.isEmpty) return null;
     return TimetableCourse(
       id: id,
       name: name,

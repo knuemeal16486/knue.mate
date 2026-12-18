@@ -67,9 +67,9 @@ class _TimetableScreenState extends State<TimetableScreen> {
     if (ok == true) await TimetableStore.save(const []);
   }
 
-  void _openSlot(TimetableCourse c, ClassSlot s) {
+  void _openSlot(TimetableCourse c, ClassSlot? s) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final place = slotPlace(s);
+    final place = s == null ? '' : slotPlace(s);
     showModalBottomSheet<void>(
       context: context,
       useSafeArea: true,
@@ -82,19 +82,19 @@ class _TimetableScreenState extends State<TimetableScreen> {
               title: Text(c.name, style: const TextStyle(fontWeight: FontWeight.w800)),
               subtitle: Text(
                 [
-                  '${kWeekdayNames[s.weekday - 1]} ${hhmm(s.startMin)}~${hhmm(s.endMin)}',
+                  s == null ? '시간 없음' : '${kWeekdayNames[s.weekday - 1]} ${hhmm(s.startMin)}~${hhmm(s.endMin)}',
                   if (place.isNotEmpty) place,
                   if (c.professor != null) c.professor!,
                 ].join(' · '),
               ),
             ),
-            if (s.buildingName != null)
+            if (s?.buildingName != null)
               ListTile(
                 leading: const Icon(Icons.map_rounded),
                 title: const Text('지도에서 보기'),
                 onTap: () {
                   Navigator.pop(sheet);
-                  openSlotOnMap(context, s);
+                  openSlotOnMap(context, s!);
                 },
               ),
             ListTile(
@@ -154,7 +154,29 @@ class _TimetableScreenState extends State<TimetableScreen> {
               )
             : SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
-                child: WeekGrid(courses: courses, isDark: isDark, onTap: _openSlot),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    WeekGrid(courses: courses, isDark: isDark, onTap: _openSlot),
+                    for (final c in courses.where((c) => c.slots.isEmpty))
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: KnueCard(
+                          isDark: isDark,
+                          padding: EdgeInsets.zero,
+                          child: Material(
+                            type: MaterialType.transparency,
+                            child: ListTile(
+                              dense: true,
+                              title: Text(c.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                              subtitle: Text(['시간 없음', ?c.professor].join(' · ')),
+                              onTap: () => _openSlot(c, null),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
       ),
     );
@@ -167,13 +189,7 @@ class WeekGrid extends StatelessWidget {
   final bool isDark;
   final void Function(TimetableCourse, ClassSlot) onTap;
   final double hourHeight;
-  const WeekGrid({
-    super.key,
-    required this.courses,
-    required this.isDark,
-    required this.onTap,
-    this.hourHeight = 56,
-  });
+  const WeekGrid({super.key, required this.courses, required this.isDark, required this.onTap, this.hourHeight = 56});
 
   @override
   Widget build(BuildContext context) {
@@ -215,7 +231,7 @@ class WeekGrid extends StatelessWidget {
                       width: labelW - 4,
                       top: headH + h * hourHeight + 2,
                       child: Text(
-                        '${l.startHour + h}',
+                        hourLabel(l.startHour + h),
                         textAlign: TextAlign.right,
                         style: TextStyle(fontSize: 11, color: caption),
                       ),
@@ -250,7 +266,7 @@ class _Block extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = courseColor(course.colorIndex, isDark);
-    final place = slot.room ?? slot.buildingName ?? '';
+    final place = [?slot.buildingName, ?slot.room].join(' '); // 에타처럼 건물과 호실을 같이
     return Material(
       color: color.withValues(alpha: isDark ? 0.32 : 0.16),
       borderRadius: BorderRadius.circular(6),
@@ -259,23 +275,28 @@ class _Block extends StatelessWidget {
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(4, 3, 3, 3),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                course.name,
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, height: 1.2, color: color),
-              ),
-              if (place.isNotEmpty)
+          // 짧은 칸(1시간)에 글자가 넘치면 에타처럼 아래를 잘라 낸다.
+          child: OverflowBox(
+            alignment: Alignment.topLeft,
+            maxHeight: double.infinity,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 Text(
-                  place,
-                  maxLines: 2,
+                  course.name,
+                  maxLines: 3,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 10, height: 1.2, color: KnueTokens.caption(isDark)),
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, height: 1.2, color: color),
                 ),
-            ],
+                for (final line in [?course.professor, if (place.isNotEmpty) place])
+                  Text(
+                    line,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 10, height: 1.2, color: KnueTokens.caption(isDark)),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
