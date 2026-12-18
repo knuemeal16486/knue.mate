@@ -1053,8 +1053,10 @@ class MealCache {
     // 빈 화면보다는 낫고, 어차피 뒤에서 갱신된다.
     final raw = await JsonCache.load(key, maxAge: const Duration(days: 7));
     if (raw is Map<String, dynamic>) {
-      _mem[key] = raw;
-      return raw;
+      // 깨진 글자가 섞인 채 저장된 예전 값도 읽을 때 정리한다(cleanMealData).
+      final clean = cleanMealData(raw);
+      _mem[key] = clean;
+      return clean;
     }
     _mem.remove(key);
     return null;
@@ -1192,7 +1194,8 @@ Future<MealFetch> _fetchMealFromNetwork(DateTime date, MealSource source) async 
     //    로컬 캐시가 앞단에 생겨서 여기까지 오는 건 "처음 보는 날짜"뿐이다.
     //    실패(권한 오류 등) 시 오래 매달리지 않도록 1.5초로 줄였다.
     //    규칙 미배포 등으로 이미 실패한 적이 있으면 아예 건너뛴다.
-    final cachedMeal = FirestoreHealth.isAvailable
+    // 공용 문서는 한 번 쓰이면 굳으므로(깨진 글자가 섞인 채 올라간 것도) 읽을 때 정리한다.
+    final fromFirestore = FirestoreHealth.isAvailable
         ? await FirebaseSyncService.getMealFromFirestore(date, source)
             .timeout(const Duration(milliseconds: 1500), onTimeout: () {
             FirestoreHealth.reportFailure();
@@ -1200,6 +1203,7 @@ Future<MealFetch> _fetchMealFromNetwork(DateTime date, MealSource source) async 
           })
         : null;
 
+    final cachedMeal = fromFirestore == null ? null : cleanMealData(fromFirestore);
     if (cachedMeal != null) {
       FirestoreHealth.reportSuccess();
       // Firestore 문서에는 lastUpdated(Timestamp)처럼 JSON으로 못 바꾸는 값이

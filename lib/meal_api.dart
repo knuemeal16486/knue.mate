@@ -90,7 +90,10 @@ DateTime? _parseYmd(String? s) {
 
 /// `&amp;` 같은 표기를 글자로. CDATA 안이라 XML 파서가 풀어 주지 않는다.
 /// `&amp;`를 맨 뒤에 풀어야 "&amp;lt;"가 "<"로 두 번 풀리지 않는다.
+/// 숫자 표기(`&#034;`·`&#x22;`)도 온다 — 여러 줄 칸을 감싼 따옴표가 그렇게 왔다(2026-12 실제 응답).
 String _unescape(String s) => s
+    .replaceAllMapped(RegExp(r'&#(\d{1,6});'), (m) => _charOf(int.parse(m[1]!)))
+    .replaceAllMapped(RegExp(r'&#[xX]([0-9a-fA-F]{1,6});'), (m) => _charOf(int.parse(m[1]!, radix: 16)))
     .replaceAll('&lt;', '<')
     .replaceAll('&gt;', '>')
     .replaceAll('&quot;', '"')
@@ -98,6 +101,57 @@ String _unescape(String s) => s
     .replaceAll('&apos;', "'")
     .replaceAll('&nbsp;', ' ')
     .replaceAll('&amp;', '&');
+
+String _charOf(int code) => code > 0 && code <= 0x10FFFF ? String.fromCharCode(code) : '';
+
+// 화면에서 깨져 보이는 글자: 깨진 바이트(U+FFFD), 제어 문자, 사용자 정의 영역, 폭 없는 글자, 홀로 남은 자모
+// (입력 실수 '작으납ㅂ'), 조합용 자모. 메뉴 이름에 정상적으로 나오지 않는다.
+final _brokenChars = RegExp(
+  '[\u{FFFD}\u{0000}-\u{0008}\u{000B}\u{000C}\u{000E}-\u{001F}\u{007F}-\u{009F}\u{E000}-\u{F8FF}\u{200B}-\u{200D}\u{2060}\u{FEFF}\u{3131}-\u{318E}\u{1100}-\u{11FF}\u{A960}-\u{A97F}\u{D7B0}-\u{D7FF}]',
+);
+
+/// 메뉴 한 줄을 깨끗하게: 표기를 풀고, 칸을 감싼 따옴표와 깨진 글자를 지운다. 남는 게 없으면 ''.
+String cleanMenuText(String raw) {
+  final s = _unescape(raw)
+      .replaceAll(RegExp('["“”]'), '')
+      .replaceAll(_brokenChars, '')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
+  return RegExp(r'[가-힣A-Za-z0-9]').hasMatch(s) ? s : '';
+}
+
+/// 메뉴 줄 목록을 깨끗하게. 학교가 여러 줄 칸을 줄째로 보내서 '물닭갈비' / '&우동면사리'처럼 갈린 것은 잇는다
+/// (줄이 &·,·+·(로 시작하거나 윗줄이 &·,·+로 끝나면). 끼니 머리글·[안내] 줄·빈 줄은 뺀다.
+/// 순수 함수 — 테스트 대상. 학교 응답뿐 아니라 기기·공용 캐시에서 읽은 메뉴에도 쓴다(예전에 깨진 채 저장된 값).
+List<String> cleanMenuLines(Iterable<String> raw) {
+  final out = <String>[];
+  for (final r in raw) {
+    final s = cleanMenuText(r);
+    if (s.isEmpty || _mealHeadings.contains(s) || s.startsWith('[')) continue;
+    if (out.isNotEmpty && (RegExp(r'^[&,+(]').hasMatch(s) || RegExp(r'[&,+]$').hasMatch(out.last))) {
+      out[out.length - 1] = out.last + s;
+      continue;
+    }
+    out.add(s);
+  }
+  return out;
+}
+
+/// 저장된 식단 값(`{'meals': {'lunch': [...], …}}`)의 메뉴 줄을 [cleanMenuLines]로 다시 정리한다.
+/// 메뉴가 글자 목록이 아니면(예상 못 한 모양) 그대로 둔다.
+Map<String, dynamic> cleanMealData(Map<String, dynamic> data) {
+  final meals = data['meals'];
+  if (meals is! Map) return data;
+  return {
+    ...data,
+    'meals': {
+      for (final e in meals.entries)
+        e.key: e.value is List && (e.value as List).every((x) => x is String)
+            ? cleanMenuLines((e.value as List).cast<String>())
+            : e.value,
+    },
+  };
+}
 
 const _mealHeadings = {'조식', '중식', '석식', '아침', '점심', '저녁'};
 
@@ -108,12 +162,7 @@ List<String> dietLines(String? raw) {
   // "조식 : 백미밥…" → "백미밥…"
   final body = raw.trim().replaceFirst(RegExp(r'^(조식|중식|석식)\s*:\s*'), '');
   if (body.trim() == '정보 없음') return const [];
-  return [
-    for (final line in body.split(RegExp(r'[\r\n]+')))
-      if (_unescape(line).trim() case final s
-          when s.isNotEmpty && !_mealHeadings.contains(s) && !s.startsWith('['))
-        s,
-  ];
+  return cleanMenuLines(body.split(RegExp(r'[\r\n]+')));
 }
 
 /// 식단 API 응답을 읽는다. 믿을 수 없는 응답이면 null. 순수 함수 — 테스트 대상.

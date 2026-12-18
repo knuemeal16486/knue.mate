@@ -158,4 +158,44 @@ void main() {
     expect(dietMondayOf(DateTime(2026, 10, 4)), DateTime(2026, 9, 28));
     expect(dietMondayOf(DateTime(2026, 9, 28)), DateTime(2026, 9, 28));
   });
+
+  group('깨진 메뉴 글자 정리', () {
+    // 2026-10~12 실제 응답에서 나온 모양.
+    test('여러 줄 칸을 감싼 따옴표(&#034;)를 지우고 &로 이어진 줄을 잇는다', () {
+      final crlf = String.fromCharCodes(const [13, 10]); // 학교 응답의 줄바꿈
+      expect(
+        dietLines([' 중식 : 백미밥', '&#034;물닭갈비', '&amp;우동면사리&#034;', '배추김치 '].join(crlf)),
+        ['백미밥', '물닭갈비&우동면사리', '배추김치'],
+      );
+      expect(dietLines(['석식 : &#034;묵은지수육', '고추&amp;마늘,쌈장&#034; '].join(crlf)), ['묵은지수육', '고추&마늘,쌈장']);
+      expect(dietLines(['석식 : &#034;김피탕', '(김치피자탕수육)&#034;'].join(crlf)), ['김피탕(김치피자탕수육)']);
+      expect(dietLines('석식 : &#x22;잡곡밥&#x22;'), ['잡곡밥']);
+    });
+
+    test('홀로 남은 자모·깨진 바이트·보이지 않는 글자는 지운다', () {
+      expect(cleanMenuText('작으납ㅂ'), '작으납');
+      expect(cleanMenuText('김치찌개\u{FFFD}'), '김치찌개');
+      expect(cleanMenuText('돈까스\u{E000}\u{200B}'), '돈까스');
+      expect(cleanMenuText('\u{3000} '), '');
+      expect(cleanMenuText('ㅂ'), '');
+    });
+
+    test('정상 메뉴는 그대로', () {
+      expect(cleanMenuLines(['콩나물밥&달래양념장', '요구르트(1+1)', '샐러드 & 드레싱', '100%오렌지주스']),
+          ['콩나물밥&달래양념장', '요구르트(1+1)', '샐러드 & 드레싱', '100%오렌지주스']);
+    });
+
+    test('저장된 값도 읽을 때 정리한다', () {
+      final data = cleanMealData({
+        'meals': {
+          'lunch': ['&#034;물닭갈비', '&amp;우동면사리&#034;', '작으납ㅂ'],
+          'dinner': <String>[],
+        },
+        'other': 1,
+      });
+      expect(data['meals'], {'lunch': ['물닭갈비&우동면사리', '작으납'], 'dinner': <String>[]});
+      expect(data['other'], 1);
+      expect(cleanMealData({'meals': 'x'}), {'meals': 'x'});
+    });
+  });
 }
