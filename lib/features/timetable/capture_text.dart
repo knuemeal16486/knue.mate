@@ -226,6 +226,13 @@ String _fixDashes(String l) {
 /// 호실 숫자 자리에서 인식이 헷갈리는 글자(O → 0, l·I·| → 1).
 String _digits(String s) => s.replaceAll(RegExp('[Oo]'), '0').replaceAll(RegExp('[lI|]'), '1');
 
+// 건물 이름 조각 + 숫자를 글자로 읽은 번호('과A16-0'). 번호엔 하이픈이 있어야 한다.
+final _glyphRoom = RegExp(r'^([가-힣()]+)\s*-?\s*([0-9OoIl|ASB]+(?:-[0-9OoIl|ASB]+)+)$');
+
+/// 번호 자리의 글자를 숫자로(_digits에 더해 A → 4, S → 5, B → 8).
+String _roomDigits(String s) =>
+    _digits(s).replaceAll('A', '4').replaceAll('S', '5').replaceAll('B', '8');
+
 String _plain(String s) => s.replaceAll(RegExp(r'\s'), '');
 
 /// 에브리타임 상자 글자: 과목 이름(여러 줄일 수 있다) → 교수 → 강의실(포털 표기). 칸이 작으면 뒤가 잘린다.
@@ -258,6 +265,13 @@ BlockText parseBlockText(
         final m = _spacedRoom.firstMatch(l);
         final hit = m == null ? null : _closest(m[1]!, bIdx, _buildingBudget);
         if (hit != null) return dashed(_plain(hit.name), m![2]!);
+        // 번호의 4를 A로 읽었거나 건물과 번호 사이 하이픈이 사라진 것('과A16-0' → '과-416-0').
+        final g = _glyphRoom.firstMatch(l);
+        if (g != null) {
+          final tail = _roomDigits(g[2]!);
+          final fixed = '${g[1]}-$tail';
+          if (RegExp(r'^\d+(-\d+)+$').hasMatch(tail) && fixed != l) return fixed;
+        }
         return l;
       }(),
   ];
@@ -295,7 +309,10 @@ BlockText parseBlockText(
     final building = dash < 0 ? room : room.substring(0, dash);
     for (var k = 1; k <= 2 && k <= head.length; k++) {
       final joined = _plain(head.sublist(head.length - k).join()) + building;
-      final hit = names.firstWhere((n) => n.length > building.length && joined.endsWith(n), orElse: () => '');
+      var hit = names.firstWhere((n) => n.length > building.length && joined.endsWith(n), orElse: () => '');
+      // 끊긴 자리 글자를 한 자모 틀리게 읽었으면('교양학' / '과-416-0' — 관을 과로) 끝 글자들을 건물 이름과 견준다.
+      // 건물 조각이 이미 아는 이름이면 하지 않는다(교수 이름 + '교양학관-…'을 붙이지 않게).
+      if (hit.isEmpty && !names.contains(building)) hit = _fuzzyTail(joined, building, names);
       if (hit.isEmpty) continue;
       final leftover = joined.substring(0, joined.length - hit.length);
       room = hit + room.substring(building.length);
@@ -331,6 +348,18 @@ BlockText parseBlockText(
   // 교수·강의실이 안 보이면 칸이 작아 이름 끝이 잘렸을 수 있다.
   if (name == null && professor.isEmpty && room.isEmpty) name = _prefixMatch(joined, cIdx);
   return BlockText(name ?? joined, professor, room);
+}
+
+/// [joined]의 끝 글자들이 한 자모 차이로 맞는 건물 이름(세 글자 이상, 조각 [building]보다 긴 것). 하나뿐일 때만.
+String _fuzzyTail(String joined, String building, List<String> names) {
+  String? hit;
+  for (final n in names) {
+    if (n.length < 3 || n.length <= building.length || joined.length < n.length) continue;
+    if (jamoDistance(joined.substring(joined.length - n.length), n) > 1) continue;
+    if (hit != null && hit != n) return '';
+    hit = n;
+  }
+  return hit ?? '';
 }
 
 // 비교용: 띄어쓰기·가운뎃점을 빼고, 로마 숫자를 글자로 풀고, 인식이 헷갈리는 I(Ⅰ·l·|·1·그리스 Ι·ㅣ)를 맞춘다.
@@ -479,8 +508,32 @@ _Hit? _closest(String raw, _NameIndex idx, int Function(_Entry) budget) {
       }
     }
     if (bestName != null && !tie) hit = (name: bestName, dist: best);
+    if (hit == null && budget == _courseBudget && q.syllables >= 6) hit = _clearlyClosest(q, idx, max);
   }
   return idx.memo[memoKey] = hit;
+}
+
+/// 여섯 글자 넘는 과목 이름은 서로 멀어서, 허용 오차를 [budget] + 2까지 늘려도 가장 가까운 이름이 둘째보다 2 넘게
+/// 가까우면 그것으로 맞춘다('조능수학!육방법론' → 초등수학교육방법론 4, 초등과학교육방법론 6). 로마 숫자·영문·숫자가
+/// 다르면 여기서도 안 맞춘다.
+_Hit? _clearlyClosest(_Entry q, _NameIndex idx, int budget) {
+  final limit = budget + 2;
+  var best = limit + 1, second = limit + 3;
+  String? bestName;
+  for (final c in idx.entries) {
+    if (c.syllables < 6 || c.marks != q.marks) continue;
+    if ((c.jamo.length - q.jamo.length).abs() > second) continue;
+    final d = _editDistance(q.jamo, c.jamo, second);
+    if (d < best) {
+      second = best;
+      best = d;
+      bestName = c.name;
+    } else if (d < second) {
+      second = d;
+    }
+  }
+  if (bestName == null || best > limit || second - best < 2) return null;
+  return (name: bestName, dist: best);
 }
 
 /// 칸이 작아 뒤가 잘린 이름(다섯 글자 이상)을 그것으로 시작하는 이름 하나에 잇는다. 둘 이상이면 null.

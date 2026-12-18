@@ -74,6 +74,31 @@ void block(Pic c, int day, int fromMin, int toMin, (int, int, int) color, {int p
   }
 }
 
+/// 진한 색 상자 + 굵은 흰 글자(에브리타임 다른 테마). 글자 둘레엔 흰색과 상자 색이 섞인 테두리가 생긴다.
+void vividBlock(Pic c, int day, int fromMin, int toMin, (int, int, int) color) {
+  final x0 = _label + _col * day + 2, x1 = _label + _col * (day + 1) + 2;
+  final y0 = _top + 2 + fromMin * _hour ~/ 60, y1 = _top + toMin * _hour ~/ 60 + 2;
+  c.rect(x0, y0, x1, y1, color);
+  (int, int, int) mix((int, int, int) a) => ((a.$1 + 255) ~/ 2, (a.$2 + 255) ~/ 2, (a.$3 + 255) ~/ 2);
+  void text(int ya, int yb, int xb) {
+    c.rect(x0 + 3, ya - 1, xb + 1, yb + 1, mix(color));
+    // 글자 획처럼 세로 줄무늬로 — 글자 사이로 상자 색이 비친다.
+    for (var x = x0 + 4; x < xb; x += 5) {
+      c.rect(x, ya, x + 3, yb, (255, 255, 255));
+    }
+  }
+
+  text(y0 + 4, y0 + 18, x1 - 4); // 과목 이름 두 줄(굵게, 칸을 꽉 채운다)
+  text(y0 + 20, y0 + 34, x1 - 20);
+  text(y0 + 37, y0 + 48, x1 - 40); // 건물 이름
+  if (y1 - y0 > 62) text(y0 + 50, y0 + 61, x1 - 30); // 관-416-0
+}
+
+const _salmon = (240, 136, 120);
+const _yellow = (232, 192, 96);
+const _green = (168, 200, 112);
+const _violet = (216, 152, 232);
+
 String show(CaptureBlock b) => '${b.weekday} ${b.startOffsetMin}-${b.endOffsetMin}';
 
 BuildingData building(String name, String short, List<FloorData> floors) => BuildingData(
@@ -120,6 +145,18 @@ void main() {
       block(c, 3, 300, 420, _blue, padTop: 300);
       final r = readTimetableCapture(c.w, c.h, c.px)!;
       expect(r.blocks.map(show), ['1 60-240', '4 300-420']);
+    });
+
+    test('진한 색 상자와 흰 글자도 상자째로 읽는다', () {
+      // 2026-12-19 사용자 캡처: 연어색·노랑·초록 상자가 흰 글자 줄마다 띠로 잘려 9:00~9:15 같은 조각이 됐다.
+      final c = grid();
+      vividBlock(c, 0, 0, 90, _salmon); // 월 +0:00~+1:30
+      vividBlock(c, 0, 190, 250, _yellow); // 월 +3:10~+4:10
+      vividBlock(c, 2, 40, 110, _green); // 수 +0:40~+1:50
+      vividBlock(c, 3, 555, 600, _violet); // 목 +9:15~+10:00
+      vividBlock(c, 4, 60, 180, _salmon); // 금 +1:00~+3:00
+      final r = readTimetableCapture(c.w, c.h, c.px)!;
+      expect(r.blocks.map(show), ['1 0-90', '1 190-250', '3 40-110', '4 555-600', '5 60-180']);
     });
 
     test('첫 줄 시각 칸 위치를 돌려준다(화면이 잘라 보여 준다)', () {

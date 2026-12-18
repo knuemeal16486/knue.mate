@@ -81,15 +81,19 @@ int _toMin(List<int> chain, num y) {
   return k * 60 + (f * 60 / 5).round() * 5;
 }
 
-// 픽셀 종류. 에브리타임은 흰 바탕·옅은 회색 선·옅은 색 상자·짙은 회색 글자다.
+// 픽셀 종류. 에브리타임은 흰 바탕·옅은 회색 선이고, 상자는 테마에 따라 두 가지다:
+// 아주 옅은 색 상자 + 짙은 회색 글자, 또는 진한 색 상자(#F08878 연어색·#E8C060 노랑) + 흰 글자.
 const _white = 0, _line = 1, _tint = 2, _other = 3;
 
 int _kind(int r, int g, int b) {
   final hi = math.max(r, math.max(g, b)), lo = math.min(r, math.min(g, b));
   if (lo >= 246) return _white;
-  // 상자 색은 아주 옅다(#F2E7E7 — 채도 11). JPEG 잡음을 견디도록 기준을 낮게 둔다.
+  // 옅은 상자 색(#F2E7E7 — 채도 11). JPEG 잡음을 견디도록 기준을 낮게 둔다.
   if (hi - lo <= 5 && hi >= 185 && hi <= 245) return _line;
   if (hi - lo >= 6 && lo >= 140) return _tint;
+  // 진한 상자 색. 예전엔 이걸 상자로 안 봐서 흰 글자 둘레의 옅은 테두리만 상자로 잡혀,
+  // 상자가 글자 줄마다 띠로 잘렸다(2026-12-19 사용자 캡처). 짙은 회색 글자는 채도가 낮아 여기 안 든다.
+  if (hi - lo >= 30 && hi >= 90) return _tint;
   return _other;
 }
 
@@ -235,12 +239,15 @@ CaptureReading? readTimetableCapture(int width, int height, Uint8List rgba) {
         acc[2] += g;
         acc[3] += b;
       }
-      if (tint == 0 || tint < background * 0.6 || tint < samples * 0.15) {
+      // 흰 글자 줄은 흰색이 많아도 상자 색이 30% 넘게 남는다 — 상자 밖 흰 바탕과 가른다.
+      if (tint == 0 || tint < samples * 0.15 || (tint < background * 0.6 && tint < samples * 0.3)) {
         // 거의 글자뿐인 줄(좁은 칸을 꽉 채운 굵은 과목 이름)은 상자 안으로 보고 잇는다 — 한 시간의 40%까지.
         final white = background - tint;
         if (runEnd != null && white < samples * 0.1 && background < samples * 0.5 && y - runEnd! <= unit * 0.4) {
           continue;
         }
+        // 진한 상자의 굵은 흰 글자 줄: 흰색이 대부분이어도 글자 사이로 상자 색이 비친다.
+        if (runEnd != null && tint >= samples * 0.08 && y - runEnd! <= unit * 0.4) continue;
         // 그 밖엔 3픽셀까지만 이어 본다.
         if (runEnd != null && y - runEnd! > 3) close();
         continue;
@@ -263,6 +270,12 @@ CaptureReading? readTimetableCapture(int width, int height, Uint8List rgba) {
       final c = 0xFF000000 | ((sr ~/ n) << 16) | ((sg ~/ n) << 8) | (sb ~/ n);
       // 지금까지 줄들의 가운데 색과 비교한다 — 맨 윗줄(테두리라 조금 진하다)에 끌려가지 않고,
       // 두 상자 사이의 테두리 색을 징검다리 삼아 옆 상자로 번지지도 않는다.
+      // 흰 글자 둘레(상자 색과 흰색이 섞인 색)가 줄의 가장 많은 색이 되어도 같은 상자다 — 굵은 글자 줄에서 그렇다.
+      if (colors.isNotEmpty && _isWhiteMix(colors[colors.length ~/ 2], c)) {
+        pending.clear();
+        runEnd = y;
+        continue;
+      }
       if (colors.isNotEmpty && _colorGap(colors[colors.length ~/ 2], c) > 10) {
         pending.add((y, c));
         if (pending.length < 4) continue;
@@ -306,6 +319,19 @@ CaptureReading? readTimetableCapture(int width, int height, Uint8List rgba) {
     blocks: merged,
     hourLines: chain,
   );
+}
+
+/// [c]가 [base]를 흰색 쪽으로 섞은 색인지(채널마다 섞인 비율이 거의 같다). 진한 상자의 흰 글자 테두리.
+bool _isWhiteMix(int base, int c) {
+  final ts = <double>[];
+  for (final sh in const [16, 8, 0]) {
+    final b = (base >> sh) & 0xFF, v = (c >> sh) & 0xFF;
+    if (255 - b < 24) continue; // 이미 거의 흰 채널은 비율을 알 수 없다
+    ts.add((v - b) / (255 - b));
+  }
+  if (ts.length < 2) return false;
+  final lo = ts.reduce(math.min), hi = ts.reduce(math.max);
+  return lo >= 0.1 && hi <= 0.95 && hi - lo <= 0.15;
 }
 
 /// 두 색의 채널별 차이 중 가장 큰 값.

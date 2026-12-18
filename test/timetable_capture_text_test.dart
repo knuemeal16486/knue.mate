@@ -288,4 +288,42 @@ void main() {
       expect(r.blocks.length, 1);
     });
   });
+  // 2026-12-19 사용자 캡처(진한 상자·흰 글자, 교수 없음)에서 실제로 나온 인식 결과로 만든 경우들.
+  group('사용자 캡처에서 본 것', () {
+    final known = <String>[];
+    void walk(Object? v) {
+      if (v is Map) {
+        final n = v['name'];
+        if (n is String && v.containsKey('credits')) known.add(n);
+        v.values.forEach(walk);
+      } else if (v is List) {
+        v.forEach(walk);
+      }
+    }
+
+    walk(jsonDecode(File('assets/academic/courses.json').readAsStringSync()));
+
+    test('건물 이름 끝 글자를 틀리고 번호의 4를 A로 읽은 강의실', () {
+      final t = parseBlockText(['조능수학!', '육방법론★', '교양학', '과A16-0'], known: known);
+      expect((t.name, t.professor, t.room), ('초등수학교육방법론', '', '교양학관-416-0'));
+    });
+
+    test('줄바꿈으로 끊긴 건물 이름 + 한 자모 틀린 끝 글자', () {
+      final t = parseBlockText(['육방법론', '교양학', '과-410-0'], known: known);
+      expect((t.professor, t.room), ('', '교양학관-410-0'));
+      final u = parseBlockText(['초등수학교육방법론', '교양학', '과416-0'], known: known);
+      expect((u.name, u.professor, u.room), ('초등수학교육방법론', '', '교양학관-416-0'));
+    });
+
+    test('건물 이름이 온전하면 윗줄을 끌어오지 않는다', () {
+      final t = parseBlockText(['일반물리학', '홍길동', '교양학관-416-0'], known: known);
+      expect((t.name, t.professor, t.room), ('일반물리학', '홍길동', '교양학관-416-0'));
+    });
+
+    test('가르는 글자를 못 읽은 긴 이름은 아무 데도 맞추지 않는다', () {
+      // 초등○○교육방법론이 여럿이라 '수'를 '!'로 읽으면 어느 과목인지 모른다.
+      final t = parseBlockText(['초등!학교육방법론', '교양학관-416-0'], known: known);
+      expect(t.name, '초등!학교육방법론');
+    });
+  });
 }
