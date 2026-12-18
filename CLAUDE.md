@@ -752,6 +752,12 @@ Flutter를 올리면 `refresh_indicator.dart`의 `_kDragContainerExtentPercentag
   넣고 지도 탭으로 간다. 지도 탭이 꺼져 있으면 캠퍼스맵 화면을 새로 연다.
 - 그림 확인: `flutter test test/timetable_preview.dart` → build/timetable_preview_{grid,edit,home}.png.
 
+## 홈 빠른 실행 순서 (2026-12-18)
+
+`lib/quick_action_grid.dart` — 꾹 누르면 떨리고(아이폰 홈 화면처럼) 끌어서 옮긴다. 순서는
+`PreferencesService.keyQuickOrder`(설정 초기화에 들어 있다), id는 칸 이름이다. 떨리는 동안 인식기를 짧은 누름으로
+바꾸되 **끌고 있는 제스처 중에는 바꾸지 않는다** — 바꾸면 꾹 눌러 바로 끌기가 끊긴다.
+
 ## 탭 수명 (2026-11-25 확인)
 
 하단 탭은 `PageView`(root_screen.dart)다. **화면에서 벗어난 탭은 dispose된다** — 버스 탭의 30초 갱신·

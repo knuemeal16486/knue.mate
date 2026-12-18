@@ -1568,6 +1568,8 @@ class PreferencesService {
   static const String keyWidgetTheme = 'widget_theme';
   static const String keyWidgetSource = 'widget_source';
   static const String keyTabOrder = 'tab_order_v2'; // v1 → v2
+  /// 홈 "빠른 실행" 칸 순서(quick_action_grid.dart).
+  static const String keyQuickOrder = 'home_quick_order_v1';
   static const String keyNoticeKeywords = 'notice_keywords';
   static const String keyFavBoards = 'fav_boards';
   static const String keyNoticeAlarm = 'notice_alarm_on';
@@ -1850,6 +1852,7 @@ class PreferencesService {
     keyWidgetSource,
     keyTabOrder,
     'tab_order_v1',
+    keyQuickOrder,
     keyNoticeKeywords,
     keyFavBoards,
     keyNoticeAlarm,

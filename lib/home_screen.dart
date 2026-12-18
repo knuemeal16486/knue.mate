@@ -40,6 +40,7 @@ import 'features/refresh/ink_refresh.dart';
 import 'features/timetable/next_class_card.dart';
 import 'features/timetable/timetable_screen.dart';
 import 'campus_map_screen.dart';
+import 'quick_action_grid.dart';
 
 /// 홈 대시보드 (Apple Inset Grouped & Settings Aesthetic)
 /// 애플 설정(Settings) 및 iOS 기본 앱 특유의 절제된 심플함,
@@ -58,6 +59,9 @@ class _HomeScreenState extends State<HomeScreen> {
   // 맨 위에서 더 당겼을 때(iPhone 바운스) 헤더 위 빈틈을 헤더 색으로 채운다.
   final ScrollController _scroll = ScrollController();
   final ValueNotifier<double> _overscroll = ValueNotifier<double>(0);
+
+  // 빠른 실행 칸이 떨리는(순서 바꾸기) 중인가 — 머리글의 "완료"가 같이 본다.
+  final ValueNotifier<bool> _quickEditing = ValueNotifier<bool>(false);
 
   /// 새로 고치는 동안 InkRefresh가 내용을 더 내린 거리. 바운스와 합쳐 빈틈을 채운다.
   final ValueNotifier<double> _refreshShift = ValueNotifier<double>(0);
@@ -170,6 +174,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _scroll.removeListener(_onScroll);
     _scroll.dispose();
     _overscroll.dispose();
+    _quickEditing.dispose();
     _refreshShift.dispose();
     _weatherBurst.dispose();
     defaultSourceNotifier.removeListener(_onSourceChanged);
@@ -643,7 +648,15 @@ class _HomeScreenState extends State<HomeScreen> {
                             const AnniversaryHomeCard(),
 
                             // 2. 주요 서비스 빠른 실행 (테마색 단일 톤)
-                            const KnueSectionHeader(title: "빠른 실행"),
+                            ValueListenableBuilder<bool>(
+                              valueListenable: _quickEditing,
+                              builder: (_, editing, _) => KnueSectionHeader(
+                                title: editing ? "빠른 실행 · 끌어서 옮기기" : "빠른 실행",
+                                actionText: editing ? "완료" : null,
+                                actionColor: color,
+                                onAction: editing ? () => _quickEditing.value = false : null,
+                              ),
+                            ),
                             _buildQuickActionsGrid(color, isDark),
                             const SizedBox(height: 22),
 
@@ -1259,46 +1272,41 @@ class _HomeScreenState extends State<HomeScreen> {
         ? "예정 없음"
         : "행사 ${_clubEvents.length}건";
 
-    Widget item(IconData icon, String label, String caption, VoidCallback onTap, {String? tintKey}) => Expanded(
-      child: _buildQuickActionItem(
-        icon: icon,
-        tint: KnueTokens.categoryColor(tintKey ?? label, isDark),
-        label: label,
-        caption: caption,
-        isDark: isDark,
-        onTap: onTap,
-      ),
-    );
+    QuickAction item(IconData icon, String label, String caption, VoidCallback onTap, {String? tintKey}) =>
+        QuickAction(
+          label,
+          _buildQuickActionItem(
+            icon: icon,
+            tint: KnueTokens.categoryColor(tintKey ?? label, isDark),
+            label: label,
+            caption: caption,
+            isDark: isDark,
+            onTap: onTap,
+          ),
+        );
     void push(Widget page) => Navigator.push(context, MaterialPageRoute(builder: (_) => page));
 
-    // 두 줄. 윗줄은 신입생이 첫 주에 가장 찾는 것(시간표·강의실·학사·연락처).
+    // 두 줄, 기본 순서: 윗줄은 신입생이 첫 주에 가장 찾는 것(시간표·강의실·학사·연락처).
+    // 꾹 누르면 떨리고 끌어서 순서를 바꾼다(quick_action_grid.dart). id는 이름이라 이름을 바꾸면 그 칸만 맨 뒤로 간다.
     // 게시판과 같은 잉크 팔레트로 칸끼리만 구분되게 한다.
     return KnueCard(
       isDark: isDark,
       padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              item(Icons.calendar_view_week_rounded, "시간표", "다음 수업", () => push(const TimetableScreen())),
-              // 지도 탭 검색창에서 "자연관 302"를 치면 그 층이 열린다.
-              item(Icons.meeting_room_rounded, "강의실", "건물·층 찾기", () {
-                if (!RootNavigationScreen.switchTab(AppTab.map)) push(const CampusMapScreen());
-              }),
-              item(Icons.school_rounded, "학사", "졸업·규정", () => push(const AcademicGuideScreen())),
-              item(Icons.phone_in_talk_rounded, "연락처", "교직원·과사무실",
-                  () => push(const StaffContactsScreen()), tintKey: '교직원 연락처'),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              item(Icons.campaign_rounded, "공지", "학교·학과", () => push(const NoticeScreen())),
-              item(Icons.festival_rounded, "공연·행사", clubCaption, () => push(const ClubEventsScreen())),
-              item(Icons.apartment_rounded, "자취방", "월세·연락처", () => push(const HousingScreen())),
-              item(Icons.balance_rounded, "법률상식", "계약·알바·생활", () => push(const LegalTipsScreen())),
-            ],
-          ),
+      child: QuickActionGrid(
+        editing: _quickEditing,
+        actions: [
+          item(Icons.calendar_view_week_rounded, "시간표", "다음 수업", () => push(const TimetableScreen())),
+          // 지도 탭 검색창에서 "자연관 302"를 치면 그 층이 열린다.
+          item(Icons.meeting_room_rounded, "강의실", "건물·층 찾기", () {
+            if (!RootNavigationScreen.switchTab(AppTab.map)) push(const CampusMapScreen());
+          }),
+          item(Icons.school_rounded, "학사", "졸업·규정", () => push(const AcademicGuideScreen())),
+          item(Icons.phone_in_talk_rounded, "연락처", "교직원·과사무실",
+              () => push(const StaffContactsScreen()), tintKey: '교직원 연락처'),
+          item(Icons.campaign_rounded, "공지", "학교·학과", () => push(const NoticeScreen())),
+          item(Icons.festival_rounded, "공연·행사", clubCaption, () => push(const ClubEventsScreen())),
+          item(Icons.apartment_rounded, "자취방", "월세·연락처", () => push(const HousingScreen())),
+          item(Icons.balance_rounded, "법률상식", "계약·알바·생활", () => push(const LegalTipsScreen())),
         ],
       ),
     );
