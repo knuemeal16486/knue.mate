@@ -7,7 +7,7 @@ import 'package:html/dom.dart' as dom;
 import 'package:html/parser.dart' as parser;
 import 'package:http/http.dart' as http;
 
-import 'constants.dart' show AcademicPhase;
+import 'constants.dart' show AcademicPhase, isWinterVacation;
 import 'notice_model.dart';
 import 'offline_cache.dart';
 import 'school_http.dart';
@@ -160,6 +160,12 @@ AcademicPhase academicPhaseOf(List<CalendarEvent> events, DateTime now) {
   final inBreak = !today.isBefore(begins.first) && today.isBefore(ends);
   return inBreak ? AcademicPhase.summerVacation : AcademicPhase.none;
 }
+
+/// 지금이 방학인지. 겨울은 날짜 규칙([isWinterVacation]), 여름은 기기에 저장된
+/// 학사일정으로 본다. 시설 운영 시간의 방학 값을 고를 때 쓴다.
+bool isVacationOn(List<CalendarEvent> events, DateTime now) =>
+    isWinterVacation(now) ||
+    academicPhaseOf(events, now) == AcademicPhase.summerVacation;
 
 /// 학사일정 페이지에서 학년도 전체 일정을 읽는다. 순수 함수 — 테스트 대상.
 ///
