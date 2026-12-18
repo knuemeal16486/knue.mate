@@ -23,6 +23,21 @@ export 'features/map/campus_facilities_data.dart';
 
 // ─────────────────────────────────────────────────── 메인 위젯 ──
 
+/// 강의실 검색 결과 한 줄(`{'floor', 'room'}`)을 3D 지도의 층 보기 요청으로 바꾼다.
+/// 지도에서 건물을 못 찾을 때를 위해 캠퍼스맵 좌표도 같이 넘긴다. 순수 함수 — 테스트 대상.
+HousingFocusRequest classroomFocusRequest(
+  BuildingData building,
+  Map<String, dynamic> result,
+  int seq,
+) => HousingFocusRequest.room(
+  building.name,
+  result['floor'],
+  result['room'] as String?,
+  seq,
+  lat: building.position.latitude,
+  lon: building.position.longitude,
+);
+
 class CampusMapScreen extends StatefulWidget {
   const CampusMapScreen({super.key});
   @override
@@ -1579,16 +1594,20 @@ class _CampusMapScreenState extends State<CampusMapScreen>
                             Icons.chevron_right_rounded,
                             color: isDark ? Colors.white24 : Colors.black26,
                           ),
+                          // 지도 탭으로 넘어가 그 건물·층이 골라진 채로 연다(층 보기).
+                          // 건물 안내는 층 카드의 "건물 안내 보기"로 연다.
                           onTap: () {
                             _tabController.animateTo(0);
                             Future.delayed(
                               const Duration(milliseconds: 200),
-                              () =>
-                                  _animatedMove(selectedBuilding.position, 18.0),
-                            );
-                            Future.delayed(
-                              const Duration(milliseconds: 400),
-                              () => _showBuildingDetail(selectedBuilding),
+                              () {
+                                if (!mounted) return;
+                                _housingFocus.value = classroomFocusRequest(
+                                  selectedBuilding,
+                                  r,
+                                  ++_focusSeq,
+                                );
+                              },
                             );
                           },
                         ),

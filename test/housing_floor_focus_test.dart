@@ -9,6 +9,7 @@ import 'package:knue_mate/building_data.dart';
 import 'package:knue_mate/campus_building_info.dart';
 import 'package:knue_mate/features/map/floor_levels_ui.dart';
 import 'package:knue_mate/housing_iso.dart';
+import 'package:knue_mate/housing_model.dart' show housingWorldToLonLat;
 import 'package:knue_mate/housing_screen.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -177,19 +178,33 @@ void main() {
     expect(rail().levels.above, 2);
     expect(rail().selected, isNull);
 
-    // 지도에 없는 건물: 좌표로 옮기고 알린다.
-    focus.value = const HousingFocusRequest.room(
+    // 지도에 없는 건물: 좌표로 옮기고 알린다. 좌표는 일부러 화면에서 인문과학관
+    // 몸통 한가운데에 떨어지는 자리 — 그 자리의 다른 건물이 대신 골라지면 안 된다.
+    final base = painter(HousingMapLayer.base);
+    final inmun = base.buildings
+        .firstWhere((b) => b.building.officialName == '인문과학관')
+        .building;
+    final proj = base.projection!;
+    final mid = proj.project(
+      inmun.center.dx,
+      inmun.center.dy,
+      buildingBaseZ(inmun) + proj.heightOf(inmun) / 2,
+    );
+    final (lon, lat) = housingWorldToLonLat(proj.unproject(mid.dx, mid.dy));
+    focus.value = HousingFocusRequest.room(
       '없는 건물',
       '2F',
       null,
       5,
-      lat: 36.6105993,
-      lon: 127.3598135,
+      lat: lat,
+      lon: lon,
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('지도에서 건물을 찾지 못했어요'), findsOneWidget);
     expect(painter(HousingMapLayer.overlay).floorFocus, isNull);
+    // 못 찾았다고 해 놓고 그 자리의 다른 건물을 고르지 않는다.
+    expect(find.byType(FloorRail), findsNothing);
 
     expect(tester.takeException(), isNull);
   });

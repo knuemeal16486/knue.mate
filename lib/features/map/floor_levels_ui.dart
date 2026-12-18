@@ -61,7 +61,10 @@ class _FloorRailState extends State<FloorRail> {
   @override
   void didUpdateWidget(FloorRail old) {
     super.didUpdateWidget(old);
-    if (old.selected != widget.selected || old.levels != widget.levels) {
+    // 층 목록 객체는 화면이 build마다 새로 만든다 — 내용(층수)으로 비교한다.
+    if (old.selected != widget.selected ||
+        old.levels.above != widget.levels.above ||
+        old.levels.below != widget.levels.below) {
       _revealSelected();
     }
   }

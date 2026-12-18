@@ -497,8 +497,9 @@ class _HousingScreenState extends State<HousingScreen>
       }
     }
     if (r.lat != null && r.lon != null) {
-      // 캠퍼스맵의 위도·경도 그대로 옮겨 가고, 그 자리 건물을 고른다.
-      final b = _buildingAtLatLng(r.lat!, r.lon!);
+      // 캠퍼스맵의 위도·경도 그대로 옮겨 가고, 그 자리 건물을 고른다. 강의실 요청은
+      // 건물을 못 찾아서 여기 온 것이라 고르지 않는다 — 그 자리의 옆 건물이 잡힌다.
+      final b = r.floor != null ? null : _buildingAtLatLng(r.lat!, r.lon!);
       setState(() {
         _campusMode = true;
         _peekBuilding = b;

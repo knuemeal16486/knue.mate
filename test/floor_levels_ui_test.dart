@@ -150,6 +150,31 @@ void main() {
     });
   });
 
+  // 층 목록은 화면이 build마다 새로 만든다. 그때마다 고른 칸으로 되돌리면, 줄을
+  // 넘겨 다른 층을 찾는 중에 화면이 다시 그려질 때 줄이 튄다.
+  testWidgets('층 줄: 손으로 넘긴 뒤 화면이 다시 그려져도 그 자리에 있다', (tester) async {
+    Widget rail() => _host(
+      FloorRail(
+        levels: _levels(12, 1),
+        selected: 12,
+        onTap: (_) {},
+        isDark: false,
+      ),
+      height: 200,
+    );
+    await tester.pumpWidget(rail());
+    await tester.pump();
+    await tester.drag(find.text('10'), const Offset(0, -250));
+    await tester.pump();
+    expect(find.text('12').hitTestable(), findsNothing);
+    final visible = find.text('5').hitTestable().evaluate().length;
+    await tester.pumpWidget(rail());
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('12').hitTestable(), findsNothing);
+    expect(find.text('5').hitTestable().evaluate().length, visible);
+  });
+
   group('층 카드', () {
     FloorLevelCard card(
       Level level, {

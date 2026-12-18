@@ -587,6 +587,30 @@ Flutter를 올리면 `refresh_indicator.dart`의 `_kDragContainerExtentPercentag
 - **벚꽃**: 3/25~4/14(`isCherryBlossomSeason`)엔 날씨 입자의 낙엽을 꽃잎으로 바꾸고, 바람 없는 맑은·흐린 날에도 7장만 날린다.
   비·눈이 먼저다. 홈·식단·버스 머리글이 같은 오버레이라 세 곳 다 나온다.
 
+## 건물 층별 보기 (2026-12-18)
+
+지도에서 교내 건물을 고르면 **왼쪽에 층 줄**(네이버 실내 지도식)이 뜬다. 칸을 누르면 건물이 유리(12%)가 되고
+그 층만 앞이 트인 청록 쟁반으로 보이며, 아래 카드에 그 층 호실이 뜬다. 지하층은 땅속 상자를 점선으로 그리고 그 안에 놓는다.
+같은 칸을 다시 누르거나 카드 X면 풀리고, 다른 건물을 고르면 저절로 풀린다(`HousingScreen`의 build가 본다).
+장소 탭 강의실 검색 결과는 `HousingFocusRequest.room`으로 그 건물·층이 골라진 채 열린다(`classroomFocusRequest`).
+
+- 순수 함수: `lib/features/map/building_levels.dart`(`buildingLevels` — 건물 안내 자료의 층 글자 → 층 목록),
+  `lib/features/map/floor_focus.dart`(`buildFloorFocus` — 층 도형). 화면 조각은 `floor_levels_ui.dart`(`FloorRail`·`FloorLevelCard`).
+- **층 글자 규칙**: `3F`·`3`·`3층` → 지상 3층, `B1`·`지하 1층`·`R (B1)` → 지하 1층. 층 표기를 뺀 나머지가 구역 이름이다
+  (`12F (남자)` → 남자, `본관 2F` → 본관). **못 읽는 줄은 빠진다**(틀린 층을 칠하지 않는다). 지상층을 하나도 못 읽으면 층 줄이 안 뜬다.
+- 한 층 높이 = 지도 높이 ÷ **자료의 지상 층수**. 지도 층수(`floors`)가 실제와 달라도(종합교육관 11 vs 7) 건물 높이 안에서 맞는다.
+- **구역은 카드 글자로만 나뉜다.** 음악관 본관/후관, 기숙사 남/여는 지도에서 건물을 쪼개지 않는다(구역 경계 자료가 없다).
+  ⚠️ 음악관 `후관 2F·3F`가 본관 층 번호 기준인지(사용자 말로는 후관은 2층짜리, 본관 2층 = 후관 1층), 미래도서관 `R (B1)`이 지하가 맞는지 사용자 확인이 필요하다.
+- painter: `HousingMapPainter.floorFocus`. 바닥 층은 그 건물을 건너뛰기만 하고(건물 id가 같으면 층이 바뀌어도 다시 안 그린다),
+  이름표 층이 유리 건물 + 층을 맨 위에 그린다. 화면은 `FloorFocusPaint`를 (건물 목록, 건물, 층)이 같으면 **같은 객체**로 넘긴다 —
+  매번 새로 만들면 바닥 층이 build마다 다시 그려진다.
+- 층 카드의 목록을 build 중에 `jumpTo`로 되돌리지 않는다 — 스크롤 알림을 듣는 AppBar가 "setState during build"로 죽는다(목록에 층별 key).
+- 그림 확인: `flutter test test/floor_focus_preview.dart`(지도 그림, build/floor_focus_*.png) ·
+  `flutter test test/floor_screen_preview.dart`(실제 화면의 층 줄·카드, build/floor_screen_*.png). google_fonts 예외로 "실패"가 찍혀도 PNG는 나온다.
+- 실제 에셋의 지도 건물을 읽는 일반 `test`는 같은 파일의 위젯 테스트보다 **먼저** 둔다(`housing_floor_focus_test`) — 뒤에 두면 rootBundle 캐시 때문에 끝나지 않는다.
+- **2단계(방 배치 그리기)는 아직 없다.** 층 판(`FloorFocusShape.plate`) 위에 방을 얹을 자리만 있다. 층별 안내판·피난안내도 사진을 받아 한 동부터 한다.
+- 기기에서 조작감은 확인하지 못했다(미리보기 PNG와 위젯 테스트로만 봤다).
+
 ## 시설 "지금 열렸나" (2026-12-18)
 
 캠퍼스맵 장소 탭의 시설 13곳은 운영 시간을 구조(`FacilityHours`, `lib/features/map/facility_hours.dart`)로 적고,
