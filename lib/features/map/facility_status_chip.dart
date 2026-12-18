@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../ui_utils.dart';
@@ -61,4 +63,36 @@ class FacilityStatusChip extends StatelessWidget {
       ],
     );
   }
+}
+
+/// 영업 상태가 시각을 따라가도록 30초마다 **자기 밑만** 다시 그린다.
+/// 화면 전체를 setState하면 옆 탭의 3D 지도까지 다시 그려진다.
+class MinuteRebuilder extends StatefulWidget {
+  final WidgetBuilder builder;
+  const MinuteRebuilder({super.key, required this.builder});
+
+  @override
+  State<MinuteRebuilder> createState() => _MinuteRebuilderState();
+}
+
+class _MinuteRebuilderState extends State<MinuteRebuilder> {
+  late final Timer _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 30), (_) {
+      // 가려진 화면(keepAlive 탭 등)에서는 다시 그리지 않는다.
+      if (mounted && TickerMode.valuesOf(context).enabled) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context);
 }

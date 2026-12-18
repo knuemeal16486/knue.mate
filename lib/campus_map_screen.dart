@@ -43,7 +43,6 @@ class _CampusMapScreenState extends State<CampusMapScreen>
   /// 장소 탭: 지금 연 시설만 보기(저장하지 않는다).
   bool _openNowOnly = false;
   bool _vacation = false;
-  Timer? _minuteTick;
   List<String> _categoryOrder = ['교육', '편의', '이동', '시설'];
 
   // 숨김 목록
@@ -97,10 +96,6 @@ class _CampusMapScreenState extends State<CampusMapScreen>
 
     _facilityOrder = List.generate(kFacilities.length, (i) => i);
     _loadVacation();
-    // 시설 영업 상태 칩이 시각을 따라가게 한다. 화면이 가려져 있으면 다시 그리지 않는다.
-    _minuteTick = Timer.periodic(const Duration(seconds: 30), (_) {
-      if (mounted && TickerMode.valuesOf(context).enabled) setState(() {});
-    });
     _loadCustomNames();
     _loadFavoritesAndCategories();
     // 백그라운드 Firebase 건물 동기화가 화면이 열려있는 동안 끝나도 반영되도록 구독.
@@ -225,7 +220,6 @@ class _CampusMapScreenState extends State<CampusMapScreen>
   @override
   void dispose() {
     kBuildingsRevision.removeListener(_onBuildingsUpdated);
-    _minuteTick?.cancel();
     _tabController.dispose();
     _searchCtrl.dispose();
     _housingFocus.dispose();
@@ -680,7 +674,12 @@ class _CampusMapScreenState extends State<CampusMapScreen>
   // ─── 건물 안내 탭 ───
 
   // ─── 부속시설 탭 ───
-  Widget _buildFacilityTab(Color primary, bool isDark) {
+  // 영업 상태 칩이 시각을 따라가게 이 목록만 30초마다 다시 그린다.
+  Widget _buildFacilityTab(Color primary, bool isDark) => MinuteRebuilder(
+    builder: (_) => _facilityTabBody(primary, isDark),
+  );
+
+  Widget _facilityTabBody(Color primary, bool isDark) {
     final orderedFacilities = _facilityOrder
         .map((i) => (i, kFacilities[i]))
         .toList();
