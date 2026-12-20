@@ -6,6 +6,7 @@ import 'package:flutter/painting.dart' show Color, Offset;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'housing_iso.dart' show BaseBuilding, BuildingUse, kCampusAddress;
+import 'features/map/stall_edits.dart' show StallEdit;
 import 'housing_landmark.dart';
 import 'housing_model.dart';
 import 'offline_cache.dart';
@@ -1010,6 +1011,7 @@ typedef HousingAdminEdits = ({
   Map<String, HousingBuildingOverride> overrides,
   List<BaseBuilding> custom,
   List<HousingLandmark> landmarks,
+  List<StallEdit> stallEdits,
 });
 
 /// 관리자 수정을 기기에 남은 Firestore 캐시로 읽어도 되는지. 순수 함수 — 테스트 대상.
@@ -1505,6 +1507,7 @@ class HousingService {
         overrides: _overridesFrom(snaps[0].docs),
         custom: _customBuildingsFrom(snaps[1].docs),
         landmarks: HousingLandmarkService.fromDocs(snaps[2].docs),
+        stallEdits: HousingLandmarkService.stallEditsFromDocs(snaps[2].docs),
       );
     } catch (e) {
       debugPrint('HousingService: 관리자 수정 읽기 실패($source): $e');

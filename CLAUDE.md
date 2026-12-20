@@ -267,8 +267,21 @@ dart run tool/register_osm.dart     # 옛 캡처 세 장의 배율·위치를 OS
   `retrace_push_rings.js`(계획 파일 없이)가 틀이 다르다며 멈춘다. 계획은 실행하는 날의 Firestore 값으로
   만드니, 그 사이 개발자 모드에서 고친 모양도 같이 옮겨진다.
 - 위치 표시(`housing_landmarks`)는 위도·경도라 옮길 게 없다.
+- **코드에 적힌 좌표도 옛 틀이었다**(2026-12-20에 고침): 대운동장 레인·축구장 상수(`kMainStadiumCenter` 등,
+  campus_greenery.dart)가 (10, 13)m 밀리고 8.9% 작아 레인이 트랙을 비스듬히 가로질렀고, 녹지 구역(`kCampusGreenZones`)의
+  북쪽 꼭짓점 47개도 옛 틀이었다 — `fix_north_frame.py`의 `fix()`로 옮겼다. `test/main_stadium_test.dart`가 상수를 에셋 트랙과
+  대조한다. 그림: `map_topdown_preview`의 `topdown_zoom_stadium.png`.
 - `merge_ground_layers.py`는 `stallStrips`를 통째로 바꾸므로 손으로 넣은 주차 띠 7개가 빠진다 —
   돌린 뒤 다시 넣는다(길이가 26·22·18m로 딱 떨어지고 폭 4.8인 것).
+
+### 주차칸 띠 고치기 (2026-12-20)
+
+개발자 모드 도구 **주차칸**: 띠를 누르면 지우고, 빈 곳 두 점을 누르면 그 두 점을 가운데 선으로 하는 폭 5m 띠를 넣는다
+(`lib/features/map/stall_edits.dart` 순수 함수, 테스트 `stall_edits_test`). 에셋 `stallStrips`는 건드리지 않고
+Firestore **`housing_landmarks`**에 문서로 쌓는다 — `kind: stallAdd`(`c`·`l`·`w`·`a`) / `stallHide`(`c` — 그 중심 1.5m 안의
+에셋 띠를 안 그린다). 위치 표시와 같은 컬렉션이라 규칙·판 번호·학생 기기 읽기를 그대로 타고, 옛 버전은 모르는 kind를 건너뛴다.
+지도는 `_terrain`(띠를 입힌 바닥, 통로도 다시 낸다)으로 그리고 3D 둘러보기에도 넘긴다. 에셋을 다시 뽑아 띠가 1.5m 넘게
+움직이면 숨김이 풀린다. 넣은 띠는 도로에 맞추지 않는다(`stall_align`은 `trace_map` 때만 돈다). 기기에서 조작은 아직 확인 못 했다.
 
 ### 누를 수 있는 건물·시세 제보 (2026-10-08)
 

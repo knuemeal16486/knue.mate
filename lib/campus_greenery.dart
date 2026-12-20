@@ -58,11 +58,26 @@ class CampusTree {
 const Offset kRoundaboutCenter = Offset(342.92, 86.69);
 const double kRoundaboutIslandRadius = 13.8;
 
-/// 대운동장(400m 트랙 안쪽 천연잔디) 내 규격 축구장 치수 (fac[0]/green[8] 실측 정합).
-const Offset kMainStadiumCenter = Offset(616.1, -272.1);
+/// 대운동장(400m 트랙 안쪽 천연잔디) 내 규격 축구장 치수.
+///
+/// 에셋의 트랙 바깥 링(facilities 중 넓이 11000㎡ 넘는 것 — 181×101m)과 안쪽 잔디
+/// (156×76m)에 맞춘 값이다. 2026-12-18 북쪽 구역 이사(northFrame 2) 전에는 8.9% 줄어든
+/// 옛 틀에 맞춰져 있어서 레인·축구장 선이 트랙에서 (10, 13)m 밀려 보였다 —
+/// 에셋을 다시 옮기면 여기도 옮긴다(`test/main_stadium_test.dart`가 잡는다).
+const Offset kMainStadiumCenter = Offset(625.84, -259.48);
 const double kMainStadiumAngle = 0.8915;
-const double kMainStadiumPitchLength = 92.0;
-const double kMainStadiumPitchWidth = 54.0;
+const double kMainStadiumPitchLength = 101.0;
+const double kMainStadiumPitchWidth = 59.3;
+
+/// 트랙 직선 구간의 절반 길이(m).
+const double kMainStadiumHalfStraight = 40.05;
+
+/// 안쪽 잔디(반지름 37.9) ~ 트랙 바깥(50.5) 사이에 긋는 레인 선 반지름.
+const List<double> kMainStadiumLaneRadii = [41.04, 44.22, 47.40];
+
+/// 운동장 안의 캡처 얼룩 선을 빼는 상자(길이·폭).
+const double kMainStadiumMaskLength = 138.3;
+const double kMainStadiumMaskWidth = 72.4;
 
 /// 위성사진(Google Earth 실사)을 바탕으로 정리한 한국교원대 캠퍼스 녹지·산림 구역.
 ///
@@ -97,8 +112,8 @@ const List<CampusGreenZone> kCampusGreenZones = [
     Offset(318, 314),
   ]),
   CampusGreenZone('서쪽 경계 소나무숲', CampusGreenKind.pineForest, [
-    Offset(152, -248),
-    Offset(218, -238),
+    Offset(116.6, -233),
+    Offset(189, -222.1),
     Offset(242, -132),
     Offset(252, -38),
     Offset(202, 28),
@@ -125,37 +140,37 @@ const List<CampusGreenZone> kCampusGreenZones = [
     Offset(750, -32),
   ]),
   CampusGreenZone('북서쪽 연수원·부설고 배후 산림', CampusGreenKind.pineForest, [
-    Offset(-180, -340),
-    Offset(-115, -520),
-    Offset(-20, -695),
-    Offset(116, -680),
-    Offset(154, -596),
-    Offset(166, -492),
-    Offset(86, -430),
-    Offset(64, -335),
-    Offset(42, -256),
-    Offset(-110, -258),
+    Offset(-247.8, -334),
+    Offset(-176.4, -531.5),
+    Offset(-72.2, -723.5),
+    Offset(77.1, -707.1),
+    Offset(118.8, -614.9),
+    Offset(131.9, -500.8),
+    Offset(44.1, -432.8),
+    Offset(20, -328.5),
+    Offset(-4.1, -241.8),
+    Offset(-170.9, -244),
   ]),
   CampusGreenZone('북동쪽 기숙사 배후 수림', CampusGreenKind.pineForest, [
-    Offset(206, -644),
-    Offset(346, -624),
-    Offset(486, -644),
-    Offset(524, -618),
-    Offset(504, -566),
-    Offset(426, -526),
-    Offset(340, -526),
-    Offset(296, -546),
-    Offset(230, -546),
+    Offset(175.8, -667.6),
+    Offset(329.4, -645.6),
+    Offset(483.1, -667.6),
+    Offset(524.8, -639),
+    Offset(502.8, -582),
+    Offset(417.2, -538.1),
+    Offset(322.9, -538.1),
+    Offset(274.6, -560),
+    Offset(202.2, -560),
   ]),
   CampusGreenZone('대운동장 북동쪽 수림띠', CampusGreenKind.pineForest, [
-    Offset(614, -386),
-    Offset(686, -322),
-    Offset(728, -252),
+    Offset(623.5, -384.5),
+    Offset(702.5, -314.2),
+    Offset(748.6, -237.4),
     Offset(726, -176),
     Offset(696, -166),
-    Offset(676, -212),
-    Offset(666, -286),
-    Offset(610, -346),
+    Offset(691.6, -193.5),
+    Offset(680.6, -274.7),
+    Offset(619.1, -340.6),
   ]),
   CampusGreenZone('남동쪽 테니스장·학군단 남쪽 사면', CampusGreenKind.pineForest, [
     Offset(462, 464),
@@ -170,25 +185,25 @@ const List<CampusGreenZone> kCampusGreenZones = [
 
   // ── 2. 구릉지 혼효림 (Woodland) ─────────────────────────────────────
   CampusGreenZone('북중앙 청람동산 구릉숲', CampusGreenKind.woodland, [
-    Offset(312, -512),
-    Offset(396, -506),
-    Offset(426, -444),
-    Offset(434, -352),
-    Offset(474, -266),
-    Offset(516, -206),
+    Offset(292.1, -522.7),
+    Offset(384.3, -516.1),
+    Offset(417.2, -448.1),
+    Offset(426, -347.2),
+    Offset(469.9, -252.8),
+    Offset(516, -186.9),
     Offset(446, -176),
     Offset(366, -180),
-    Offset(316, -226),
-    Offset(316, -346),
-    Offset(316, -440),
+    Offset(296.5, -208.9),
+    Offset(296.5, -340.6),
+    Offset(296.5, -443.7),
   ]),
   CampusGreenZone('대운동장 남서쪽 완경사 구릉', CampusGreenKind.woodland, [
-    Offset(486, -254),
-    Offset(540, -240),
+    Offset(483.1, -239.6),
+    Offset(542.3, -224.3),
     Offset(580, -186),
     Offset(550, -156),
     Offset(486, -166),
-    Offset(456, -210),
+    Offset(450.1, -191.3),
   ]),
   CampusGreenZone('남서쪽 황새생태공원 배후 사면', CampusGreenKind.woodland, [
     Offset(142, 356),
@@ -200,10 +215,10 @@ const List<CampusGreenZone> kCampusGreenZones = [
     Offset(146, 456),
   ]),
   CampusGreenZone('부설고·연수원 사이 경사 녹지', CampusGreenKind.woodland, [
-    Offset(196, -334),
-    Offset(254, -330),
-    Offset(254, -246),
-    Offset(196, -246),
+    Offset(164.8, -327.4),
+    Offset(228.5, -323),
+    Offset(228.5, -230.8),
+    Offset(164.8, -230.8),
   ]),
 
   // ── 3. 교내 잔디광장·정원·가로 녹지 (Lawn) ──────────────────────────
@@ -252,10 +267,10 @@ const List<CampusGreenZone> kCampusGreenZones = [
     Offset(326, 136),
   ]),
   CampusGreenZone('기숙사·대운동장 사이 녹지', CampusGreenKind.lawn, [
-    Offset(492, -326),
-    Offset(542, -352),
-    Offset(558, -320),
-    Offset(508, -294),
+    Offset(489.7, -318.6),
+    Offset(544.5, -347.2),
+    Offset(562.1, -312.1),
+    Offset(507.2, -283.5),
   ]),
   CampusGreenZone('황새생태연구원 앞 잔디공원', CampusGreenKind.lawn, [
     Offset(236, 412),

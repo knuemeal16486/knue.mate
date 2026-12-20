@@ -28,6 +28,7 @@ import 'features/map/floor_focus.dart';
 import 'features/map/floor_levels_ui.dart';
 import 'features/map/place_query.dart';
 import 'features/map/sky_bridges.dart';
+import 'features/map/stall_edits.dart';
 import 'ui_utils.dart';
 
 /// 자취방 지도.
@@ -44,6 +45,7 @@ enum HousingEditTool {
   label, // 🏷️ 건물 이름표 숨기기/다시 보이기
   delete, // 🗑️ 건물 삭제/숨김 모드
   reshape, // ✏️ 건물 모양(외곽선) 직접 고치기 모드
+  stall, // 🅿️ 주차칸 사다리 띠 추가·삭제
 }
 
 class _EditUndoSnapshot {
@@ -128,6 +130,31 @@ class _HousingScreenState extends State<HousingScreen>
   /// 개발자가 찍은 버스정류장·정문·후문·쪽문(housing_landmark.dart).
   late List<HousingLandmark> _landmarks = widget.debugLandmarks ?? const [];
   StreamSubscription<List<HousingLandmark>>? _landmarkSub;
+
+  /// 개발자가 고친 주차칸 띠(features/map/stall_edits.dart). 에셋 띠에 입혀 그린다.
+  List<StallEdit> _stallEdits = const [];
+  StreamSubscription<List<StallEdit>>? _stallSub;
+
+  /// 주차칸 도구로 새 띠를 그을 때 먼저 누른 끝점(지도 월드 좌표).
+  Offset? _stallStart;
+
+  /// [_stallEdits]를 입힌 바닥. 입력이 그대로면 같은 객체를 돌려준다.
+  (BaseTerrain, List<StallEdit>, BaseTerrain)? _stallTerrainCache;
+  BaseTerrain get _terrain {
+    final c = _stallTerrainCache;
+    if (c != null && identical(c.$1, _base.terrain) && identical(c.$2, _stallEdits)) {
+      return c.$3;
+    }
+    final t = _stallEdits.isEmpty
+        ? _base.terrain
+        : _base.terrain.withTraced(
+            _base.terrain.traced.withStallStrips(
+              applyStallEdits(_base.terrain.traced.stallStrips, _stallEdits),
+            ),
+          );
+    _stallTerrainCache = (_base.terrain, _stallEdits, t);
+    return t;
+  }
 
   /// 위치 도구로 끌고 있는 마커와 그 임시 위치(지도 월드 좌표).
   String? _dragLandmarkId;
@@ -739,6 +766,7 @@ class _HousingScreenState extends State<HousingScreen>
     _overrideSub?.cancel();
     _customSub?.cancel();
     _landmarkSub?.cancel();
+    _stallSub?.cancel();
     _revealTimer?.cancel();
     widget.focusRequests?.removeListener(_onFocusRequest);
     _rotateRepeat?.cancel();
@@ -907,7 +935,7 @@ class _HousingScreenState extends State<HousingScreen>
   (CampusBase, Map<String, HousingBuildingOverride>)? _appliedInput;
 
   /// 시점(회전·위에서 보기)에만 달린 도로·지형·바닥 투영.
-  (CampusBase, List<OsmRoad>, double, bool)? _projectedInput;
+  (CampusBase, List<OsmRoad>, double, bool, BaseTerrain)? _projectedInput;
 
   final IsoLayoutCache _layoutCache = IsoLayoutCache();
 
@@ -1012,11 +1040,12 @@ class _HousingScreenState extends State<HousingScreen>
         !identical(projected.$1, _base) ||
         !identical(projected.$2, _osmRoads) ||
         projected.$3 != _rotationAngle ||
-        projected.$4 != _topDown) {
-      _projectedInput = (_base, _osmRoads, _rotationAngle, _topDown);
+        projected.$4 != _topDown ||
+        !identical(projected.$5, _terrain)) {
+      _projectedInput = (_base, _osmRoads, _rotationAngle, _topDown, _terrain);
       _roadPaths = projectRoads(_base.roads, proj);
       _isoOsmRoads = projectOsmRoads(_osmRoads, proj);
-      _isoTerrain = projectTerrain(_base.terrain, proj);
+      _isoTerrain = projectTerrain(_terrain, proj);
       _landuse = projectLandUse(_base.landuse, proj);
     }
 
@@ -1075,6 +1104,7 @@ class _HousingScreenState extends State<HousingScreen>
         landuse: _assetBase.landuse,
       );
       _landmarks = e.landmarks;
+      _stallEdits = e.stallEdits;
       _rebuild();
     });
   }
@@ -1094,6 +1124,7 @@ class _HousingScreenState extends State<HousingScreen>
     _overrideSub?.cancel();
     _customSub?.cancel();
     _landmarkSub?.cancel();
+    _stallSub?.cancel();
     _overrideSub = HousingService.watchOverrides().listen(
       (overrides) {
         _markFirst(_firstOverrides);
@@ -1133,6 +1164,13 @@ class _HousingScreenState extends State<HousingScreen>
       if (!mounted) return;
       setState(() => _landmarks = list);
     }, onError: (Object e) => debugPrint('watchLandmarks error: $e'));
+    _stallSub = HousingLandmarkService.watchStallEdits().listen((list) {
+      if (!mounted) return;
+      setState(() {
+        _stallEdits = list;
+        _rebuild();
+      });
+    }, onError: (Object e) => debugPrint('watchStallEdits error: $e'));
   }
 
   /// 3D 둘러보기를 연다. 지금 보고 있던 자리·방향에서 시작하고, 건물을
@@ -1161,7 +1199,13 @@ class _HousingScreenState extends State<HousingScreen>
     Navigator.of(context, rootNavigator: true).push(
       MaterialPageRoute<void>(
         builder: (_) => HousingView3DScreen(
-          base: _base,
+          // 개발자가 고친 주차칸 띠도 같이 보이게 바닥만 바꿔 넘긴다.
+          base: CampusBase(
+            buildings: _base.buildings,
+            roads: _base.roads,
+            terrain: _terrain,
+            landuse: _base.landuse,
+          ),
           osmRoads: _osmRoads,
           buildings: view3SpecsFrom(_buildings, isDark),
           start: start,
@@ -1771,6 +1815,9 @@ class _HousingScreenState extends State<HousingScreen>
           localWithoutOrigin.dy,
         );
         _promptLandmark(world: world);
+        return;
+      } else if (_editTool == HousingEditTool.stall) {
+        _onStallTap(_unprojectOnRoad(localWithoutOrigin));
         return;
       } else if (_editTool == HousingEditTool.addBlock) {
         final proj = _proj;
@@ -4853,6 +4900,7 @@ class _HousingScreenState extends State<HousingScreen>
     HousingEditTool.label: '이름표',
     HousingEditTool.reshape: '모양',
     HousingEditTool.delete: '삭제',
+    HousingEditTool.stall: '주차칸',
   };
 
   /// 폰에서 접힌 편집 도구 모음: 지금 도구 + 실행취소·저장 + 펼치기.
@@ -4959,6 +5007,11 @@ class _HousingScreenState extends State<HousingScreen>
         toolHint =
             '📍 빈 곳을 탭해 버스정류장·정문·후문·쪽문을 찍으세요. 찍은 마커는 끌어서 옮기고, 탭하면 이름 바꾸기·삭제.';
         break;
+      case HousingEditTool.stall:
+        toolHint = _stallStart == null
+            ? '🅿️ 주차칸 띠를 탭하면 지우고, 빈 곳을 탭하면 새 띠의 한쪽 끝을 찍어요. 띠는 주차칸 한 줄(폭 5m)의 가운데 선을 따라 그어요.'
+            : '🅿️ 새 띠의 다른 쪽 끝을 탭하세요. 같은 자리를 다시 탭하면 취소.';
+        break;
       case HousingEditTool.reshape:
         toolHint = _shapeDraft == null
             ? '✏️ 모양을 고칠 건물을 탭하세요.'
@@ -5044,6 +5097,14 @@ class _HousingScreenState extends State<HousingScreen>
                     label: '위치',
                     isDark: isDark,
                     activeColor: const Color(0xFF2196F3),
+                  ),
+                  const SizedBox(width: 4),
+                  _devToolBtn(
+                    tool: HousingEditTool.stall,
+                    icon: Icons.local_parking_rounded,
+                    label: '주차칸',
+                    isDark: isDark,
+                    activeColor: const Color(0xFF5C6BC0),
                   ),
                   const SizedBox(width: 4),
                   _devToolBtn(
@@ -5259,6 +5320,7 @@ class _HousingScreenState extends State<HousingScreen>
         if (tool != HousingEditTool.reshape) _persistShapeDraft();
         setState(() {
           _editTool = tool;
+          _stallStart = null;
           if (tool != HousingEditTool.merge) {
             _mergeSelectedBuildingIds.clear();
           }
@@ -5703,6 +5765,140 @@ class _HousingScreenState extends State<HousingScreen>
         );
       }
     }
+  }
+
+  // ── 주차칸 띠 고치기 ──────────────────────────────────────
+
+  /// 화면 점 → 지도 좌표. 기울어진 시점에선 주차칸이 도로 높이로 떠 있으므로
+  /// ([projectOnRoadLevel]) 그 높이에서 되짚는다. 높이가 자리에 따라 달라 몇 번 맞춘다.
+  Offset _unprojectOnRoad(Offset local) {
+    final proj = _proj;
+    var w = proj.unproject(local.dx, local.dy);
+    if (_topDown) return w;
+    for (var i = 0; i < 3; i++) {
+      w = proj.unproject(
+        local.dx,
+        local.dy,
+        CampusElevation.elevationAt(w.dx, w.dy) * kRoadLift,
+      );
+    }
+    return w;
+  }
+
+  /// 주차칸 도구에서 지도를 눌렀을 때: 띠 위면 지우기, 빈 곳이면 새 띠의 끝점.
+  void _onStallTap(Offset world) {
+    final start = _stallStart;
+    if (start == null) {
+      final strips = _terrain.traced.stallStrips;
+      final hit = stallStripAt(strips, world);
+      if (hit != null) {
+        _confirmDeleteStall(strips[hit]);
+        return;
+      }
+      setState(() => _stallStart = world);
+      return;
+    }
+    if ((world - start).distance < 2) {
+      setState(() => _stallStart = null);
+      return;
+    }
+    final box = stallFromLine(start, world);
+    if (box == null) {
+      showToast(context, '띠가 너무 짧거나 길어요(${kStallMinLength.toInt()}~${kStallMaxLength.toInt()}m).');
+      return;
+    }
+    setState(() => _stallStart = null);
+    _saveStallEdit(
+      StallEdit.add('st_${DateTime.now().millisecondsSinceEpoch}', box),
+      done: '🅿️ 주차칸 띠를 넣었어요(${box.length.toStringAsFixed(0)}m).',
+    );
+  }
+
+  Future<void> _confirmDeleteStall(GroundBox box) async {
+    final added = addedEditOf(_stallEdits, box);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('주차칸 띠 지우기'),
+        content: Text(
+          '길이 ${box.length.toStringAsFixed(0)}m · 폭 ${box.width.toStringAsFixed(1)}m 띠를 지울까요?'
+          '${added == null ? '\n(캡처에서 뽑은 띠라 숨김으로 저장돼요.)' : ''}',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('취소'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            child: const Text('지우기'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    if (added != null) {
+      try {
+        await HousingLandmarkService.delete(added.id);
+        if (mounted) showToast(context, '주차칸 띠를 지웠어요.');
+      } catch (e) {
+        debugPrint('stall delete error: $e');
+        if (mounted) showToast(context, adminWriteErrorMessage(e, what: '삭제'));
+      }
+      return;
+    }
+    await _saveStallEdit(
+      StallEdit.hide('st_${DateTime.now().millisecondsSinceEpoch}', box.center),
+      done: '주차칸 띠를 지웠어요.',
+    );
+  }
+
+  Future<void> _saveStallEdit(StallEdit e, {required String done}) async {
+    try {
+      await HousingLandmarkService.saveStallEdit(e);
+      if (mounted) showToast(context, done);
+    } catch (err) {
+      debugPrint('stall save error: $err');
+      if (mounted) showToast(context, adminWriteErrorMessage(err, what: '저장'));
+    }
+  }
+
+  /// 새 띠의 먼저 찍은 끝점 표시(화면 기준 크기).
+  Widget _buildStallStartOverlay() {
+    const d = 22.0;
+    return IgnorePointer(
+      child: AnimatedBuilder(
+        animation: _transformController,
+        builder: (context, _) {
+          final start = _stallStart;
+          if (start == null) return const SizedBox.shrink();
+          final zoom = _transformController.value.getMaxScaleOnAxis();
+          final p = projectOnRoadLevel(_proj, start.dx, start.dy) + _origin;
+          return Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned(
+                left: p.dx - d / zoom / 2,
+                top: p.dy - d / zoom / 2,
+                width: d / zoom,
+                height: d / zoom,
+                child: Container(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: const Color(0xFF5C6BC0).withValues(alpha: 0.35),
+                    border: Border.all(
+                      color: const Color(0xFF5C6BC0),
+                      width: 2.5 / zoom,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
   }
 
   // ── 건물 모양 고치기 ──────────────────────────────────────
@@ -6599,6 +6795,10 @@ class _HousingScreenState extends State<HousingScreen>
               Positioned.fill(child: _buildLandmarkOverlay(isDark)),
             if (_shapeDraft != null)
               Positioned.fill(child: _buildShapeOverlay(isDark)),
+            if (_stallStart != null &&
+                _editTool == HousingEditTool.stall &&
+                AdminAuthService.isAdmin.value)
+              Positioned.fill(child: _buildStallStartOverlay()),
           ],
         ),
       ),

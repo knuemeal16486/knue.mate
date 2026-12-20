@@ -424,6 +424,28 @@ class TracedGround {
   });
 
   static const empty = TracedGround();
+
+  /// 주차칸 띠만 바꾼 사본(개발자가 고친 띠 — features/map/stall_edits.dart).
+  /// 통로는 띠에서 다시 낸다.
+  TracedGround withStallStrips(List<GroundBox> strips) => TracedGround(
+        campusOutline: campusOutline,
+        pavementOutlines: pavementOutlines,
+        pavementHoles: pavementHoles,
+        greens: greens,
+        greensOutside: greensOutside,
+        sportsFacilities: sportsFacilities,
+        parking: parking,
+        waterAreas: waterAreas,
+        majorRoads: majorRoads,
+        fieldLines: fieldLines,
+        parkingStalls: parkingStalls,
+        crosswalks: crosswalks,
+        pois: pois,
+        courts: courts,
+        stallStrips: strips,
+        stallAisles: groundStallAisles(strips),
+        footpaths: footpaths,
+      );
 }
 
 class BaseTerrain {
@@ -472,6 +494,29 @@ class BaseTerrain {
   });
 
   static const empty = BaseTerrain();
+
+  /// 캡처 바닥만 바꾼 사본.
+  BaseTerrain withTraced(TracedGround traced) => BaseTerrain(
+        traced: traced,
+        campusBoundary: campusBoundary,
+        athleticTrack: athleticTrack,
+        athleticPitch: athleticPitch,
+        grandstand: grandstand,
+        pond: pond,
+        pondBridge: pondBridge,
+        centralPlaza: centralPlaza,
+        dormCourtyard: dormCourtyard,
+        basketballCourt: basketballCourt,
+        tennisCourt: tennisCourt,
+        forestAreas: forestAreas,
+        contours: contours,
+        parkingLots: parkingLots,
+        crosswalks: crosswalks,
+        roundaboutIslands: roundaboutIslands,
+        trees: trees,
+        campusGreenZones: campusGreenZones,
+        campusTrees: campusTrees,
+      );
 }
 
 /// 에셋으로 구워둔 기본 지도
@@ -1666,13 +1711,13 @@ IsoTerrain projectTerrain(BaseTerrain terrain, IsoProjection p) {
   );
   const mainStadiumMaskBox = GroundBox(
     kMainStadiumCenter,
-    126,
-    66,
+    kMainStadiumMaskLength,
+    kMainStadiumMaskWidth,
     kMainStadiumAngle,
   );
   final stadiumLanesPath = Path();
   if (hasMainStadium) {
-    // 대운동장 내측 잔디(green[8], r=34.5)와 트랙 외곽(r=46.0) 사이에 3줄의 육상 트랙 레인 타원선 투영
+    // 대운동장 안쪽 잔디(r≈37.9)와 트랙 바깥(r≈50.5) 사이에 레인 선 3줄
     List<Offset> stadiumOval(double halfStraight, double radius) {
       const steps = 24;
       final out = <Offset>[];
@@ -1692,8 +1737,11 @@ IsoTerrain projectTerrain(BaseTerrain terrain, IsoProjection p) {
       return out;
     }
 
-    for (final (hs, rad) in [(36.5, 37.4), (36.5, 40.3), (36.5, 43.2)]) {
-      stadiumLanesPath.addPath(_poly(projPts(stadiumOval(hs, rad))), Offset.zero);
+    for (final rad in kMainStadiumLaneRadii) {
+      stadiumLanesPath.addPath(
+        _poly(projPts(stadiumOval(kMainStadiumHalfStraight, rad))),
+        Offset.zero,
+      );
     }
   }
 

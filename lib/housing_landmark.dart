@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import 'features/map/stall_edits.dart';
 import 'housing_model.dart';
 
 // 자취방 지도에 개발자가 직접 찍는 위치: 버스정류장·정문·후문·쪽문.
@@ -145,6 +146,30 @@ class HousingLandmarkService {
         for (final doc in docs)
           if (HousingLandmark.fromMap(doc.id, doc.data()) case final l?) l,
       ]..sort((a, b) => a.id.compareTo(b.id));
+
+  /// 같은 컬렉션에 든 주차칸 띠 수정(features/map/stall_edits.dart).
+  static Stream<List<StallEdit>> watchStallEdits() => _db
+      .collection(collection)
+      .snapshots()
+      .map((snap) => stallEditsFromDocs(snap.docs));
+
+  /// 문서들 중 주차칸 띠 수정만. 먼저 만든 것이 앞에 오게 id(시각) 순.
+  static List<StallEdit> stallEditsFromDocs(
+    Iterable<QueryDocumentSnapshot<Map<String, dynamic>>> docs,
+  ) =>
+      [
+        for (final doc in docs)
+          if (StallEdit.fromMap(doc.id, doc.data()) case final e?) e,
+      ]..sort((a, b) => a.id.compareTo(b.id));
+
+  static Future<void> saveStallEdit(StallEdit e) async {
+    await _db
+        .collection(collection)
+        .doc(e.id)
+        .set(e.toFirestore())
+        .timeout(const Duration(seconds: 10));
+    await _bumpVersion();
+  }
 
   /// 쓰기 한도에 걸리면 끝없이 기다리므로 제한 시간을 둔다(housing_service 참고).
   /// 저장·삭제하면 판 번호를 올린다 — 학생 기기가 다시 받게.
