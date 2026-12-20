@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 
 import 'campus_greenery.dart';
+import 'features/map/demolished.dart';
 import 'features/map/floor_focus.dart';
 import 'housing_model.dart' show IsochroneCenter;
 import 'stall_align.dart';
@@ -643,10 +644,11 @@ class CampusBase {
     // 잘린 자국투성이다. 전체 면을 도로와 다른 색으로 도로 아래에 깐다.
     final pave =
         (tr['pavementFull'] ?? tr['pavement']) as Map<String, dynamic>;
+    // 헐린 건물 자리(kDemolishedFootprints)에서 잘못 읽은 띠는 뺀다.
     final stallStrips = [
       for (final c in (tr['stallStrips'] as List? ?? []))
         GroundBox.fromJson(c as Map<String, dynamic>),
-    ];
+    ].where((b) => !isOnDemolished(b.center, b.corners)).toList();
     final traced = TracedGround(
       campusOutline: listOfPts(tr['outline']),
       pavementOutlines: listOfPts(pave['outer']),
@@ -1637,6 +1639,15 @@ IsoTerrain projectTerrain(BaseTerrain terrain, IsoProjection p) {
     if (r.length < 3) continue;
     pavement.addPath(_poly(projPts(r)), Offset.zero);
   }
+  // 헐린 건물 자리는 포장면에서 판다(캡처엔 아직 건물이 남아 있다).
+  var pavementPath = pavement;
+  if (kDemolishedFootprints.isNotEmpty) {
+    final gone = Path();
+    for (final r in kDemolishedFootprints) {
+      gone.addPath(_poly(projPts(r)), Offset.zero);
+    }
+    pavementPath = Path.combine(PathOperation.difference, pavement, gone);
+  }
 
   // 코트·운동장: 캡처에서 잰 직사각형으로 그린다. 그 자리의 뭉친 잔디 덩어리와
   // 선 얼룩은 뺀다(가운데 점이 코트 안이면 그 코트의 것이다).
@@ -1772,7 +1783,7 @@ IsoTerrain projectTerrain(BaseTerrain terrain, IsoProjection p) {
 
   return IsoTerrain(
     campusOutline: merged(terrain.traced.campusOutline),
-    pavement: pavement,
+    pavement: pavementPath,
     // 샛길과 같은 포장면 색으로 주차칸 바닥·주차장 통로도 깐다 — 안 깔면
     // 사다리 선만 맨바닥에 떠 보인다. (lineQuads와 감는 방향을 맞춰 뒤집는다.)
     // 주차칸 바닥·통로는 사다리 선과 같이 도로 높이에 맞춘다.

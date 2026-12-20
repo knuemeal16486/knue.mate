@@ -283,6 +283,15 @@ Firestore **`housing_landmarks`**에 문서로 쌓는다 — `kind: stallAdd`(`c
 지도는 `_terrain`(띠를 입힌 바닥, 통로도 다시 낸다)으로 그리고 3D 둘러보기에도 넘긴다. 에셋을 다시 뽑아 띠가 1.5m 넘게
 움직이면 숨김이 풀린다. 넣은 띠는 도로에 맞추지 않는다(`stall_align`은 `trace_map` 때만 돈다). 기기에서 조작은 아직 확인 못 했다.
 
+### 헐린 건물 자국 (2026-12-20)
+
+다정관 남쪽 옛 생활관 4동은 헐렸는데 네이버 캡처엔 남아 있어서, 바닥 층이 그 자리를 포장면(크림색)과 가짜 주차칸으로
+그렸다. `lib/features/map/demolished.dart`의 `kDemolishedFootprints`(캡처 건물 색을 떠 2.7m 넓힌 윤곽)를 **그릴 때
+포장면에서 파고**(`Path.combine` difference) **읽을 때 그 안의 띠를 뺀다**(`isOnDemolished` — 가운데와 모서리 셋 이상이
+안. 자리를 가로질러 나간 손 주차장 띠는 남는다). 에셋을 다시 만들어도 되살아나지 않게 코드에 둔다. 헐린 건물이 더 생기면
+윤곽을 여기 더한다. 에셋의 '다감관 A동·B동'(오른쪽 두 동의 옛 윤곽, 이름이 잘못 붙음)은 Firestore 수정이 이미 지워서
+화면엔 안 나온다 — 교내 번호가 비지 않게 에셋에선 지우지 않았다. 그림: `map_topdown_preview`의 `topdown_zoom_dagam.png`.
+
 ### 누를 수 있는 건물·시세 제보 (2026-10-08)
 
 손님 화면에서는 **색이 칠해진 건물과 교내 건물만** 눌린다(`isHousingTappable`).
@@ -379,6 +388,8 @@ firebase emulators:exec --only firestore --project demo-knue "node --test tool/r
 
 `campus_roads.json`의 다감관 진입로·원형정원·중앙정원 산책로 4개는 손으로 넣은 길이다 —
 `fetch_osm_roads.js`를 다시 돌리면 사라진다.
+다정관 남쪽 옛 생활관 사이 길 2토막(`[492.4,-355]`에서 남동·북서로)은 공사로 넓어져 보행로 2.6m → 차도 4.5m로
+손으로 바꿨다(2026-12-20, 사용자 확인) — OSM을 다시 받으면 되돌아간다.
 
 **하루 쓰기 한도(무료 요금제 2만 건)**가 차면 읽기는 되는데 쓰기만 멈춘다.
 Firestore는 한도에 걸린 쓰기를 끝없이 재시도해서 저장 창이 안 닫히는 식으로

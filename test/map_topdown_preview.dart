@@ -35,6 +35,8 @@ const _zooms = <String, Rect>{
   'zoom_courts': Rect.fromLTRB(540, -110, 760, 110),
   // 동쪽 건물들 사이 주차칸
   'zoom_east': Rect.fromLTRB(540, 60, 800, 190),
+  // 다정관 남쪽 헐린 옛 생활관 자리(대운동장 북서쪽)
+  'zoom_dagam': Rect.fromLTRB(380, -460, 640, -250),
   // 대운동장 트랙
   'zoom_stadium': Rect.fromLTRB(500, -370, 750, -150),
   // 청람천문대 둘레 샛길
