@@ -68,7 +68,7 @@ class AssistantContext {
 
 /// 답 아래 "○○ 열기" 버튼이 데려갈 칸.
 enum AssistantLink {
-  calculator('학점 계산 열기'),
+  calculator('졸업요건에서 학점 넣기'),
   requirements('졸업요건 보기'),
   regulations('규정 찾아보기');
 
@@ -222,7 +222,7 @@ AssistantReply _remaining(AssistantContext c) {
     return AssistantReply(
       lines: [
         '${c.who}은 졸업까지 ${p.totalRequired}학점 이상이 필요해요.',
-        '아직 이수한 학점을 넣지 않았어요. 학점 계산 칸에 포털 성적표의 영역별 합계를 넣으면 남은 학점을 알려 드릴게요.',
+        '아직 이수한 학점을 넣지 않았어요. 졸업요건 칸에 포털 성적표의 영역별 합계를 넣으면 남은 학점을 알려 드릴게요.',
       ],
       link: AssistantLink.calculator,
     );
@@ -254,7 +254,7 @@ AssistantReply _cap(AssistantContext c) {
         '직전 학기 평점 $gpa 기준으로 이번 학기 신청 상한은 ${registrationCap(gpa)}학점이에요.'
       else ...[
         '한 학기에 $kCapLow학점까지 신청할 수 있어요. 직전 학기 평점이 $kCapHighGpa 이상이면 $kCapHigh학점까지예요.',
-        '학점 계산 칸에 직전 학기 평점을 넣으면 내 상한으로 알려 드릴게요.',
+        '졸업요건 칸에 직전 학기 평점을 넣으면 내 상한으로 알려 드릴게요.',
       ],
       if (c.progress.perSemester != null)
         '남은 학점을 채우려면 학기마다 ${c.progress.perSemester}학점이 필요해요.',

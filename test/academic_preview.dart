@@ -119,8 +119,8 @@ void main() {
       await shoot(s.name);
     }
 
-    // 내 학사 → 질문 버튼 → 대화 화면.
-    for (final l in find.text('내 학사').evaluate().toList()) {
+    // 찾아보기 → 질문 버튼 → 대화 화면.
+    for (final l in find.text('찾아보기').evaluate().toList()) {
       await tester.tap(find.byWidget(l.widget).first, warnIfMissed: false);
     }
     await tester.pumpAndSettle();
@@ -165,14 +165,37 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    // 학점 계산 → 남은 학기 설계.
-    for (final l in find.text('학점 계산').evaluate().toList()) {
+    // 졸업요건 → 기준표·학과 규칙.
+    for (final l in find.text('졸업요건').evaluate().toList()) {
+      await tester.tap(find.byWidget(l.widget).first, warnIfMissed: false);
+    }
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 2; i++) {
+      final row = find.byKey(const ValueKey('open-requirements'));
+      if (row.evaluate().isEmpty) break;
+      await tester.ensureVisible(row.first);
+      await tester.pumpAndSettle();
+      await tester.tap(row.first, warnIfMissed: false);
+      await tester.pumpAndSettle();
+    }
+    await shoot('table');
+    for (var i = 0; i < 2; i++) {
+      final back = find.byType(BackButton);
+      if (back.evaluate().isEmpty) break;
+      await tester.tap(back.first, warnIfMissed: false);
+      await tester.pumpAndSettle();
+    }
+
+    // 졸업요건 → 남은 학기 설계.
+    for (final l in find.text('졸업요건').evaluate().toList()) {
       await tester.tap(find.byWidget(l.widget).first, warnIfMissed: false);
     }
     await tester.pumpAndSettle();
     for (var i = 0; i < 2; i++) {
       final card = find.byKey(const ValueKey('open-plan'));
       if (card.evaluate().isEmpty) break;
+      await tester.ensureVisible(card.first);
+      await tester.pumpAndSettle();
       await tester.tap(card.first, warnIfMissed: false);
       await tester.pumpAndSettle();
     }

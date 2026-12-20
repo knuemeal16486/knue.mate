@@ -760,7 +760,7 @@ Flutter를 올리면 `refresh_indicator.dart`의 `_kDragContainerExtentPercentag
 
 설계는 `docs/superpowers/specs/2026-12-18-my-timetable-design.md`. 코드는 `lib/features/timetable/`
 (모델 `timetable_model.dart`, 순수 함수 `timetable_logic.dart`, 저장 `timetable_store.dart`, 화면 `timetable_screen.dart`·
-`course_edit_sheet.dart`, 홈 카드 `next_class_card.dart`). 학사 길잡이 내 학사 칸 맨 위 줄 '내 시간표'와 홈 빠른 실행 아래 카드로 들어간다.
+`course_edit_sheet.dart`, 홈 카드 `next_class_card.dart`). 홈 빠른 실행(시간표)과 그 아래 카드로 들어간다(학사 길잡이 안의 입구는 2026-12-20에 뺐다 — 홈과 겹쳤다).
 
 - **기기에만 저장한다**(SharedPreferences `my_timetable_v1`, `{v:1, courses:[…]}`). 학교·Firestore 요청 없음.
   `kSettingKeys`에 넣지 않는다 — 설정 초기화에도 남는다. 새 학기엔 화면 메뉴 '새 학기 시작'으로 비운다.
@@ -899,14 +899,21 @@ non-fatal — 화면 오류는 앱이 죽은 게 아니다)와 네이티브 크�
 ## 학사 길잡이 (2026-12-12, 1.7.0)
 
 홈 빠른 메뉴 **학사**(예전 캠퍼스런 자리) → `AcademicGuideScreen`(`lib/academic_guide_screen.dart`, 조각은
-`lib/academic_widgets.dart`). 내 학사·졸업요건 표·내 학점 계산·알아 둘 것·규정 찾아보기 다섯 칸. 학교 서버·Firestore 요청 없음.
+`lib/academic_widgets.dart`). **세 칸**: 내 학사 · 졸업요건 · 찾아보기. 학교 서버·Firestore 요청 없음.
+
+- **세 칸으로 줄였다**(2026-12-20, 사용자 결정 — 다섯 칸에 남은 학점이 네 번, 남은 학기 설계·들은 과목 체크가 두 번씩
+  나왔다). 남은 학점 큰 숫자·영역별 막대는 **졸업요건 칸 한 곳에만** 둔다(내 학사 카드는 한 줄 + 막대). 졸업요건 칸 =
+  예전 학점 계산(`CalculatorView`) + 줄 셋(들은 과목 체크 `open-courses`·남은 학기 설계 `open-plan`·기준표·학과 규칙
+  `open-requirements` → 예전 졸업요건 표 `RequirementsView`를 새 화면으로). 찾아보기 = `ExploreView`: 검색창 하나로 주제
+  카드(`searchTopics`)와 조문(`searchArticles`)을 같이 찾고, 검색어가 없으면 물어보기 카드(`AcademicAskCard`)·알아 둘 것·
+  규정 원문·선배 팁. 안내 문구는 한 줄로 줄이고 누르면 전문 창(`AcademicDisclaimerStrip`). 같은 줄을 여러 칸에 다시 놓지 않는다.
 
 - **모양**: 앱 공용 부품(`KnueCard`·`KnueSectionHeader`·`KnueStatusChip`)과 설정 화면식 색 네모 아이콘 줄을 쓴다.
   영역(교양·교직·전공·복수전공·자유선택)의 아이콘·색은 `academicAreaIcon`·`academicAreaColor` 하나로 맞춘다.
   학적은 앱바 제목 아래(누르면 수정). 그림 확인: `flutter test test/academic_preview.dart` → build/academic_preview_*.png.
 - **내 학사 칸**(`lib/academic_home.dart`, 순수 함수는 `lib/academic_assistant.dart`): 내 카드(학년은 입학년도로 어림한
   "추정"), 다음에 챙길 것(기기에 저장된 학사일정 `CalendarCache.load`만 읽는다 — 새 요청 없음 — 45일 안 3개 + 덜 채운
-  점검 항목), 물어보기. **대화형 길잡이는 AI가 아니다** — `answerAssistant`가 낱말로 의도·주제를 고르고 요건표·주제 카드·
+  점검 항목, 합쳐 3줄까지). 물어보기는 찾아보기 칸에 있다. **대화형 길잡이는 AI가 아니다** — `answerAssistant`가 낱말로 의도·주제를 고르고 요건표·주제 카드·
   내 입력으로 답하며, 없으면 규정 검색 상위 3개. 대화는 저장하지 않는다. 질문·낱말을 더하면 `_personalWords`·`_topicWords`.
 - **학기별 과목**(내 학사 칸의 줄 → `AcademicSemesterScreen`, `lib/academic_semesters.dart`; 순수 함수는
   `lib/academic_courses.dart`의 `semesterPlan`): 1학년 1학기~4학년 2학기에 전공·복수전공·초등 심화·교직(제1·2대학 /
@@ -916,7 +923,7 @@ non-fatal — 화면 오류는 앱이 죽은 게 아니다)와 네이티브 크�
 - **들은 과목 체크·남은 학기 설계**(`lib/academic_plan.dart` 순수 함수, 화면 `lib/academic_plan_screen.dart`):
   학기별 과목 화면의 체크(`ProgressInput.taken`, 과목 번호·교육실습은 `practicum:{이름}`)가 그 과목의 요건 칸 학점으로
   더해진다(`courseRowKey` — 원문 구분 → 요건표 칸, `withTicked`). 손으로 적은 칸 값은 그대로 두고 체크 학점을 **더한다**.
-  학점 계산 칸 맨 위 카드 → 계획 화면: 다음 신청 학기(`nextRegistrationSemester` — 방학이면 곧 시작할 학기)부터 남은 학기
+  졸업요건 칸의 '남은 학기 설계' 줄 → 계획 화면: 다음 신청 학기(`nextRegistrationSemester` — 방학이면 곧 시작할 학기)부터 남은 학기
   수(학생이 적은 값, 없으면 4학년 2학기까지 — 넘으면 "추가 학기 N")만큼 안 들은 과목을 놓는다(`planRemaining`: 교육실습 →
   ★ → 기본 → 교직 → 나머지, 편성 학기와 같은 차례(1·2학기)에, 학기 합계는 신청 상한 이하). 과목 목록이 없는 칸(교양·
   자유선택)은 남는 자리에 학점만, 끝내 못 넣은 학점은 주황 안내. 과목은 해마다 같은 차례에 열린다고 보는 **예시**라

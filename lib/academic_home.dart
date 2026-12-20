@@ -10,7 +10,6 @@ import 'academic_data.dart';
 import 'academic_progress.dart';
 import 'academic_widgets.dart';
 import 'constants.dart' show themeColor;
-import 'features/timetable/timetable_screen.dart';
 import 'notice_model.dart';
 import 'ui_utils.dart';
 
@@ -33,11 +32,8 @@ class AcademicHomeView extends StatelessWidget {
   final Color ink;
   final Uri mail;
 
-  /// 학점 계산 칸으로.
+  /// 졸업요건 칸(내 학점)으로.
   final VoidCallback onOpenCalculator;
-
-  /// 대화 화면 열기. [question]이 있으면 그 질문을 바로 묻는다.
-  final void Function(AssistantQuestion? question) onAsk;
 
   /// 학기별 과목. [semester]는 지금 학기 어림값('2-1'), [semesterSummary]는
   /// 그 학기 과목 수 요약. 자료가 없으면 null이라 줄을 안 그린다.
@@ -55,7 +51,6 @@ class AcademicHomeView extends StatelessWidget {
     required this.ink,
     required this.mail,
     required this.onOpenCalculator,
-    required this.onAsk,
     this.semester,
     this.semesterSummary,
     this.onOpenSemesters,
@@ -66,9 +61,12 @@ class AcademicHomeView extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final c = assistant;
     final p = c.progress;
-    final pending = p.checks.where((x) => x.done != true).take(3).toList();
-    final soon = upcomingEvents(events, now);
-    final suggestions = suggestedQuestions(c).take(6);
+    // 일정 먼저, 남는 자리에 덜 채운 점검 항목 — 합쳐 3줄까지.
+    final soon = upcomingEvents(events, now).take(3).toList();
+    final pending = p.checks
+        .where((x) => x.done != true)
+        .take(3 - soon.length)
+        .toList();
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
@@ -158,8 +156,8 @@ class AcademicHomeView extends StatelessWidget {
                           ),
                         )
                       else ...[
+                        // 큰 숫자·영역별 막대는 졸업요건 칸 한 곳에만 둔다.
                         Row(
-                          crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
                             Text(
                               '남은 학점',
@@ -173,11 +171,16 @@ class AcademicHomeView extends StatelessWidget {
                             Text(
                               '${p.totalRemaining}학점',
                               style: TextStyle(
-                                fontSize: 22,
+                                fontSize: 16,
                                 fontWeight: FontWeight.w800,
                                 color: ink,
                                 fontFeatures: KnueTokens.tabularFigures,
                               ),
+                            ),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              size: 18,
+                              color: KnueTokens.caption(isDark),
                             ),
                           ],
                         ),
@@ -187,16 +190,7 @@ class AcademicHomeView extends StatelessWidget {
                               ? 0
                               : p.totalEarned / p.totalRequired,
                           color: ink,
-                          height: 8,
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          '인정 ${p.totalEarned} / 기준 ${p.totalRequired}학점'
-                          '${p.perSemester == null ? '' : ' · 학기마다 ${p.perSemester}학점'}',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: KnueTokens.caption(isDark),
-                          ),
+                          height: 6,
                         ),
                       ],
                     ],
@@ -229,44 +223,9 @@ class AcademicHomeView extends StatelessWidget {
                 trailing: academicChevron(isDark),
                 onTap: onOpenSemesters,
               ),
-              AcademicRow(
-                key: const ValueKey('open-plan-home'),
-                leading: AcademicIconBadge(
-                  icon: Icons.route_rounded,
-                  color: KnueTokens.inkAt(4, isDark),
-                ),
-                title: '남은 학기 설계',
-                subtitle: p.totalRemaining == 0
-                    ? '들은 과목을 체크하면 남은 학기에 과목을 놓아 줘요'
-                    : '남은 ${p.totalRemaining}학점을 학기마다 나눠 보기',
-                subtitleLines: 2,
-                trailing: academicChevron(isDark),
-                onTap: onOpenCalculator,
-              ),
             ],
           ),
         ],
-
-        // ── 내 시간표 ──
-        AcademicGroupCard(
-          children: [
-            AcademicRow(
-              key: const ValueKey('open-timetable'),
-              leading: AcademicIconBadge(
-                icon: Icons.calendar_view_week_rounded,
-                color: KnueTokens.inkAt(2, isDark),
-              ),
-              title: '내 시간표',
-              subtitle: '수업과 강의실을 넣어 두면 홈에서 다음 수업을 알려 줘요',
-              subtitleLines: 2,
-              trailing: academicChevron(isDark),
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute<void>(builder: (_) => const TimetableScreen()),
-              ),
-            ),
-          ],
-        ),
 
         // ── 다음에 챙길 것 ──
         const Padding(
@@ -293,7 +252,7 @@ class AcademicHomeView extends StatelessWidget {
                   color: KnueTokens.inkAt(1, isDark),
                 ),
                 title: x.label,
-                subtitle: x.target.isEmpty ? '학점 계산 칸에서 체크' : '기준 ${x.target}',
+                subtitle: x.target.isEmpty ? '졸업요건 칸에서 체크' : '기준 ${x.target}',
                 subtitleLines: 1,
                 trailing: academicChevron(isDark),
                 onTap: onOpenCalculator,
@@ -310,67 +269,6 @@ class AcademicHomeView extends StatelessWidget {
           ],
         ),
 
-        // ── 물어보기 ──
-        const Padding(
-          padding: EdgeInsets.only(top: 6),
-          child: KnueSectionHeader(title: '물어보기'),
-        ),
-        AcademicCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _BotBubble(
-                ink: ink,
-                child: Text(
-                  '궁금한 걸 물어보세요. ${c.who} 기준으로 학교 규정에서 찾아 답해 드려요.',
-                  style: const TextStyle(fontSize: 14, height: 1.45),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  for (final q in suggestions)
-                    _QuestionPill(
-                      label: q.label,
-                      ink: ink,
-                      onTap: () => onAsk(q),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Material(
-                color: isDark
-                    ? const Color(0xFF2C2C2E)
-                    : const Color(0xFFF2F2F7),
-                borderRadius: BorderRadius.circular(22),
-                child: InkWell(
-                  key: const ValueKey('ask-free'),
-                  borderRadius: BorderRadius.circular(22),
-                  onTap: () => onAsk(null),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 11, 10, 11),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            '직접 물어보기 (예: 휴학하려면?)',
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: KnueTokens.caption(isDark),
-                            ),
-                          ),
-                        ),
-                        Icon(Icons.arrow_upward_rounded, size: 18, color: ink),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
         AcademicReportLink(mail: mail),
       ],
     );
@@ -381,6 +279,69 @@ class AcademicHomeView extends StatelessWidget {
     warm: d <= 7,
     isDark: isDark,
   );
+}
+
+/// 물어보기 카드(찾아보기 칸 맨 위). 추천 질문과 직접 묻기.
+class AcademicAskCard extends StatelessWidget {
+  final AssistantContext assistant;
+  final Color ink;
+
+  /// 대화 화면 열기. [question]이 있으면 그 질문을 바로 묻는다.
+  final void Function(AssistantQuestion? question) onAsk;
+  const AcademicAskCard({
+    super.key,
+    required this.assistant,
+    required this.ink,
+    required this.onAsk,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final suggestions = suggestedQuestions(assistant).take(4);
+    return AcademicCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Material(
+            color: isDark ? const Color(0xFF2C2C2E) : const Color(0xFFF2F2F7),
+            borderRadius: BorderRadius.circular(22),
+            child: InkWell(
+              key: const ValueKey('ask-free'),
+              borderRadius: BorderRadius.circular(22),
+              onTap: () => onAsk(null),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 11, 10, 11),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '물어보기 (예: 휴학하려면?)',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: KnueTokens.caption(isDark),
+                        ),
+                      ),
+                    ),
+                    Icon(Icons.arrow_upward_rounded, size: 18, color: ink),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final q in suggestions)
+                _QuestionPill(label: q.label, ink: ink, onTap: () => onAsk(q)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _QuestionPill extends StatelessWidget {

@@ -170,7 +170,7 @@ class _AcademicSemesterScreenState extends State<AcademicSemesterScreen> {
                       '이 학과는 일부 과목을 "1~2학년 중"처럼 두 학년에 묶어 편성해서, 두 학년 모두에 보여요.',
                     '같은 과목이 여러 학기에 편성돼 있으면 한 번만 들으면 돼요.',
                     if (_taken != null)
-                      '들은(듣고 있는) 과목을 체크하면 학점 계산과 남은 학기 설계에 들어가요. 체크는 이 기기에만 저장돼요.',
+                      '들은(듣고 있는) 과목을 체크하면 졸업요건 학점과 남은 학기 설계에 들어가요. 체크는 이 기기에만 저장돼요.',
                     if (teachingGroup(widget.dept.college) == null)
                       '이 학과는 교직과정 편제표에 없어 교직·교육실습을 넣지 않았어요.',
                   ],
@@ -362,13 +362,14 @@ class _CourseRow extends StatelessWidget {
         ? null
         : e.hours == 'P/F'
         ? 'P/F'
-        : '${e.hours.split('-').first}학점 (${e.hours})';
+        : '${e.hours.split('-').first}학점';
     // 구분의 첫 칸(전공과정 등)은 묶음 제목과 겹치고, '(1)' 같은 번호는 뜻이 없다.
     final area = e.area
         .split('>')
         .skip(1)
         .where((s) => !RegExp(r'^\(\d+\)$').hasMatch(s))
         .join(' · ');
+    // 시수('3-3-0')는 뺐다(2026-12-20) — 학년 묶음('1~2학년 중')은 그 학과에만 있어 남긴다.
     final sub = [?credit, if (area.isNotEmpty) area, ?e.band].join(' · ');
     final body = Padding(
       padding: EdgeInsets.fromLTRB(14, 10, taken == null ? 14 : 4, 10),

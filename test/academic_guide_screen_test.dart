@@ -73,6 +73,20 @@ void main() {
     await pumpScreen(tester);
     expect(find.textContaining('학교 공식 안내가 아닙니다'), findsOneWidget);
     expect(find.textContaining('최종 확인은 학과 사무실·학사관리과에서 하세요'), findsOneWidget);
+    // 한 줄로 줄여 두고 누르면 전문을 보인다.
+    await tester.tap(find.byKey(const ValueKey('academic-disclaimer')));
+    await tester.pumpAndSettle();
+    expect(find.text('이 화면에 대해'), findsOneWidget);
+  });
+
+  testWidgets('has three sections', (tester) async {
+    await pumpScreen(tester);
+    for (final s in ['내 학사', '졸업요건', '찾아보기']) {
+      expect(find.text(s), findsOneWidget);
+    }
+    expect(find.text('학점 계산'), findsNothing);
+    expect(find.byKey(const ValueKey('open-timetable')), findsNothing);
+    expect(find.byKey(const ValueKey('open-plan-home')), findsNothing);
   });
 
   testWidgets('asks profile first', (tester) async {
@@ -89,7 +103,7 @@ void main() {
 
   testWidgets('calculator updates remaining', (tester) async {
     await pumpScreen(tester);
-    await openSection(tester, '학점 계산');
+    await openSection(tester, '졸업요건');
     expect(find.text('135학점'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('earned:교양>청람탐구')),
@@ -121,7 +135,12 @@ void main() {
 
   testWidgets('topic cite opens article', (tester) async {
     await pumpScreen(tester);
-    await openSection(tester, '알아 둘 것');
+    await openSection(tester, '찾아보기');
+    final first = bundle.topics.topics.first.title;
+    await scrollTo(tester, find.text(first));
+    await tester.tap(find.text(first));
+    await tester.pumpAndSettle();
+    await scrollTo(tester, find.textContaining('학칙 제55조').first);
     await tester.tap(find.textContaining('학칙 제55조').first);
     await tester.pumpAndSettle();
     expect(find.text('제55조 수강 신청 학점'), findsOneWidget);
@@ -129,7 +148,7 @@ void main() {
 
   testWidgets('search finds article', (tester) async {
     await pumpScreen(tester);
-    await openSection(tester, '규정');
+    await openSection(tester, '찾아보기');
     await tester.enterText(find.byType(TextField).first, '수강신청');
     await tester.pumpAndSettle();
     expect(find.textContaining('제55조'), findsWidgets);
@@ -137,26 +156,25 @@ void main() {
 
   testWidgets('no 졸업 가능 wording', (tester) async {
     await pumpScreen(tester);
-    for (final s in ['내 학사', '졸업요건', '학점 계산', '알아 둘 것', '규정']) {
+    for (final s in ['내 학사', '졸업요건', '찾아보기']) {
       await openSection(tester, s);
       expect(find.textContaining('졸업 가능'), findsNothing);
       expect(find.textContaining('졸업가능'), findsNothing);
     }
   });
 
-  testWidgets('opens on 내 학사 with my card, to-dos and questions', (
-    tester,
-  ) async {
+  testWidgets('opens on 내 학사 with my card and to-dos', (tester) async {
     await pumpScreen(tester);
     expect(find.text('26학번 국어교육과'), findsNWidgets(2)); // 앱바·내 카드
     expect(find.text('2학기 기말고사'), findsOneWidget);
     expect(find.text('D-2'), findsOneWidget);
-    await scrollTo(tester, find.text('남은 학점은?'));
-    expect(find.text('남은 학점은?'), findsOneWidget);
+    // 물어보기는 찾아보기 칸으로 옮겼다.
+    expect(find.text('남은 학점은?'), findsNothing);
   });
 
   testWidgets('question opens chat, answers, and links back', (tester) async {
     await pumpScreen(tester);
+    await openSection(tester, '찾아보기');
     await scrollTo(tester, find.text('남은 학점은?'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('남은 학점은?'));
@@ -164,13 +182,14 @@ void main() {
     await tester.pump(const Duration(milliseconds: 10));
     await tester.pumpAndSettle();
     expect(find.textContaining('졸업까지 135학점'), findsOneWidget);
-    await tester.tap(find.text('학점 계산 열기'));
+    await tester.tap(find.text('졸업요건에서 학점 넣기'));
     await tester.pumpAndSettle();
     expect(find.text('135학점'), findsOneWidget);
   });
 
   testWidgets('free question searches regulations', (tester) async {
     await pumpScreen(tester);
+    await openSection(tester, '찾아보기');
     await scrollTo(tester, find.byKey(const ValueKey('ask-free')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('ask-free')));
@@ -223,8 +242,10 @@ void main() {
     tester,
   ) async {
     await pumpScreen(tester);
-    await openSection(tester, '학점 계산');
+    await openSection(tester, '졸업요건');
     expect(find.text('135학점'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey('open-courses')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('open-courses')));
     await tester.pumpAndSettle();
     expect(find.textContaining('들은 과목 0/'), findsOneWidget);
@@ -233,6 +254,17 @@ void main() {
     expect(find.textContaining('들은 과목 1/'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
+    expect(find.textContaining('1과목 체크함'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('132학점'),
+      -300,
+      scrollable: find
+          .descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
     expect(find.text('132학점'), findsOneWidget);
     expect(find.textContaining('1과목 체크함'), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 600));
@@ -242,7 +274,9 @@ void main() {
 
   testWidgets('plan screen lays out remaining semesters', (tester) async {
     await pumpScreen(tester);
-    await openSection(tester, '학점 계산');
+    await openSection(tester, '졸업요건');
+    await tester.ensureVisible(find.byKey(const ValueKey('open-plan')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('open-plan')));
     await tester.pumpAndSettle();
     expect(find.text('남은 학기 설계'), findsOneWidget);
@@ -263,6 +297,25 @@ void main() {
       scrollable: list.first,
     );
     expect(find.textContaining('졸업 가능'), findsNothing);
+  });
+
+  testWidgets('requirements table opens from 졸업요건', (tester) async {
+    await pumpScreen(tester);
+    await openSection(tester, '졸업요건');
+    await tester.ensureVisible(find.byKey(const ValueKey('open-requirements')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('open-requirements')));
+    await tester.pumpAndSettle();
+    expect(find.text('졸업요건 기준표'), findsOneWidget);
+    expect(find.text('영역별 기준 학점'), findsOneWidget);
+  });
+
+  test('searchTopics ignores spaces and matches rule text', () {
+    final topics = bundle.topics.topics;
+    expect(searchTopics(topics, ''), topics);
+    final t = topics.first;
+    expect(searchTopics(topics, t.title.replaceAll(' ', '')), contains(t));
+    expect(searchTopics(topics, '없는낱말없는낱말'), isEmpty);
   });
 
   testWidgets('elementary asks for 심화과정 only without a double major', (

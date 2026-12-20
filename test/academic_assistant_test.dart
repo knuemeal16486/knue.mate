@@ -136,7 +136,7 @@ void main() {
   group('answerAssistant', () {
     test('remaining without input asks for credits and links calculator', () {
       final r = answerAssistant('남은 학점', ctx());
-      expect(all(r), contains('학점 계산'));
+      expect(all(r), contains('졸업요건 칸'));
       expect(r.link, AssistantLink.calculator);
     });
 

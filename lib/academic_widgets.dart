@@ -9,7 +9,6 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'academic_data.dart';
 import 'academic_plan.dart';
-import 'academic_plan_screen.dart' show PlanSummaryCard;
 import 'academic_progress.dart';
 import 'constants.dart' show themeColor;
 import 'ui_utils.dart';
@@ -34,7 +33,8 @@ String academicDisclaimer(String basis) =>
     // 예전엔 파란 "수정 중" 띠가 위에 따로 있어 안내가 두 줄로 쌓였다(신입생 점검, 2026-12-18) — 한 줄로 합쳤다.
     '학교 공식 안내가 아닙니다(다듬는 중이라 틀릴 수 있어요). 기준: $basis. 최종 확인은 학과 사무실·학사관리과에서 하세요.';
 
-/// 학사 화면 맨 위 안내 띠. 스펙상 늘 보여야 해서 고정하되, 상자 없이 얇게 둔다.
+/// 학사 화면 맨 위 안내 띠. 스펙상 늘 보여야 해서 고정하되, 한 줄만 쓰고 누르면 전문을 보인다
+/// (2026-12-20 — 세 줄짜리 안내가 탭마다 화면 위를 차지했다).
 class AcademicDisclaimerStrip extends StatelessWidget {
   final String text;
   const AcademicDisclaimerStrip({super.key, required this.text});
@@ -43,23 +43,38 @@ class AcademicDisclaimerStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final c = KnueTokens.caption(isDark);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 10, 20, 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 1),
-            child: Icon(Icons.info_outline_rounded, size: 14, color: c),
-          ),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Text(
-              text,
-              style: TextStyle(fontSize: 11.5, height: 1.4, color: c),
+    return InkWell(
+      key: const ValueKey('academic-disclaimer'),
+      onTap: () => showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('이 화면에 대해'),
+          content: Text(text, style: const TextStyle(fontSize: 14, height: 1.5)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('확인'),
             ),
-          ),
-        ],
+          ],
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 8, 14, 6),
+        child: Row(
+          children: [
+            Icon(Icons.info_outline_rounded, size: 14, color: c),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                text,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 11.5, color: c),
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded, size: 16, color: c),
+          ],
+        ),
       ),
     );
   }
@@ -896,6 +911,9 @@ class CalculatorView extends StatefulWidget {
 
   /// 학기별 과목 화면(들은 과목 체크)으로.
   final VoidCallback? onOpenCourses;
+
+  /// 졸업요건 기준표(교육과정 원문 표·학과 규칙) 화면으로.
+  final VoidCallback? onOpenRequirements;
   const CalculatorView({
     super.key,
     required this.year,
@@ -910,6 +928,7 @@ class CalculatorView extends StatefulWidget {
     this.planStart,
     this.onOpenPlan,
     this.onOpenCourses,
+    this.onOpenRequirements,
   });
 
   @override
@@ -1004,32 +1023,6 @@ class _CalculatorViewState extends State<CalculatorView> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
       children: [
-        if (plan != null)
-          PlanSummaryCard(
-            plan: plan,
-            ink: ink,
-            onTap: widget.onOpenPlan == null
-                ? null
-                : () => widget.onOpenPlan!(plan),
-          ),
-        if (widget.onOpenCourses != null)
-          AcademicGroupCard(
-            children: [
-              AcademicRow(
-                key: const ValueKey('open-courses'),
-                leading: AcademicIconBadge(
-                  icon: Icons.checklist_rounded,
-                  color: ink,
-                ),
-                title: '들은 과목 체크하기',
-                subtitle: _in.taken.isEmpty
-                    ? '학기별 과목에서 체크하면 아래 학점에 더해져요'
-                    : '${widget.universe.where((c) => _in.taken.contains(c.id)).length}과목 체크함',
-                trailing: academicChevron(isDark),
-                onTap: widget.onOpenCourses,
-              ),
-            ],
-          ),
         AcademicCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1181,6 +1174,58 @@ class _CalculatorViewState extends State<CalculatorView> {
               ),
             ],
           ),
+        ),
+        // 남은 학점은 위 카드 한 곳에만 크게 둔다 — 아래 줄은 거기로 가는 길만.
+        AcademicGroupCard(
+          children: [
+            if (widget.onOpenCourses != null)
+              AcademicRow(
+                key: const ValueKey('open-courses'),
+                leading: AcademicIconBadge(
+                  icon: Icons.checklist_rounded,
+                  color: ink,
+                ),
+                title: '들은 과목 체크',
+                subtitle: _in.taken.isEmpty
+                    ? '학기별 과목에서 체크하면 위 학점에 더해져요'
+                    : '${widget.universe.where((c) => _in.taken.contains(c.id)).length}과목 체크함',
+                subtitleLines: 1,
+                trailing: academicChevron(isDark),
+                onTap: widget.onOpenCourses,
+              ),
+            if (plan != null)
+              AcademicRow(
+                key: const ValueKey('open-plan'),
+                leading: AcademicIconBadge(
+                  icon: Icons.route_rounded,
+                  color: KnueTokens.inkAt(4, isDark),
+                ),
+                title: '남은 학기 설계',
+                subtitle: plan.totalRemaining == 0
+                    ? '남은 학점이 없어요'
+                    : plan.uncovered.isNotEmpty
+                    ? '신청 상한 안에 다 못 넣은 학점이 있어요'
+                    : '남은 학기 ${plan.semesters.length}개 · 학기마다 약 ${plan.perSemester}학점',
+                subtitleLines: 1,
+                trailing: academicChevron(isDark),
+                onTap: widget.onOpenPlan == null
+                    ? null
+                    : () => widget.onOpenPlan!(plan),
+              ),
+            if (widget.onOpenRequirements != null)
+              AcademicRow(
+                key: const ValueKey('open-requirements'),
+                leading: AcademicIconBadge(
+                  icon: Icons.table_chart_rounded,
+                  color: KnueTokens.inkAt(6, isDark),
+                ),
+                title: '기준표 · 학과 규칙',
+                subtitle: '${y.year}학년도 교육과정 원문의 영역별 학점과 규칙',
+                subtitleLines: 1,
+                trailing: academicChevron(isDark),
+                onTap: widget.onOpenRequirements,
+              ),
+          ],
         ),
         _sectionTitle('학기 계획'),
         AcademicGroupCard(
@@ -1537,144 +1582,114 @@ const Topic kTransferTopic = Topic(
   ],
 );
 
-class TopicsView extends StatelessWidget {
+/// 주제 카드를 낱말로 거른다(제목·소개·문장, 띄어쓰기 무시). 순수 함수.
+List<Topic> searchTopics(List<Topic> topics, String query) {
+  String norm(String x) => x.replaceAll(RegExp(r'\s+'), '').toLowerCase();
+  final q = norm(query);
+  if (q.isEmpty) return topics;
+  return [
+    for (final t in topics)
+      if (norm(t.title).contains(q) ||
+          norm(t.intro).contains(q) ||
+          t.rules.any((r) => norm(r.text).contains(q)))
+        t,
+  ];
+}
+
+// ── 찾아보기: 알아 둘 것 + 규정 + 물어보기 ──────────────────────────────────
+//
+// 예전엔 '알아 둘 것'과 '규정'이 따로 탭이었다(2026-12-20에 합침). 검색창 하나로
+// 주제 카드와 조문을 같이 찾는다.
+
+class ExploreView extends StatefulWidget {
   final List<Topic> topics;
   final Regulations regs;
+  final Color accent;
   final Color ink;
   final Uri mail;
 
-  /// 선배 팁·비교과 정보 화면을 여는 카드. null이면 카드를 그리지 않는다.
+  /// 검색어가 없을 때 맨 위에 두는 물어보기 카드.
+  final Widget? askCard;
+
+  /// 선배 팁·비교과 정보 화면을 여는 줄. null이면 안 그린다.
   final VoidCallback? onOpenCommunity;
-  const TopicsView({
+  const ExploreView({
     super.key,
     required this.topics,
     required this.regs,
+    required this.accent,
     required this.ink,
     required this.mail,
+    this.askCard,
     this.onOpenCommunity,
   });
 
   @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
-      children: [
-        if (onOpenCommunity != null)
-          KnueCard(
-            isDark: isDark,
-            child: Material(
-              type: MaterialType.transparency,
-              child: InkWell(
-                borderRadius: BorderRadius.circular(12),
-                onTap: onOpenCommunity,
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Row(
-                    children: [
-                      AcademicIconBadge(icon: Icons.forum_outlined, color: ink),
-                      const SizedBox(width: 12),
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '선배 팁 · 비교과 정보',
-                              style: TextStyle(fontWeight: FontWeight.w700),
-                            ),
-                            SizedBox(height: 2),
-                            Text(
-                              '복수전공 선발 후기, 해외교육실습·연수 같은 비교과 정보',
-                              style: TextStyle(fontSize: 12),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Icon(Icons.chevron_right),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        for (var i = 0; i < topics.length; i++)
-          AcademicFoldCard(
-            key: PageStorageKey('topic:${topics[i].id}'),
-            // 첫 주제는 펼쳐 둬서 누르면 열린다는 걸 보여 준다.
-            initiallyOpen: i == 0,
-            header: Row(
-              children: [
-                AcademicIconBadge(
-                  icon: _topicIcon(topics[i].id),
-                  color: KnueTokens.inkAt(i, isDark),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        topics[i].title,
-                        style: const TextStyle(
-                          fontSize: 15.5,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        topics[i].intro,
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          height: 1.35,
-                          color: KnueTokens.caption(isDark),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            children: [
-              for (final r in topics[i].rules)
-                RuleTile(rule: r, regs: regs, ink: ink),
-            ],
-          ),
-        AcademicReportLink(mail: mail),
-      ],
-    );
-  }
+  State<ExploreView> createState() => _ExploreViewState();
 }
 
-// ── 규정 찾아보기 ─────────────────────────────────────────────────────────
-
-class RegulationsView extends StatefulWidget {
-  final Regulations regs;
-  final Color accent;
-  final Uri mail;
-  const RegulationsView({
-    super.key,
-    required this.regs,
-    required this.accent,
-    required this.mail,
-  });
-
-  @override
-  State<RegulationsView> createState() => _RegulationsViewState();
-}
-
-class _RegulationsViewState extends State<RegulationsView> {
+class _ExploreViewState extends State<ExploreView> {
   String _query = '';
 
+  Widget _topicCard(Topic t, int i, bool isDark, {bool open = false}) =>
+      AcademicFoldCard(
+        key: PageStorageKey('topic:${t.id}'),
+        initiallyOpen: open,
+        header: Row(
+          children: [
+            AcademicIconBadge(
+              icon: _topicIcon(t.id),
+              color: KnueTokens.inkAt(i, isDark),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    t.title,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    t.intro,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: KnueTokens.caption(isDark),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        children: [
+          for (final r in t.rules)
+            RuleTile(rule: r, regs: widget.regs, ink: widget.ink),
+        ],
+      );
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final hits = searchArticles(widget.regs, _query);
+    final searching = _query.trim().isNotEmpty;
+    final topics = searchTopics(widget.topics, _query);
+    final hits = searching
+        ? searchArticles(widget.regs, _query)
+        : const <ArticleHit>[];
     final docs = widget.regs.docs;
+    void push(Widget page) =>
+        Navigator.push(context, MaterialPageRoute<void>(builder: (_) => page));
     return Column(
       children: [
         KnueSearchBar(
           query: _query,
-          hintText: '조문 번호나 낱말 (예: 수강신청, 제55조)',
+          hintText: '낱말이나 조문 번호 (예: 휴학, 수강신청, 제55조)',
           onChanged: (v) => setState(() => _query = v),
           onClear: () => setState(() => _query = ''),
           accentColor: widget.accent,
@@ -1684,8 +1699,12 @@ class _RegulationsViewState extends State<RegulationsView> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
             children: [
-              if (_query.trim().isEmpty) ...[
-                const KnueSectionHeader(title: '규정 문서'),
+              if (!searching) ...[
+                ?widget.askCard,
+                const KnueSectionHeader(title: '알아 둘 것'),
+                for (var i = 0; i < topics.length; i++)
+                  _topicCard(topics[i], i, isDark),
+                const KnueSectionHeader(title: '규정 원문'),
                 AcademicGroupCard(
                   children: [
                     for (var i = 0; i < docs.length; i++)
@@ -1697,44 +1716,54 @@ class _RegulationsViewState extends State<RegulationsView> {
                           color: KnueTokens.inkAt(i, isDark),
                         ),
                         title: docs[i].title,
-                        subtitle:
-                            '조문 ${docs[i].articles.length}개 · 최종 개정 ${docs[i].amended}',
+                        subtitle: '조문 ${docs[i].articles.length}개',
+                        subtitleLines: 1,
                         trailing: academicChevron(isDark),
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => RegDocScreen(doc: docs[i]),
-                          ),
+                        onTap: () => push(RegDocScreen(doc: docs[i])),
+                      ),
+                    if (widget.onOpenCommunity != null)
+                      AcademicRow(
+                        leading: AcademicIconBadge(
+                          icon: Icons.forum_outlined,
+                          color: widget.ink,
                         ),
+                        title: '선배 팁 · 비교과 정보',
+                        subtitle: '복수전공 선발 후기, 해외교육실습·연수',
+                        subtitleLines: 1,
+                        trailing: academicChevron(isDark),
+                        onTap: widget.onOpenCommunity,
                       ),
                   ],
                 ),
-              ] else if (hits.isEmpty)
+              ] else if (topics.isEmpty && hits.isEmpty)
                 KnueEmptyState(
                   icon: Icons.search_off_rounded,
-                  title: '찾는 조문이 없어요',
+                  title: '찾는 내용이 없어요',
                   isDark: isDark,
                 )
               else ...[
-                KnueSectionHeader(title: '찾은 조문 ${hits.length}개'),
-                AcademicGroupCard(
-                  indent: 14,
-                  children: [
-                    for (final h in hits)
-                      AcademicRow(
-                        title: '${h.article.no} ${h.article.title}',
-                        subtitle: '${h.doc.title} · ${h.snippet}',
-                        trailing: academicChevron(isDark),
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                ArticleScreen(doc: h.doc, article: h.article),
+                if (topics.isNotEmpty) ...[
+                  KnueSectionHeader(title: '알아 둘 것 ${topics.length}개'),
+                  for (var i = 0; i < topics.length; i++)
+                    _topicCard(topics[i], i, isDark, open: topics.length == 1),
+                ],
+                if (hits.isNotEmpty) ...[
+                  KnueSectionHeader(title: '조문 ${hits.length}개'),
+                  AcademicGroupCard(
+                    indent: 14,
+                    children: [
+                      for (final h in hits)
+                        AcademicRow(
+                          title: '${h.article.no} ${h.article.title}',
+                          subtitle: '${h.doc.title} · ${h.snippet}',
+                          trailing: academicChevron(isDark),
+                          onTap: () => push(
+                            ArticleScreen(doc: h.doc, article: h.article),
                           ),
                         ),
-                      ),
-                  ],
-                ),
+                    ],
+                  ),
+                ],
               ],
               AcademicReportLink(mail: widget.mail),
             ],

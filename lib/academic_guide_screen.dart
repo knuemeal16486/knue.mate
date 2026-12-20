@@ -1,4 +1,6 @@
-// 학사 길잡이: 졸업요건·내 학점 계산·알아 둘 것·규정 찾아보기.
+// 학사 길잡이: 내 학사·졸업요건(내 학점)·찾아보기(알아 둘 것·규정·물어보기).
+// 다섯 칸이던 것을 세 칸으로 줄였다(2026-12-20) — 남은 학점·남은 학기 설계·
+// 들은 과목 체크가 여러 칸에 겹쳐 있었다.
 //
 // 자료는 에셋에서 바로 읽고, 열 때 하루 한 번 수집 사이트의 덮어쓰기를 본다
 // (academic_store.dart). 학교 서버·Firestore에는 요청하지 않는다. 학교 공식
@@ -29,9 +31,7 @@ import 'ui_utils.dart';
 enum AcademicSection {
   home('내 학사'),
   requirements('졸업요건'),
-  calculator('학점 계산'),
-  topics('알아 둘 것'),
-  regulations('규정');
+  explore('찾아보기');
 
   const AcademicSection(this.label);
   final String label;
@@ -134,9 +134,9 @@ class _AcademicGuideScreenState extends State<AcademicGuideScreen> {
     if (!mounted || link == null) return;
     setState(
       () => _section = switch (link) {
-        AssistantLink.calculator => AcademicSection.calculator,
+        AssistantLink.calculator ||
         AssistantLink.requirements => AcademicSection.requirements,
-        AssistantLink.regulations => AcademicSection.regulations,
+        AssistantLink.regulations => AcademicSection.explore,
       },
     );
   }
@@ -326,9 +326,9 @@ class _AcademicGuideScreenState extends State<AcademicGuideScreen> {
       dept: dept.name,
     );
     final basis = switch (_section) {
-      AcademicSection.requirements || AcademicSection.calculator => year.source,
+      AcademicSection.requirements => year.source,
       AcademicSection.home => '${year.source}, ${_regsBasis(b)}',
-      _ => _regsBasis(b),
+      AcademicSection.explore => _regsBasis(b),
     };
     final topics = [if (profile.transfer) kTransferTopic, ...b.topics.topics];
     final courseYear = b.courses.years[profile.admissionYear];
@@ -402,6 +402,39 @@ class _AcademicGuideScreenState extends State<AcademicGuideScreen> {
       );
     }
 
+    final assistant = buildAssistantContext(
+      year: year,
+      dept: dept,
+      doubleDept: doubleDept,
+      topics: topics,
+      regs: b.regulations,
+      input: effective,
+    );
+    void openRequirements() => Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => Scaffold(
+          backgroundColor: KnueTokens.bg(isDark),
+          appBar: academicAppBar(context, '졸업요건 기준표'),
+          body: Column(
+            children: [
+              AcademicDisclaimerStrip(text: academicDisclaimer(year.source)),
+              Expanded(
+                child: RequirementsView(
+                  year: year,
+                  dept: dept,
+                  doubleDept: doubleDept,
+                  regs: b.regulations,
+                  ink: ink,
+                  mail: mail,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
     return Column(
       children: [
         AcademicDisclaimerStrip(text: academicDisclaimer(basis)),
@@ -416,55 +449,35 @@ class _AcademicGuideScreenState extends State<AcademicGuideScreen> {
         ),
         Expanded(
           child: switch (_section) {
-            AcademicSection.home => () {
-              final assistant = buildAssistantContext(
-                year: year,
-                dept: dept,
-                doubleDept: doubleDept,
-                topics: topics,
-                regs: b.regulations,
-                input: effective,
-              );
-              return AcademicHomeView(
-                assistant: assistant,
-                grade: estimateGrade(
-                  admissionYear: profile.admissionYear,
-                  transfer: profile.transfer,
-                  now: _now,
-                ),
+            AcademicSection.home => AcademicHomeView(
+              assistant: assistant,
+              grade: estimateGrade(
+                admissionYear: profile.admissionYear,
                 transfer: profile.transfer,
-                events: _events,
                 now: _now,
-                ink: ink,
-                mail: mail,
-                onOpenCalculator: () =>
-                    setState(() => _section = AcademicSection.calculator),
-                onAsk: (q) =>
-                    _openChat(assistant, academicDisclaimer(basis), q),
-                semester: courseYear == null ? null : semester,
-                semesterSummary: courseYear == null
-                    ? null
-                    : planSummary(
-                        semesterPlan(
-                          courseYear,
-                          deptId: dept.id,
-                          college: dept.college,
-                          doubleDeptId: doubleDept?.id,
-                          trackId: track?.id,
-                        )[semester]!,
-                      ),
-                onOpenSemesters: openSemesters,
-              );
-            }(),
-            AcademicSection.requirements => RequirementsView(
-              year: year,
-              dept: dept,
-              doubleDept: doubleDept,
-              regs: b.regulations,
+              ),
+              transfer: profile.transfer,
+              events: _events,
+              now: _now,
               ink: ink,
               mail: mail,
+              onOpenCalculator: () =>
+                  setState(() => _section = AcademicSection.requirements),
+              semester: courseYear == null ? null : semester,
+              semesterSummary: courseYear == null
+                  ? null
+                  : planSummary(
+                      semesterPlan(
+                        courseYear,
+                        deptId: dept.id,
+                        college: dept.college,
+                        doubleDeptId: doubleDept?.id,
+                        trackId: track?.id,
+                      )[semester]!,
+                    ),
+              onOpenSemesters: openSemesters,
             ),
-            AcademicSection.calculator => CalculatorView(
+            AcademicSection.requirements => CalculatorView(
               // 프로필이 바뀌면 입력 칸을 새로 만든다.
               key: ValueKey(
                 'calc-${profile.admissionYear}-${dept.id}-${doubleDept?.id}',
@@ -481,12 +494,20 @@ class _AcademicGuideScreenState extends State<AcademicGuideScreen> {
               planStart: courseYear == null ? null : planStart,
               onOpenPlan: openPlan,
               onOpenCourses: courseYear == null ? null : openSemesters,
+              onOpenRequirements: openRequirements,
             ),
-            AcademicSection.topics => TopicsView(
+            AcademicSection.explore => ExploreView(
               topics: topics,
               regs: b.regulations,
+              accent: color,
               ink: ink,
               mail: mail,
+              askCard: AcademicAskCard(
+                assistant: assistant,
+                ink: ink,
+                onAsk: (q) =>
+                    _openChat(assistant, academicDisclaimer(basis), q),
+              ),
               onOpenCommunity: () => Navigator.push(
                 context,
                 MaterialPageRoute(
@@ -496,11 +517,6 @@ class _AcademicGuideScreenState extends State<AcademicGuideScreen> {
                   ),
                 ),
               ),
-            ),
-            AcademicSection.regulations => RegulationsView(
-              regs: b.regulations,
-              accent: color,
-              mail: mail,
             ),
           },
         ),

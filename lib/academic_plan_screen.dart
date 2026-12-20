@@ -1,4 +1,4 @@
-// 학사 길잡이 — 남은 학기 학점 설계 화면과 학점 계산 칸의 요약 카드.
+// 학사 길잡이 — 남은 학기 학점 설계 화면.
 //
 // 계획은 lib/academic_plan.dart의 planRemaining이 만든 예시다. 실제 개설·시간표는
 // 수강편람의 몫이라 화면에 늘 그렇게 적고, "졸업 가능" 같은 판정은 하지 않는다.
@@ -36,95 +36,6 @@ String _reason(PlanCourse c) => switch (c.kind) {
         ? '전공 기본'
         : '전공 선택',
 };
-
-class PlanSummaryCard extends StatelessWidget {
-  final RemainingPlan plan;
-  final Color ink;
-  final VoidCallback? onTap;
-  const PlanSummaryCard({
-    super.key,
-    required this.plan,
-    required this.ink,
-    this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cap = KnueTokens.caption(isDark);
-    final next = plan.semesters.first;
-    final names = next.courses.map((c) => c.name).toList();
-    return AcademicCard(
-      padding: EdgeInsets.zero,
-      child: InkWell(
-        key: const ValueKey('open-plan'),
-        onTap: onTap == null
-            ? null
-            : () {
-                KnueHaptics.selection();
-                onTap!();
-              },
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  AcademicIconBadge(icon: Icons.route_rounded, color: ink),
-                  const SizedBox(width: 10),
-                  const Expanded(
-                    child: Text(
-                      '남은 학기 설계',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  if (onTap != null) academicChevron(isDark),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Text(
-                plan.totalRemaining == 0
-                    ? '남은 학점이 없어요'
-                    : '${plan.totalRemaining}학점 · 남은 학기 ${plan.semesters.length}개 · '
-                          '학기마다 약 ${plan.perSemester}학점',
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              if (plan.totalRemaining > 0) ...[
-                const SizedBox(height: 4),
-                Text(
-                  names.isEmpty
-                      ? '${planSemesterLabel(next.key)} ${next.total}학점 — 교양·자유선택으로'
-                      : '${planSemesterLabel(next.key)} ${next.total}학점 예시: '
-                            '${names.take(3).join(', ')}'
-                            '${names.length > 3 ? ' 외 ${names.length - 3}과목' : ''}',
-                  style: TextStyle(fontSize: 12.5, height: 1.4, color: cap),
-                ),
-              ],
-              if (plan.uncovered.isNotEmpty) ...[
-                const SizedBox(height: 4),
-                Text(
-                  '신청 상한 안에 다 못 넣은 학점이 있어요',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    color: KnueTokens.warm(isDark),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 class AcademicPlanScreen extends StatelessWidget {
   final RemainingPlan plan;
