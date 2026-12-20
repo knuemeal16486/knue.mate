@@ -292,6 +292,17 @@ Firestore **`housing_landmarks`**에 문서로 쌓는다 — `kind: stallAdd`(`c
 윤곽을 여기 더한다. 에셋의 '다감관 A동·B동'(오른쪽 두 동의 옛 윤곽, 이름이 잘못 붙음)은 Firestore 수정이 이미 지워서
 화면엔 안 나온다 — 교내 번호가 비지 않게 에셋에선 지우지 않았다. 그림: `map_topdown_preview`의 `topdown_zoom_dagam.png`.
 
+### 녹지 구역을 땅 블록에 맞추기 (2026-12-20)
+
+`kCampusGreenZones`(위성사진을 보고 손으로 그린 숲·잔디 21곳)는 가장자리가 길로 둘러싸인 맨땅 블록(포장면 구멍
+`pavementHoles`) 한가운데를 곧은 선으로 가로질러, 블록 반쪽만 초록이라 녹지가 밀려 보였다. 이제 읽을 때
+`snapGreenZonesToBlocks`(`lib/features/map/green_snap.dart`)가 블록마다 덮인 비율을 재서, 한 종류가 절반 넘으면 블록
+전체를 그 종류로, 아니면 그 블록에선 녹지를 뺀다(`BaseTerrain.greenSnap`, 칠할 때 `Path.combine`). 포장면 바깥의 큰 숲은
+그대로다. 블록에서 빠진 땅의 나무도 뺀다(`onSnappedGreen`). 구역 다각형을 고쳐도 블록 단위로만 결과가 바뀐다.
+
+도로(OSM)와 캡처 층의 어긋남은 1~3m이고 자리마다 방향이 달라(core 타일별 −4~+2m) 한 번에 옮길 값이 없다 —
+옮기지 않았다(`tool/register_osm.dart`로 다시 잰다).
+
 ### 누를 수 있는 건물·시세 제보 (2026-10-08)
 
 손님 화면에서는 **색이 칠해진 건물과 교내 건물만** 눌린다(`isHousingTappable`).

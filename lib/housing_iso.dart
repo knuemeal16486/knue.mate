@@ -8,6 +8,7 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'campus_greenery.dart';
 import 'features/map/demolished.dart';
 import 'features/map/floor_focus.dart';
+import 'features/map/green_snap.dart';
 import 'housing_model.dart' show IsochroneCenter;
 import 'stall_align.dart';
 import 'ui_utils.dart' show KnueTokens;
@@ -470,6 +471,9 @@ class BaseTerrain {
   final List<BaseRoundaboutIsland> roundaboutIslands;
   final List<Offset> trees;
   final List<CampusGreenZone> campusGreenZones;
+
+  /// [campusGreenZones]를 포장면 블록에 맞춘 결과(`snapGreenZonesToBlocks`).
+  final GreenSnap greenSnap;
   final List<CampusTree> campusTrees;
 
   const BaseTerrain({
@@ -491,6 +495,7 @@ class BaseTerrain {
     this.roundaboutIslands = const [],
     this.trees = const [],
     this.campusGreenZones = const [],
+    this.greenSnap = kNoGreenSnap,
     this.campusTrees = const [],
   });
 
@@ -516,6 +521,7 @@ class BaseTerrain {
         roundaboutIslands: roundaboutIslands,
         trees: trees,
         campusGreenZones: campusGreenZones,
+        greenSnap: greenSnap,
         campusTrees: campusTrees,
       );
 }
@@ -810,6 +816,10 @@ class CampusBase {
       ],
       waterAreas: traced.waterAreas,
     );
+    final greenSnap = snapGreenZonesToBlocks(
+      kCampusGreenZones,
+      traced.pavementHoles,
+    );
     final mergedRoundabouts = <BaseRoundaboutIsland>[
       ...parsedTerrain.roundaboutIslands,
       if (!parsedTerrain.roundaboutIslands.any(
@@ -839,7 +849,12 @@ class CampusBase {
       roundaboutIslands: mergedRoundabouts,
       trees: parsedTerrain.trees,
       campusGreenZones: kCampusGreenZones,
-      campusTrees: generatedTrees,
+      greenSnap: greenSnap,
+      // 블록에 맞추며 녹지에서 빠진 땅의 나무는 뺀다.
+      campusTrees: [
+        for (final t in generatedTrees)
+          if (onSnappedGreen(t.position, greenSnap)) t,
+      ],
     );
 
     return CampusBase(
@@ -1767,18 +1782,22 @@ IsoTerrain projectTerrain(BaseTerrain terrain, IsoProjection p) {
   }
 
   // 위성사진 실사 기반 캠퍼스 산림·구릉·잔디 구역 투영
-  final campusPineRings = <List<Offset>>[];
-  final campusWoodRings = <List<Offset>>[];
-  final campusLawnRings = <List<Offset>>[];
-  for (final z in terrain.campusGreenZones) {
-    switch (z.kind) {
-      case CampusGreenKind.pineForest:
-        campusPineRings.add(z.ring);
-      case CampusGreenKind.woodland:
-        campusWoodRings.add(z.ring);
-      case CampusGreenKind.lawn:
-        campusLawnRings.add(z.ring);
+  // 구역이 걸친 맨땅 블록은 판 뒤, 절반 넘게 덮인 블록만 통째로 다시 칠한다
+  // (green_snap.dart — 녹지 가장자리가 블록 한가운데를 가로지르지 않게).
+  final snap = terrain.greenSnap;
+  final cutPath = merged(snap.cuts);
+  Path greenOf(CampusGreenKind kind) {
+    final zonePath = merged([
+      for (final z in terrain.campusGreenZones)
+        if (z.kind == kind) z.ring,
+    ]);
+    final path = snap.cuts.isEmpty
+        ? zonePath
+        : Path.combine(PathOperation.difference, zonePath, cutPath);
+    for (final b in snap.blocks) {
+      if (b.kind == kind) path.addPath(_poly(projPts(b.ring)), Offset.zero);
     }
+    return path;
   }
 
   return IsoTerrain(
@@ -1816,9 +1835,9 @@ IsoTerrain projectTerrain(BaseTerrain terrain, IsoProjection p) {
             terrain.traced.greensOutside[i])
           terrain.traced.greens[i],
     ]),
-    campusPineForest: merged(campusPineRings),
-    campusWoodland: merged(campusWoodRings),
-    campusLawns: merged(campusLawnRings),
+    campusPineForest: greenOf(CampusGreenKind.pineForest),
+    campusWoodland: greenOf(CampusGreenKind.woodland),
+    campusLawns: greenOf(CampusGreenKind.lawn),
     sportsFacilities: merged(otherFacilityRings),
     athleticStadiumTrack: merged(stadiumTrackRings),
     athleticStadiumLanes: stadiumLanesPath,
