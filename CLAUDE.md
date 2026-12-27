@@ -35,6 +35,11 @@ Android 리소스 축소: `android.r8.optimizedResourceShrinking=true`(gradle.pr
 33ms를 지킨다 — Flutter는 다음 화면 갱신까지 기다려서 20ms로 두면 60Hz에서 33ms로 늘어난다.
 네이티브 스플래시는 바탕색만 깐다(`splash_blank.png`). 로고를 넣으면 로고가 두 번 나온다.
 
+**크리스마스 앱 아이콘**(2026-12-27, 사용자 결정): `assets/icons/knue_icon_christmas.png`(1024px) — 기존 아이콘에서
+KNUE는 진초록, Mate는 빨강(붓 질감 그대로), E 오른쪽 위에 금별. **아직 어디에도 안 쓴다**(pubspec 에셋 목록에도 없어 앱에
+안 들어간다). 쓰는 방법은 아직 안 정했다: 12월 초 업데이트로 아이콘을 바꾸고 1월에 되돌리기, 또는 설정의 "앱 아이콘 고르기"
+(iOS 대체 아이콘은 바꿀 때마다 시스템 알림 창이 뜨고, Android activity-alias는 런처에 따라 홈 아이콘이 빠지거나 앱이 닫힐 수 있다).
+
 `flutter clean` 뒤 처음 빌드는 느리다. 플러그인을 추가하면 Gradle이 옛 상태를
 들고 있어 "cannot find symbol"이 나는데, `flutter clean && flutter pub get`이면
 풀린다(실제 의존성 문제가 아니다).
