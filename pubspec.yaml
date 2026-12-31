@@ -45,6 +45,8 @@ dependencies:
   html: ^0.15.4
   url_launcher: ^6.2.0
   google_fonts: ^6.2.1
+  # 3D 캠퍼스맵(lib/features/map/map3d_*). 건물 모양은 웹에서 받고 시세·연락처는 앱이 넘긴다.
+  webview_flutter: ^4.13.1
   flutter_map: ^7.0.2
   latlong2: ^0.9.1
   screenshot: ^3.0.0
@@ -139,6 +141,8 @@ flutter:
     - assets/housing/campus_roads.json
     # 실제 땅 높이(SRTM) — 3D 둘러보기의 언덕. tool/fetch_dem.dart로 만든다.
     - assets/housing/campus_dem.json
+    # 3D 캠퍼스맵 화면(글자·코드만 60KB). 건물 모양은 여기 없고 MAP3D_URL에서 받는다.
+    - assets/map3d/index.html
     # 학사 길잡이 — tool/build_academic.py(규정·졸업요건·학기별 과목), topics.json은 손으로 쓴다.
     - assets/academic/requirements.json
     - assets/academic/regulations.json

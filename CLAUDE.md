@@ -65,6 +65,22 @@ dart run tool/crop_ov.dart build/map_preview.png <x> <y> <w> <h> <배율> <out.p
 map_preview는 google_fonts 예외로 "실패"가 찍히지만 **PNG는 정상 생성된다**.
 이름표는 대체 글꼴이라 검은 네모로 보인다.
 
+### 3D 캠퍼스맵 (2026-12-31)
+
+3D 버튼(`_openView3D`)이 먼저 여는 실제 모습 지도다. 웹뷰로 띄우고, 못 여는 폰·상황이면
+아래의 3D 둘러보기로 돌아간다(`lib/features/map/map3d_screen.dart`, `map3d_data.dart`).
+
+- **`--dart-define=MAP3D_URL=https://knue-mate-map3d.pages.dev/map3d/2/`가
+  없으면 꺼져 있다** — 기존 3D 둘러보기만 나온다. Cloudflare Pages 프로젝트 `knue-mate-map3d`다.
+- 화면 코드는 `assets/map3d/index.html` 하나다. 렌더 작업 폴더에서 만들어 넣으니
+  여기서 직접 고치지 않는다. 건물 모양은 `MAP3D_URL`에서 처음 한 번 받아(약 10MB)
+  웹뷰 저장소에 둔다. 뒤의 `2`는 형식 번호(`kMap3dFormat`)다.
+- **시세·연락처·호실은 받는 파일에 넣지 않는다.** 앱이 지금 가진 값을 `map3dData`로
+  넘긴다. 임대인 번호가 공개 주소에 올라가면 안 된다.
+- 여는 도중 앱이 꺼지면 다음엔 가벼운 화질, 두 번 꺼지면 14일 동안 기존 3D(`Map3dGuard`).
+- 급히 끄려면 호스팅의 `manifest.json`에서 `off`를 `true`로 바꾼다.
+- 안드로이드 에뮬레이터에서만 확인했다. 실제 폰과 아이폰은 아직이다.
+
 ### 3D 둘러보기 (2026-11-15)
 
 ```bash

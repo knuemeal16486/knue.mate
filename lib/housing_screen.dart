@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'academic_calendar.dart'
+    show CalendarCache, academicYearOf, isVacationOn;
 import 'admin_auth_service.dart';
 import 'constants.dart';
 import 'housing_admin_screen.dart';
@@ -28,6 +30,9 @@ import 'features/map/floor_focus.dart';
 import 'features/map/floor_levels_ui.dart';
 import 'features/map/place_query.dart';
 import 'features/map/sky_bridges.dart';
+import 'features/map/campus_facilities_data.dart';
+import 'features/map/map3d_data.dart';
+import 'features/map/map3d_screen.dart';
 import 'features/map/stall_edits.dart';
 import 'ui_utils.dart';
 
@@ -768,6 +773,7 @@ class _HousingScreenState extends State<HousingScreen>
     _landmarkSub?.cancel();
     _stallSub?.cancel();
     _revealTimer?.cancel();
+    _map3dRevision.dispose();
     widget.focusRequests?.removeListener(_onFocusRequest);
     _rotateRepeat?.cancel();
     // 화면을 나가도 고치던 모양은 올린다.
@@ -979,6 +985,7 @@ class _HousingScreenState extends State<HousingScreen>
     }
 
     _effectiveBuildings = effectiveBuildings;
+    _map3dRevision.value++;
     _rebuildShadows();
 
     // 무엇을 칠하고 어떤 이름표를 달지는 housingMapStyle이 정한다.
@@ -1175,8 +1182,83 @@ class _HousingScreenState extends State<HousingScreen>
 
   /// 3D 둘러보기를 연다. 지금 보고 있던 자리·방향에서 시작하고, 건물을
   /// 골라 둔 상태면 그 건물에서 시작한다.
-  void _openView3D() {
+  ///
+  /// 실제 모습의 3D 캠퍼스맵(features/map/map3d_screen.dart)을 쓸 수 있으면 그걸
+  /// 열고, 못 여는 폰·상황이면 기존 3D 둘러보기로 돌아온다.
+  Future<void> _openView3D() async {
     if (_loading || _buildings.isEmpty) return;
+    if (map3dSupported) {
+      final mode = await Map3dGuard.mode();
+      // 방학이면 시설 시간이 다르다. 기기에 저장된 학사일정만 읽는다.
+      final now = DateTime.now();
+      final year = await CalendarCache.load(academicYearOf(now.year, now.month));
+      if (!mounted) return;
+      _map3dVacation = isVacationOn(year?.events ?? const [], now);
+      if (mode != Map3dMode.off) {
+        final r = await Navigator.of(context, rootNavigator: true)
+            .push<Map3dResult>(
+              MaterialPageRoute(
+                builder: (_) => Map3dScreen(
+                  data: _map3dData,
+                  revision: _map3dRevision,
+                  focus: _map3dStart(),
+                  lite: mode == Map3dMode.lite,
+                ),
+              ),
+            );
+        if (!mounted) return;
+        final id = r?.openBuildingId;
+        if (id != null) {
+          final b = _effectiveBuildings.where((b) => b.id == id).firstOrNull;
+          if (b != null) _focusBuilding(b);
+        }
+        if (r == null || !r.fallback) return;
+      }
+    }
+    _openPlainView3D();
+  }
+
+  /// 3D 캠퍼스맵이 열려 있는 동안 시세·연락처·건물 정보가 바뀐 것을 알린다.
+  final ValueNotifier<int> _map3dRevision = ValueNotifier<int>(0);
+  bool _map3dVacation = false;
+
+  Map<String, Object?> _map3dData() {
+    return map3dData(
+      buildings: _effectiveBuildings,
+      names: housingMapStyle(
+        _effectiveBuildings,
+        summaries: _summaries,
+        overrides: _overrides,
+      ).displayNames,
+      edits: _overrides,
+      summaries: _summaries,
+      knownOf: _resolvedKnown,
+      campus: kBuildings,
+      facilities: kFacilities,
+      now: DateTime.now(),
+      vacation: _map3dVacation,
+    );
+  }
+
+  /// 지도에서 골라 둔 건물·층에서 시작한다.
+  Map<String, Object?>? _map3dStart() {
+    final id = _peekBuilding?.id ?? _selectedId;
+    final b = id == null
+        ? null
+        : _effectiveBuildings.where((b) => b.id == id).firstOrNull;
+    if (b == null) return map3dFocus(housingMode: !_campusMode);
+    if (!b.isCampus) return map3dFocus(housingId: b.id);
+    final info = _campusInfoById[b.id];
+    if (info == null) return map3dFocusAt(b.center);
+    final same = _levelInfoName == info.name;
+    return map3dFocus(
+      campusName: info.name,
+      level: same ? _levelNumber : null,
+      room: same ? _levelRoom : null,
+    );
+  }
+
+  void _openPlainView3D() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     Offset start;
     BaseBuilding? picked;
