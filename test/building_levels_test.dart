@@ -30,7 +30,7 @@ List<BuildingData> _asset() {
             f['floor'],
             [
               for (final fac in f['facilities'] as List)
-                '${fac['room'] ?? ''} ${fac['name'] ?? ''}'.trim(),
+                facilityLabel(fac as Map),
             ],
           ),
       ]),
@@ -180,6 +180,37 @@ void main() {
       );
     }
     expect(got, expected);
+  });
+
+  test('호실 번호는 room·room_number 어느 이름으로 적혀 있어도 읽는다', () {
+    expect(facilityLabel({'room': '301', 'name': '강의실'}), '301 강의실');
+    expect(facilityLabel({'room_number': '101', 'name': '강의실'}), '101 강의실');
+    expect(facilityLabel({'room': null, 'room_number': 102, 'name': '연구실'}), '102 연구실');
+    expect(facilityLabel({'room': '', 'name': ' 휴게실 '}), '휴게실');
+    expect(facilityLabel({'room': '103'}), '103');
+    expect(facilityLabel({}), '');
+  });
+
+  test('호연관: 자료에 번호가 있는 방은 모두 번호와 함께 나온다', () {
+    final json = jsonDecode(
+      File('assets/buildings/knue_buildings.json').readAsStringSync(),
+    );
+    final raw = (json['buildings'] as List).firstWhere(
+      (b) => b['name'] == '호연관',
+    );
+    final numbered = [
+      for (final f in raw['floors'] as List)
+        for (final fac in f['facilities'] as List)
+          if (fac['room_number'] != null) fac,
+    ];
+    expect(numbered, isNotEmpty);
+    final shown = [
+      for (final f in _asset().firstWhere((b) => b.name == '호연관').floors)
+        ...f.rooms,
+    ];
+    for (final fac in numbered) {
+      expect(shown, contains('${fac['room_number']} ${fac['name']}'.trim()));
+    }
   });
 
   test('음악관 2층은 본관·후관 두 구역', () {

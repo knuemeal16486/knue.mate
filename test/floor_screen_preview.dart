@@ -74,7 +74,7 @@ void main() {
                 floor: f['floor'],
                 rooms: [
                   for (final fac in f['facilities'] as List)
-                    '${fac['room'] ?? ''} ${fac['name'] ?? ''}'.trim(),
+                    facilityLabel(fac as Map),
                 ],
               ),
           ],

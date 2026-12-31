@@ -107,13 +107,8 @@ class FirebaseSyncService {
           if (facList is List) {
             for (var fac in facList) {
               if (fac is Map) {
-                final String? roomNum = fac['room']?.toString();
-                final String facName = fac['name']?.toString() ?? '';
-                if (roomNum != null && roomNum.isNotEmpty) {
-                  rooms.add('$roomNum $facName'.trim());
-                } else if (facName.isNotEmpty) {
-                  rooms.add(facName.trim());
-                }
+                final label = facilityLabel(fac);
+                if (label.isNotEmpty) rooms.add(label);
               } else if (fac is String && fac.isNotEmpty) {
                 rooms.add(fac.trim());
               }

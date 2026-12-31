@@ -263,6 +263,16 @@ List<BuildingData> kBuildings = [];
 /// 여기에 리스너를 달아, 백그라운드 Firebase 동기화가 끝나도 재진입 없이 갱신되게 한다.
 final ValueNotifier<int> kBuildingsRevision = ValueNotifier<int>(0);
 
+/// 시설 한 칸(`{room, name}`)을 "호수 이름" 글자로 만든다. 순수 함수 — 테스트 대상.
+///
+/// 호연관 1·2층은 번호가 `room`이 아니라 `room_number`에 적혀 있다(앱 자료와
+/// Firestore 둘 다). `room`만 읽던 때는 이 30칸이 번호 없이 이름만 나왔다.
+String facilityLabel(Map<dynamic, dynamic> fac) {
+  final room = '${fac['room'] ?? ''}'.trim();
+  final number = room.isNotEmpty ? room : '${fac['room_number'] ?? ''}'.trim();
+  return '$number ${fac['name'] ?? ''}'.trim();
+}
+
 Future<void> loadBuildingData() async {
   // 1. 모든 메타데이터를 기반으로 기본 건물 리스트 생성
   final List<BuildingData> allBuildings = [];
@@ -293,14 +303,10 @@ Future<void> loadBuildingData() async {
       if (targetIdx == -1) continue;
 
       final List<FloorData> floors = (bJson['floors'] as List).map((fJson) {
-        final List<String> rooms = (fJson['facilities'] as List).map((fac) {
-          final String? roomNum = fac['room'];
-          final String facName = fac['name'] ?? '';
-          if (roomNum != null && roomNum.isNotEmpty) {
-            return '$roomNum $facName'.trim();
-          }
-          return facName.trim();
-        }).where((s) => s.isNotEmpty).toList();
+        final List<String> rooms = (fJson['facilities'] as List)
+            .map((fac) => facilityLabel(fac as Map))
+            .where((s) => s.isNotEmpty)
+            .toList();
 
         return FloorData(floor: fJson['floor'], rooms: rooms);
       }).toList();
