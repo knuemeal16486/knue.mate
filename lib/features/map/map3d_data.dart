@@ -255,7 +255,7 @@ Map<String, Object?>? map3dFocus({
 String map3dCall(Map<String, Object?> message) => 'KNUE(${jsonEncode(message)})';
 
 /// 지도가 앱에 하는 말.
-enum Map3dEventType { hello, loading, ready, full, select, open, close, fail, other }
+enum Map3dEventType { hello, loading, ready, full, select, open, close, me, fail, other }
 
 class Map3dEvent {
   final Map3dEventType type;
@@ -266,6 +266,10 @@ class Map3dEvent {
   /// `select`: 무언가 고른 상태인지(뒤로가기가 지도를 닫을지 고른 걸 풀지 가른다).
   final bool selected;
 
+  /// `me`: 내 위치를 켜는지, 단추를 눌러 켰는지(그때만 권한을 묻는다).
+  final bool on;
+  final bool ask;
+
   /// `fail`의 까닭: webgl·off·fmt·load·lost.
   final String? reason;
 
@@ -273,6 +277,8 @@ class Map3dEvent {
     this.type, {
     this.buildingId,
     this.selected = false,
+    this.on = false,
+    this.ask = false,
     this.reason,
   });
 
@@ -298,6 +304,11 @@ class Map3dEvent {
           buildingId: id,
         ),
         'close' => const Map3dEvent(Map3dEventType.close),
+        'me' => Map3dEvent(
+          Map3dEventType.me,
+          on: m['on'] == true,
+          ask: m['ask'] == true,
+        ),
         'fail' => Map3dEvent(Map3dEventType.fail, reason: '${m['why']}'),
         _ => const Map3dEvent(Map3dEventType.other),
       };

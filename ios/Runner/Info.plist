@@ -86,7 +86,7 @@
 		<key>UIApplicationSupportsIndirectInputEvents</key>
 		<true/>
 		<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-		<string>캠퍼스런 기록과 버스 탭의 가까운 정류장 찾기에 현재 위치를 사용합니다.</string>
+		<string>캠퍼스런 기록과 버스 탭의 가까운 정류장 찾기, 3D 캠퍼스맵의 내 위치 표시에 현재 위치를 사용합니다.</string>
 		<key>LSApplicationQueriesSchemes</key>
 		<array>
 			<string>mailto</string>
@@ -96,9 +96,9 @@
 			<string>sms</string>
 		</array>
 		<key>NSLocationWhenInUseUsageDescription</key>
-		<string>캠퍼스 런 기록과 버스 탭의 가까운 정류장 찾기에 현재 위치를 사용합니다.</string>
+		<string>캠퍼스 런 기록과 버스 탭의 가까운 정류장 찾기, 3D 캠퍼스맵의 내 위치 표시에 현재 위치를 사용합니다.</string>
 		<key>NSLocationAlwaysUsageDescription</key>
-		<string>캠퍼스런 기록과 버스 탭의 가까운 정류장 찾기에 현재 위치를 사용합니다.</string>
+		<string>캠퍼스런 기록과 버스 탭의 가까운 정류장 찾기, 3D 캠퍼스맵의 내 위치 표시에 현재 위치를 사용합니다.</string>
 		<key>ITSAppUsesNonExemptEncryption</key>
 		<false/>
 		<key>UIBackgroundModes</key>

@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import 'map3d_data.dart';
+import 'map3d_location.dart';
 
 /// 3D 캠퍼스맵을 닫은 까닭. [openBuildingId]면 앱의 건물 상세를 열고,
 /// [fallback]이면 기존 3D 둘러보기를 대신 연다.
@@ -100,6 +101,7 @@ class _Map3dScreenState extends State<Map3dScreen> with WidgetsBindingObserver {
   String? _sent;
   Timer? _watchdog;
   bool _drawing = false; // 다 받고 그리기 시작했다
+  late final Map3dLocator _locator = Map3dLocator(send: _call, notice: _notice);
 
   static const _slow = '새 지도를 불러오지 못해 기본 3D로 열었어요.';
   static const _stopped = '새 지도가 멈춰 기본 3D로 열었어요.';
@@ -140,6 +142,7 @@ class _Map3dScreenState extends State<Map3dScreen> with WidgetsBindingObserver {
   @override
   void dispose() {
     _watchdog?.cancel();
+    _locator.dispose();
     widget.revision.removeListener(_sendData);
     WidgetsBinding.instance.removeObserver(this);
     // 사용자가 그냥 닫은 것은 꺼진 게 아니다.
@@ -226,6 +229,8 @@ class _Map3dScreenState extends State<Map3dScreen> with WidgetsBindingObserver {
         _close(Map3dResult.open(e.buildingId!));
       case Map3dEventType.close:
         _close(null);
+      case Map3dEventType.me:
+        e.on ? unawaited(_locator.start(ask: e.ask)) : _locator.stop();
       case Map3dEventType.fail:
         // 인터넷이 없거나 꺼 둔 것은 폰 탓이 아니다. 그리기가 멈춘 것만 남긴다.
         _broken = e.reason == 'lost';
@@ -244,8 +249,28 @@ class _Map3dScreenState extends State<Map3dScreen> with WidgetsBindingObserver {
   void _close(Map3dResult? r) {
     _done = true;
     _watchdog?.cancel();
+    _locator.dispose();
+    ScaffoldMessenger.maybeOf(context)?.clearSnackBars();
     // 이미 닫히는 중이면 그대로 둔다. 한 번 더 닫으면 아래 화면까지 닫힌다.
     if (ModalRoute.of(context)?.isCurrent ?? false) Navigator.of(context).pop(r);
+  }
+
+  /// 내 위치를 켜지 못한 까닭. 설정을 열 수 있으면 단추를 같이 보여 준다.
+  void _notice(String text, [String? label, Future<void> Function()? action]) {
+    if (!mounted || _done) return;
+    final m = ScaffoldMessenger.of(context);
+    m.clearSnackBars();
+    m.showSnackBar(
+      SnackBar(
+        content: Text(text),
+        duration: const Duration(seconds: 5),
+        behavior: SnackBarBehavior.floating,
+        persist: false,
+        action: label == null || action == null
+            ? null
+            : SnackBarAction(label: label, onPressed: () => unawaited(action())),
+      ),
+    );
   }
 
   void _call(Map<String, Object?> m) {
@@ -264,6 +289,12 @@ class _Map3dScreenState extends State<Map3dScreen> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final on = state == AppLifecycleState.resumed;
     _call({'t': 'pause', 'on': !on});
+    // 권한 창이 덮은 것(inactive)은 나간 게 아니다. 정말 내려갔을 때만 GPS를 쉰다.
+    if (on) {
+      _locator.pause(false);
+    } else if (state != AppLifecycleState.inactive) {
+      _locator.pause(true);
+    }
     // 잠깐 나간 사이 받기가 느려진 것은 멈춘 게 아니다. 돌아온 때부터 다시 기다린다.
     if (_drawing || _web == null) return;
     on ? _watch(_loadWait) : _watchdog?.cancel();
