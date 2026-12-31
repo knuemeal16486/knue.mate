@@ -19,6 +19,7 @@ import '../../korean_holidays.dart';
 import 'building_levels.dart';
 import 'campus_facilities_data.dart';
 import 'facility_hours.dart';
+import 'place_query.dart';
 
 /// 지도 화면과 앱이 말을 맞춘 판 번호. 어느 한쪽 모양을 바꾸면 같이 올린다.
 const int kMap3dFormat = 2;
@@ -108,6 +109,8 @@ Map<String, Object?> map3dHousing(
 Map<String, Object?> map3dCampus(BuildingData info) => _compact({
   'n': info.name,
   's': info.shortName,
+  // 학생들이 부르는 줄임말. 지도 검색이 앱 검색과 같은 말로 찾게 한다.
+  'al': kBuildingAliases[info.name],
   'd': info.description,
   'f': [
     for (final l in buildingLevels(info)?.levels ?? const <Level>[])

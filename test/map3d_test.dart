@@ -7,6 +7,7 @@ import 'package:knue_mate/building_data.dart';
 import 'package:knue_mate/features/map/campus_facilities_data.dart';
 import 'package:knue_mate/features/map/map3d_data.dart';
 import 'package:knue_mate/features/map/map3d_screen.dart';
+import 'package:knue_mate/features/map/place_query.dart';
 import 'package:knue_mate/housing_iso.dart';
 import 'package:knue_mate/housing_model.dart';
 import 'package:knue_mate/housing_service.dart';
@@ -130,6 +131,23 @@ void main() {
       [1, [['본관', ['101 사무실']]]],
       [-1, [[null, ['기계실']]]],
     ]);
+  });
+
+  test('학생들이 부르는 줄임말도 넘겨 지도 검색이 앱과 같은 말로 찾는다', () {
+    BuildingData b(String n) => BuildingData(
+      name: n,
+      shortName: '',
+      description: '',
+      position: const LatLng(36.6, 127.3),
+      color: Colors.blue,
+      floors: const [],
+    );
+    expect(map3dCampus(b('자연과학관'))['al'], ['자연관', '자관']);
+    expect(map3dCampus(b('미술관')).containsKey('al'), isFalse);
+    // 이름이 틀리면 줄임말이 조용히 빠진다. 모두 실제 건물 이름이어야 한다.
+    final src = File('lib/building_data.dart').readAsStringSync();
+    final names = {for (final m in RegExp(r"'([^']+)': _BuildingMeta\(").allMatches(src)) m[1]!};
+    expect(names, containsAll(kBuildingAliases.keys));
   });
 
   test('호연관: 번호가 있는 방은 지도에도 번호와 함께 넘어간다', () {

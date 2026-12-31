@@ -341,17 +341,30 @@ function paint(){
   else if(mode==='f'){head('편의시설 '+A.F.length+'곳','');$('body').innerHTML=A.F.map((f,i)=>rowF(f,i)).join('')+HN()}
   else{head('건물 '+A.B.length+'곳','');$('body').innerHTML=Object.keys(KC).map(k=>{const q=A.B.filter(b=>b.k===k);return q.length?`<h3>${({'강의':'강의동','학생':'학생회관','부속':'부속 시설','문화':'공연과 전시'})[k]||k}</h3>`+q.map(rowB).join(''):''}).join('')}
   shapes();labels();save();say('sel',{on:!!sel||!!$('q').value,b:sel&&sel.b||null})}
-/* 검색 : 빈칸으로 나눈 낱말이 모두 맞는 것 ("인문 301") */
+/* 검색 : 빈칸으로 나눈 낱말이 모두 맞는 것 ("인문 301"). 이름은 줄임말(al, 앱이 준다)과 초성으로도 찾는다 */
 let found=[];
-function search(){const q=$('q').value.trim().toLowerCase().split(/\s+/),ok=s=>q.every(w=>s.includes(w));found=[];
-  for(const b of A.B)if(ok((b.n+b.s+b.d).toLowerCase()))found.push({o:b,a:b.n,b:b.d});
-  for(const h of A.H)if(ok(((h.n||'')+' '+h.a+' '+h.z).toLowerCase()))found.push({o:h,a:nameH(h),b:'자취방 · '+[h.a,won(h)&&won(h)+(many(h)?'':'만'),h.ph&&h.ph[0]].filter(Boolean).join(' · ')});
-  for(const d of A.O)if(ok((d[0]+' 과 사무실 '+d[1]+' '+d[2]+' '+d[3]).toLowerCase()))found.push({o:A.B.find(b=>b.n===d[1]),a:d[0]+' 사무실',b:d[1]+' '+d[2]+' · '+d[3],c:1,off:d});
-  const T=A.T.filter(t=>ok((t[1]+' '+t[0]+' '+t[2]+' '+t[3]).toLowerCase()));
-  A.F.forEach(f=>{if(ok((f.n+' '+FK[f.k][2]).toLowerCase()))found.push({o:f,a:f.n,b:FK[f.k][2]})});
-  for(const b of A.B)if(b.f)for(const[l,ss]of b.f)for(const[sn,rs]of ss)for(const[n,t]of rs){if(found.length>=60)break;if(ok((b.n+' '+b.s+' '+n+' '+t+' '+(sn||'')).toLowerCase())&&!(q.length===1&&(b.n+b.s).includes(q[0])))found.push({o:b,l,r:n+'|'+t,a:(n+' '+t).trim(),b:b.n+(sn?' '+sn:'')+' '+lab(l)})}
-  found.sort((a,b)=>(b.c&&b.a.startsWith(q[0])?1:0)-(a.c&&a.a.startsWith(q[0])?1:0));   /* 과 이름을 바로 친 때는 사무실부터 */
-  head('검색 결과 '+(found.length>=60?'60곳 이상':found.length+T.length+'곳'),'');$('body').innerHTML=found.map((r,i)=>`<button class="row" data-r="${i}"><span class="bd" style="background:${isH(r.o)?ZC[r.o.z]:isF(r.o)?FK[r.o.k][1]:r.c||r.r?'#00796d':KC[r.o.k]}">${r.c?'<span class="i" aria-hidden="true"></span>':r.r?(r.l>0?r.l+'F':'B'+-r.l):isH(r.o)?'집':isF(r.o)?`<span class="i" aria-hidden="true">${FK[r.o.k][0]}</span>`:esc(r.o.s.slice(0,2))}</span><span><b>${esc(r.a)}</b><em>${esc(r.b)}</em></span></button>`).join('')+(T.length?`<h3>교직원 연락처 ${T.length}곳</h3>`+T.slice(0,40).map(t=>`<a class="row" href="tel:${t[3].replace(/[^0-9+]/g,'')}"><span class="bd" style="background:#5c6bc0"><span class="i" aria-hidden="true"></span></span><span><b>${esc(t[1]+' '+t[0])}</b><em>${esc(t[2]||'담당 업무 자료 없음')}</em></span><span class="ph">${esc(t[3])}</span></a>`).join('')+(T.length>40?'<p>40곳까지만 보입니다. 부서나 업무를 더 적어 보세요.</p>':''):'')||'<p>찾는 이름이 없습니다. 건물 이름과 호수를 띄어 써 보세요. 예: 인문 301</p>'}
+const CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ',cho=s=>[...s].map(c=>{const n=c.charCodeAt(0)-44032;return n>=0&&n<11172?CHO[n/588|0]:c}).join('');
+const DUO={'ㄳ':'ㄱㅅ','ㄵ':'ㄴㅈ','ㄶ':'ㄴㅎ','ㄺ':'ㄹㄱ','ㄻ':'ㄹㅁ','ㄼ':'ㄹㅂ','ㄽ':'ㄹㅅ','ㄾ':'ㄹㅌ','ㄿ':'ㄹㅍ','ㅀ':'ㄹㅎ','ㅄ':'ㅂㅅ'};   /* 자판이 겹받침으로 묶은 초성을 푼다 */
+const isCho=w=>/^[ㄱ-ㅎ]+$/.test(w),bare=s=>s.replace(/[\s-]+/g,'').toLowerCase(),namesB=b=>[b.n,b.s||'',...(b.al||[])];
+/* "자연관302", "자연관 302호", "자연과학관-440-0"(뒤는 분반) → 이름, 호수, 꼬리 */
+const ROOMQ=/^(.*?[가-힣ㄱ-ㅎa-z])[\s-]*(b?\d{2,4})\s*호?(?:-(\d+))?$/;
+function search(){const s=$('q').value.trim().toLowerCase().replace(/[ㄳ-ㅄ]/g,c=>DUO[c]||c),R=ROOMQ.exec(s),q=R?[...R[1].trim().split(/\s+/),R[2]]:s.split(/\s+/),whole=bare(R?R[1]:s);found=[];
+  /* 이름(ns)은 초성까지, 나머지 글자(t)는 그대로 맞춘다 */
+  const hay=(ns,t='')=>{const n=ns.join(' ').toLowerCase()+' '+ns.map(bare).join(' ');return{n,c:cho(n),t:n+' '+t.toLowerCase()}},hit=(h,w)=>isCho(w)?h.c.includes(w):h.t.includes(w),ok=(h,x='')=>q.every(w=>hit(h,w)||x&&!isCho(w)&&x.includes(w)),same=ns=>ns.some(n=>bare(n)===whole);
+  const tiny=q.some(w=>isCho(w)&&w.length<2);   /* 초성 한 글자로는 사무실과 연락처까지 뒤지지 않는다 */
+  for(const b of A.B)if(ok(hay(namesB(b),b.d||'')))found.push({o:b,a:b.n,b:b.d,e:!R&&same(namesB(b))});
+  for(const h of A.H)if(ok(hay([h.n||''],h.a+' '+h.z)))found.push({o:h,a:nameH(h),b:'자취방 · '+[h.a,won(h)&&won(h)+(many(h)?'':'만'),h.ph&&h.ph[0]].filter(Boolean).join(' · '),e:!R&&same([h.n||''])});
+  if(!tiny)for(const d of A.O)if(ok(hay([d[0]],' 과 사무실 '+d[1]+' '+d[2]+' '+d[3])))found.push({o:A.B.find(b=>b.n===d[1]),a:d[0]+' 사무실',b:d[1]+' '+d[2]+' · '+d[3],c:1,off:d});
+  const T=tiny?[]:A.T.filter(t=>ok(hay([t[1]],t[0]+' '+t[2]+' '+t[3])));
+  A.F.forEach(f=>{if(ok(hay([f.n],FK[f.k][2])))found.push({o:f,a:f.n,b:FK[f.k][2]})});
+  const want=R&&(R[3]?[R[2]+'-'+R[3],R[2]]:[R[2]]),HB=A.B.filter(b=>b.f).map(b=>{const h=hay(namesB(b));return[b,h,!R||q.slice(0,-1).every(w=>hit(h,w)),same(namesB(b))]});let rn=0;
+  for(const[b,h,mine,exact]of HB){if(!R&&q.every(w=>hit(h,w)))continue;const got=[];
+    for(const[l,ss]of b.f)for(const[sn,rs]of ss)for(const[n,t]of rs){const no=n.toLowerCase().replace(/호/g,'').split(/,\s*/),e=R&&mine?want.findIndex(w=>no.includes(w)):-1;if(e>=0||rn<60&&ok(h,(n+' '+t+' '+(sn||'')).toLowerCase())){rn++;got.push({o:b,l,r:n+'|'+t,a:(n+' '+t).trim(),b:b.n+(sn?' '+sn:'')+' '+lab(l),e:e>=0,w:e})}}
+    const top=got.some(r=>r.w===0)?0:1;for(const r of got){r.e=r.e&&(r.w===top||!R[3])?1+exact:0;found.push(r)}
+    /* 자료에 없는 호수는 번호로 짐작한 층을 연다 */
+    if(R&&mine&&!got.some(r=>r.e)&&(exact||!HB.some(x=>x[3]))){const B=R[2][0]==='b',n=+R[2].replace('b',''),l=B?-(n>=100?n/100|0:n):n/100|0;if(l&&b.f.some(f=>f[0]===l))found.push({o:b,l,r:R[2]+'|',a:R[2].toUpperCase()+'호',b:b.n+' '+lab(l)+' · 호실 자료에 없어 층만 보여 줍니다',e:1})}}
+  const rank=r=>(r.e||0)*2+(r.c&&r.a.startsWith(q[0])?1:0);found.sort((a,b)=>rank(b)-rank(a));   /* 이름이나 호수가 딱 맞는 것, 그다음 과 사무실부터 */
+  head('검색 결과 '+(found.length>=60?'60곳 이상':found.length+T.length+'곳'),'');$('body').innerHTML=found.map((r,i)=>`<button class="row" data-r="${i}"><span class="bd" style="background:${isH(r.o)?ZC[r.o.z]:isF(r.o)?FK[r.o.k][1]:r.c||r.r?'#00796d':KC[r.o.k]}">${r.c?'<span class="i" aria-hidden="true"></span>':r.r?(r.l>0?r.l+'F':'B'+-r.l):isH(r.o)?'집':isF(r.o)?`<span class="i" aria-hidden="true">${FK[r.o.k][0]}</span>`:esc(r.o.s.slice(0,2))}</span><span><b>${esc(r.a)}</b><em>${esc(r.b)}</em></span></button>`).join('')+(T.length?`<h3>교직원 연락처 ${T.length}곳</h3>`+T.slice(0,40).map(t=>`<a class="row" href="tel:${t[3].replace(/[^0-9+]/g,'')}"><span class="bd" style="background:#5c6bc0"><span class="i" aria-hidden="true"></span></span><span><b>${esc(t[1]+' '+t[0])}</b><em>${esc(t[2]||'담당 업무 자료 없음')}</em></span><span class="ph">${esc(t[3])}</span></a>`).join('')+(T.length>40?'<p>40곳까지만 보입니다. 부서나 업무를 더 적어 보세요.</p>':''):'')||'<p>찾는 이름이 없습니다. 건물 이름과 호수(자연관 302), 초성(ㄷㅅ)으로도 찾을 수 있습니다.</p>'}
 /* 과 사무실은 그 호실이 있는 층을 편다 */
 function pickR(r){if(r.off){const n=r.off[2].replace('호','');for(const[l,ss]of r.o.f||[])for(const[,rs]of ss)for(const x of rs)if(x[0].replace('호','')===n)return choose(r.o,l,x[0]+'|'+x[1]);return choose(r.o)}choose(r.o,r.l,r.r)}
 const save=()=>hot&&hot.snapshot&&hot.snapshot(()=>({mode,q:$('q').value,cam:{tx,tz,yaw,pit,dist},s:sel?(sel.n||sel.a):null,floor,zoneF,cap,sort}));
@@ -408,7 +421,7 @@ const at=(x,y)=>{const m=SHAPE.M;return[m[0]*x-m[1]*y+m[4],-(m[2]*x-m[3]*y+m[5])
 const splitRoom=s=>{const m=/^((?:[A-Za-z]{0,2}\d[\w\-~]*호?)(?:,\s*[A-Za-z]{0,2}\d[\w\-~]*호?)*)(?:\s+(.*))?$/.exec(s);return m?[m[1],m[2]||'']:['',s]};
 function join(m){
   const S=SHAPE,far=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
-  const B=S.B.map(b=>{const q=m.B.find(x=>x.n===b.n),o={...b,p:b.p.map(p=>({...p}))};if(!q)return o;if(q.s)o.s=q.s;if(q.d)o.d=q.d;
+  const B=S.B.map(b=>{const q=m.B.find(x=>x.n===b.n),o={...b,p:b.p.map(p=>({...p}))};if(!q)return o;if(q.s)o.s=q.s;if(q.al)o.al=q.al;if(q.d)o.d=q.d;
     if(q.f&&q.f.length){o.f=q.f.map(([n,ss])=>[n,ss.map(([a,rs])=>[a,rs.map(splitRoom)])]);if(o.z==null){const up=Math.max(1,...o.f.map(f=>f[0]));o.z=Math.min(...o.p.map(p=>p.b));o.h=(Math.max(...o.p.map(p=>p.t))-o.z)/up}}return o});
   const by=new Map(S.H.map(h=>[h.b,h])),H=[];
   for(const h of m.H){const s=by.get(h.b);let o;if(s)o={...s,...h,z:s.z};else{const r=h.r.flatMap(([x,y])=>at(x,y)),n=r.length/2;let x=0,z=0;for(let i=0;i<r.length;i+=2){x+=r[i]/n;z+=r[i+1]/n}
