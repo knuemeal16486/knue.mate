@@ -23,6 +23,13 @@ Future<bool> showCourseEditSheet(BuildContext context, {TimetableCourse? initial
   return saved == true;
 }
 
+/// 저장을 막을 이유. 없으면 null. 순수 함수 — 테스트 대상.
+String? courseProblem(String name, List<ClassSlot> slots) {
+  if (name.trim().isEmpty) return '과목 이름을 넣어 주세요.';
+  if (slots.any((s) => !s.isValid)) return '끝나는 시각이 시작보다 늦어야 해요.';
+  return null;
+}
+
 class CourseEditSheet extends StatefulWidget {
   final TimetableCourse? initial;
 
@@ -65,6 +72,15 @@ class _CourseEditSheetState extends State<CourseEditSheet> {
   ];
   List<String> _names = const [];
   List<String> _nameHits = const [];
+
+  /// 저장을 막은 이유. 스낵바는 이 시트 뒤에 깔려 안 보여서 저장 버튼 위에 적는다.
+  String? _problem;
+
+  /// 무엇이든 고치면 앞서 띄운 안내는 지운다.
+  void _edit(VoidCallback change) => setState(() {
+    change();
+    _problem = null;
+  });
 
   List<BuildingData> get _buildings => widget.buildings ?? kBuildings;
 
@@ -109,7 +125,7 @@ class _CourseEditSheetState extends State<CourseEditSheet> {
     );
     if (t == null) return;
     final m = t.hour * 60 + t.minute;
-    setState(() {
+    _edit(() {
       if (isStart) {
         final len = s.endMin - s.startMin;
         s.startMin = m;
@@ -130,7 +146,7 @@ class _CourseEditSheetState extends State<CourseEditSheet> {
       builder: (_) => _RoomPicker(building: b),
     );
     if (picked == null) return;
-    setState(() {
+    _edit(() {
       s.floor = picked['floor'];
       s.room.text = picked['room'] as String;
     });
@@ -139,14 +155,9 @@ class _CourseEditSheetState extends State<CourseEditSheet> {
   Future<void> _save() async {
     final name = _name.text.trim();
     final slots = [for (final s in _slots) s.toSlot()];
-    String? problem;
-    if (name.isEmpty) {
-      problem = '과목 이름을 넣어 주세요.';
-    } else if (slots.any((s) => !s.isValid)) {
-      problem = '끝나는 시각이 시작보다 늦어야 해요.';
-    }
+    final problem = courseProblem(name, slots);
     if (problem != null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(problem)));
+      setState(() => _problem = problem);
       return;
     }
     final prof = _prof.text.trim();
@@ -195,7 +206,7 @@ class _CourseEditSheetState extends State<CourseEditSheet> {
             controller: _name,
             textInputAction: TextInputAction.next,
             decoration: const InputDecoration(labelText: '과목 이름', border: OutlineInputBorder()),
-            onChanged: (v) => setState(() => _nameHits = courseNameCandidates(_names, v)),
+            onChanged: (v) => _edit(() => _nameHits = courseNameCandidates(_names, v)),
           ),
           if (_nameHits.isNotEmpty && !_nameHits.contains(_name.text.trim()))
             Padding(
@@ -207,7 +218,7 @@ class _CourseEditSheetState extends State<CourseEditSheet> {
                   for (final n in _nameHits)
                     ActionChip(
                       label: Text(n),
-                      onPressed: () => setState(() {
+                      onPressed: () => _edit(() {
                         _name.text = n;
                         _nameHits = const [];
                       }),
@@ -232,11 +243,28 @@ class _CourseEditSheetState extends State<CourseEditSheet> {
               ),
             ),
           TextButton.icon(
-            onPressed: () => setState(_addSlot),
+            onPressed: () => _edit(_addSlot),
             icon: const Icon(Icons.add_rounded),
             label: const Text('시간 추가'),
           ),
           const SizedBox(height: 8),
+          if (_problem case final problem?)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  problem,
+                  key: const ValueKey('course-problem'),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: Theme.of(context).colorScheme.error,
+                  ),
+                ),
+              ),
+            ),
           FilledButton(
             key: const ValueKey('course-save'),
             onPressed: _save,
@@ -271,7 +299,7 @@ class _CourseEditSheetState extends State<CourseEditSheet> {
                         label: Text(kWeekdayNames[d - 1]),
                         selected: s.weekday == d,
                         visualDensity: VisualDensity.compact,
-                        onSelected: (_) => setState(() => s.weekday = d),
+                        onSelected: (_) => _edit(() => s.weekday = d),
                       ),
                   ],
                 ),
@@ -279,7 +307,7 @@ class _CourseEditSheetState extends State<CourseEditSheet> {
                 IconButton(
                   tooltip: '이 시간 빼기',
                   icon: const Icon(Icons.close_rounded, size: 20),
-                  onPressed: () => setState(() {
+                  onPressed: () => _edit(() {
                     _slots.remove(s);
                     s.room.dispose();
                   }),
@@ -303,7 +331,7 @@ class _CourseEditSheetState extends State<CourseEditSheet> {
                 const DropdownMenuItem<String?>(value: null, child: Text('고르지 않음')),
                 for (final n in names) DropdownMenuItem<String?>(value: n, child: Text(n)),
               ],
-              onChanged: (v) => setState(() {
+              onChanged: (v) => _edit(() {
                 s.building = v;
                 s.floor = null;
               }),
@@ -329,7 +357,7 @@ class _CourseEditSheetState extends State<CourseEditSheet> {
                     : null,
               ),
               // 손으로 고친 호실은 자료의 층을 모른다(지도는 건물까지만 연다)
-              onChanged: (_) => s.floor = null,
+              onChanged: (_) => _edit(() => s.floor = null),
             ),
           ),
         ],

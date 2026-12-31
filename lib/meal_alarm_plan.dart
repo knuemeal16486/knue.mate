@@ -151,6 +151,13 @@ class MealAlarmOccurrence {
 const int kMealWeekAlarmIdBase = 300;
 const int kMealWeekAlarmIdCount = 42;
 
+/// 식단 알림이 쓰는 번호 전부. 1~6은 예전 매일 반복 알림이다.
+/// 끌 때 하나라도 빠지면 껐는데도 최대 7일 동안 알림이 온다.
+final List<int> kMealAlarmIds = [
+  1, 2, 3, 4, 5, 6, //
+  for (var i = 0; i < kMealWeekAlarmIdCount; i++) kMealWeekAlarmIdBase + i,
+];
+
 /// 받아 둔 날짜별 식단으로 예약할 알림 목록. 메뉴가 없는 끼니는 건너뛰고, 지난 시각도 뺀다.
 /// 순수 함수 — 테스트 대상. [days]는 오늘부터 최대 7일.
 List<MealAlarmOccurrence> mealAlarmOccurrences({
@@ -198,9 +205,6 @@ Future<void> rescheduleMealAlarms({
   final service = NotificationService();
   final exact = await service.exactAlarmsAllowed();
   await service.cancelMealAlarms();
-  for (var i = 0; i < kMealWeekAlarmIdCount; i++) {
-    await service.cancelAlarm(kMealWeekAlarmIdBase + i);
-  }
   final today = DateTime(at.year, at.month, at.day);
   final days = <MealDay>[];
   for (var i = 0; i < 7; i++) {

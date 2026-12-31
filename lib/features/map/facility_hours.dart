@@ -1,6 +1,8 @@
 /// 시설 운영 시간과 "지금 열렸나" 계산. 순수 Dart — 화면·네트워크 없음.
 library;
 
+import '../../korean_holidays.dart';
+
 /// 하루 안의 한 구간. 분 단위(자정부터). closeMin <= openMin이면 자정을 넘긴다.
 class HourRange {
   final int openMin, closeMin;
@@ -39,6 +41,10 @@ class FacilityHours {
       allDay = true;
 
   List<HourRange> rangesOn(int weekday) => byWeekday[weekday] ?? base;
+
+  /// 그날의 시간. 공휴일은 일요일과 같다고 본다(주말에 쉬는 곳은 공휴일에도 쉰다).
+  List<HourRange> rangesOnDay(DateTime day) =>
+      rangesOn(isKoreanHoliday(day) ? DateTime.sunday : day.weekday);
 }
 
 const Map<int, List<HourRange>> kWeekendClosed = {
@@ -57,7 +63,11 @@ class FacilityStatus {
   /// 열려 있으면 닫는 시각, 닫혀 있으면 다음 여는 시각(7일 안에 없으면 null).
   final DateTime? changesAt;
 
-  const FacilityStatus(this.state, this.changesAt);
+  /// 평소와 다를 수 있는 날이면 그 까닭('공휴일'·'방학'). 자료는 학기 중 시간뿐이라,
+  /// 이런 날에 "영업 중"이라고 잘라 말하면 닫힌 곳에 가게 된다.
+  final String? unusual;
+
+  const FacilityStatus(this.state, this.changesAt, {this.unusual});
 
   bool get isOpen => state != FacilityOpenState.closed;
 }
@@ -69,6 +79,17 @@ FacilityHours _effective(FacilityHours hours, bool vacation) =>
 /// 확인해 주면 이 문구를 '운영 시간은 바뀔 수 있어요' 정도로 되돌린다.
 const kFacilityHoursCaveat = '운영 시간은 아직 확인 중이에요 — 실제와 다를 수 있어요';
 
+/// 자료에 없는 날인지: 공휴일이거나, 방학인데 방학 시간을 모르는 곳. 24시간은 해당 없음.
+String? facilityUnusualDay(
+  FacilityHours hours,
+  DateTime now, {
+  required bool vacation,
+}) {
+  if (_effective(hours, vacation).allDay) return null;
+  if (isKoreanHoliday(now)) return '공휴일';
+  return vacation && hours.vacation == null ? '방학' : null;
+}
+
 /// 구간은 `[여는 시각, 닫는 시각)` — 닫는 시각 정각은 닫힘이다.
 FacilityStatus facilityStatus(
   FacilityHours hours,
@@ -78,11 +99,12 @@ FacilityStatus facilityStatus(
   final h = _effective(hours, vacation);
   if (h.allDay) return const FacilityStatus(FacilityOpenState.allDay, null);
 
+  final unusual = facilityUnusualDay(hours, now, vacation: vacation);
   DateTime? nextOpen;
   // 어제(자정을 넘긴 구간)부터 7일 뒤까지.
   for (var d = -1; d <= 7; d++) {
     final day = DateTime(now.year, now.month, now.day + d);
-    for (final r in h.rangesOn(day.weekday)) {
+    for (final r in h.rangesOnDay(day)) {
       final open = DateTime(day.year, day.month, day.day, 0, r.openMin);
       final close = DateTime(
         day.year,
@@ -96,6 +118,7 @@ FacilityStatus facilityStatus(
         return FacilityStatus(
           soon ? FacilityOpenState.closingSoon : FacilityOpenState.open,
           close,
+          unusual: unusual,
         );
       }
       if (open.isAfter(now) && (nextOpen == null || open.isBefore(nextOpen))) {
@@ -117,9 +140,13 @@ String facilityStatusLabel(FacilityStatus status, DateTime now) {
     case FacilityOpenState.allDay:
       return '24시간';
     case FacilityOpenState.open:
-      return '영업 중 · $at까지';
+      return status.unusual == null
+          ? '영업 중 · $at까지'
+          : '평소 $at까지 · ${status.unusual}이라 다를 수 있어요';
     case FacilityOpenState.closingSoon:
-      return '곧 닫음 · $at까지';
+      return status.unusual == null
+          ? '곧 닫음 · $at까지'
+          : '평소 $at까지 · ${status.unusual}이라 다를 수 있어요';
     case FacilityOpenState.closed:
       if (t == null) return '닫힘';
       // 달력 날짜 차이 — 서머타임이 있는 지역에서도 하루를 24시간으로 세지 않게 UTC로 센다.

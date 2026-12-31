@@ -136,7 +136,6 @@ List<Notice> decodeFeedItems(
   Object? items, {
   required String group,
   required String category,
-  required String today,
 }) {
   if (items is! List) return const [];
   final out = <Notice>[];
@@ -154,7 +153,6 @@ List<Notice> decodeFeedItems(
         date: date,
         author: e['a'] is String ? e['a'] as String : '',
         link: link,
-        isNew: date == today,
       ),
     );
   }

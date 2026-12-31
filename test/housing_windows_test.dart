@@ -1,12 +1,21 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/painting.dart';
 import 'package:knue_mate/housing_iso.dart';
 import 'package:knue_mate/housing_model.dart';
 import 'package:knue_mate/housing_service.dart';
+import 'package:knue_mate/ui_utils.dart' show KnueTokens;
 
 void main() {
   // 이름표는 TextPainter로 글자를 재서 바인딩이 필요하다.
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  // 이름표 글꼴은 처음 쓸 때 인터넷에서 받는데 시험에서는 늘 실패한다. 그 실패가
+  // 늦게 도착해 엉뚱한 시험을 가끔 떨어뜨렸다 — 여기서 미리 받아 두고 흘려보낸다.
+  setUpAll(() {
+    runZonedGuarded(() => KnueTokens.fontFamily, (_, _) {});
+  });
 
   group('벽 창문 자리', () {
     test('층마다 같은 수의 창문이 층 사이 벽을 남기고 난다', () {

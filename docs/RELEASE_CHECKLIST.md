@@ -19,6 +19,16 @@ flutter build apk --debug    # 실제로 빌드되는지
 - [ ] 규칙을 고쳤으면 에뮬레이터 검사:
   `firebase emulators:exec --only firestore --project demo-knue "node --test tool/rules_test/firestore.test.mjs"`
 
+- [ ] 출시 빌드 준비 확인. 버스 키가 비었거나 새 지도 주소가 빠지면 여기서 멈춘다:
+  `dart run tool/check_release.dart --map3d=https://knue-mate-map3d.pages.dev/map3d/2/` (아이폰은 끝에 `--ios`)
+- [ ] 안드로이드 출시 빌드에 새 지도 주소를 넣는다. 빼면 오류 없이 새 지도만 꺼진다:
+  `flutter build appbundle --release --dart-define=MAP3D_URL=https://knue-mate-map3d.pages.dev/map3d/2/`
+- [ ] Codemagic 빌드 인자에도 같은 `--dart-define`이 있다. 빌드 전 단계에 위 확인 명령을 넣는다.
+- [ ] **출시용 빌드**를 실제 폰에 깔아 확인한다(디버그 빌드로는 안 드러난다):
+  - 캠퍼스맵의 3D 버튼을 누르면 새 지도가 열리고, 뒤로가기로 돌아온다
+  - 버스 시간표에서 몇 분 뒤 차에 알람을 걸면 그 시각에 울린다(앱을 끈 채로)
+  - 이전 버전 위에 덮어 깔았을 때 지난 알람이 한꺼번에 울리지 않는다
+
 ## 2. 버전 이름·빌드 번호
 
 - [ ] `pubspec.yaml`의 버전 이름을 올린다. **App Store에서 승인된 버전 이름은 다시 못 쓴다**
@@ -27,6 +37,13 @@ flutter build apk --debug    # 실제로 빌드되는지
 - [ ] iOS 빌드 번호는 **Codemagic이 정한다**(빌드 횟수 + 200). pubspec의 `+N`은 iOS에선 무시된다.
       같은 번호를 다시 올리면 409로 거부된다.
 - [ ] `docs/CHANGELOG.md`에 이번 버전 줄을 정리한다.
+
+## 2-1. 해가 바뀔 때
+
+- [ ] `lib/korean_holidays.dart`에 다음 해 공휴일을 넣는다(월력요항은 보통 6월 말에 나온다).
+- [ ] `lib/legal_tips.dart`의 최저임금, `lib/housing_model.dart`의 `kDormCosts`·`kDormCostTerm`(새 학기 공지 뒤).
+- [ ] 새 입학년도 졸업요건(`tool/build_academic.py`), 다음 학년도 학사일정.
+- [ ] Apple 개발자 멤버십과 iOS 배포 인증서 만료일(`docs/RUNBOOK.md`).
 
 ## 3. iPad 릴리스 빌드 확인
 
@@ -42,6 +59,7 @@ Apple은 iPhone 앱도 iPad에서 심사한다(2026-11 iPad 위젯 흰 화면 �
 - [ ] **양 스토어를 같은 주에** 제출한다(강제 업데이트·공지 시점을 맞추려고).
 - [ ] 스토어 "이번 버전 새 기능" 문구(한국어, 4줄 이내).
 - [ ] 개인정보·데이터 수집이 바뀌었으면 Play 데이터 보안·App Store 개인정보 라벨·개인정보처리방침을 먼저 고친다.
+- [ ] `firestore.rules`가 바뀌었으면 에뮬레이터 검사를 통과한 뒤에만 반영한다.
 - [ ] Play는 단계적 출시면 비율을 적어 둔다.
 
 ## 5. 출시 뒤

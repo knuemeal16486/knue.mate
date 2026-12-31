@@ -78,6 +78,34 @@ void main() {
     });
   });
 
+  group('못 받은 것과 일정이 없는 것', () {
+    final some = [
+      CalendarEvent(
+        startDate: DateTime(2026, 3, 3),
+        endDate: DateTime(2026, 3, 3),
+        title: '제1학기 개강일',
+      ),
+    ];
+
+    test('calendarMonthState', () {
+      CalendarMonthState s(List<CalendarEvent>? e, bool loading) =>
+          calendarMonthState(events: e, loading: loading);
+      expect(s(null, true), CalendarMonthState.loading);
+      expect(s(null, false), CalendarMonthState.failed);
+      expect(s(const [], false), CalendarMonthState.empty);
+      expect(s(some, false), CalendarMonthState.ready);
+      expect(s(some, true), CalendarMonthState.ready, reason: '다시 읽는 동안도 보여 준다');
+    });
+
+    test('calendarFallbackEvents는 아무 데도 없을 때만 null(실패)', () {
+      expect(calendarFallbackEvents(shared: null, local: null), isNull);
+      expect(calendarFallbackEvents(shared: const [], local: null), isEmpty);
+      expect(calendarFallbackEvents(shared: null, local: some), some);
+      expect(calendarFallbackEvents(shared: const [], local: some), some);
+      expect(calendarFallbackEvents(shared: some, local: const []), some);
+    });
+  });
+
   group('shouldClaimCalendarRefresh', () {
     final now = DateTime(2026, 9, 29, 12);
 

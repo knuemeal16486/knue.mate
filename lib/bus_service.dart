@@ -217,7 +217,6 @@ class BusService {
     try {
       // 2.5) API 키가 없으면 빈 결과를 정상으로 취급하지 않음
       if (_serviceKey.isEmpty) {
-        if (firebaseCached != null) return firebaseCached;
         throw missingApiKeyError();
       }
 
@@ -345,8 +344,10 @@ class BusService {
         (firebaseCached, firebaseUpdatedAt),
         (_cache[cacheKey], _cacheTimestamps[cacheKey]),
         (await OfflineCache.load(), await OfflineCache.savedAt()),
-      ]);
-      return fallback ?? [];
+      ], now);
+      // 빈 목록을 돌려주면 화면이 "운행 중인 버스가 없다"로 읽는다. 못 받은 것은 못 받은 것이다.
+      if (fallback == null) rethrow;
+      return fallback;
     }
   }
 

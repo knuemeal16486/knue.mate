@@ -15,6 +15,7 @@ import '../../housing_iso.dart' show BaseBuilding;
 import '../../housing_model.dart';
 import '../../housing_service.dart';
 import '../../housing_survey.dart';
+import '../../korean_holidays.dart';
 import 'building_levels.dart';
 import 'campus_facilities_data.dart';
 import 'facility_hours.dart';
@@ -134,7 +135,7 @@ Map<String, Object?> map3dFacility(
       h.byWeekday.length == 2 &&
       (h.byWeekday[DateTime.saturday]?.isEmpty ?? false) &&
       (h.byWeekday[DateTime.sunday]?.isEmpty ?? false);
-  List<HourRange> ranges() => weekendOff ? h.base : h!.rangesOn(now.weekday);
+  List<HourRange> ranges() => weekendOff ? h.base : h!.rangesOnDay(now);
   return _compact({
     'n': f.name.trim(),
     'k': f.type.name,
@@ -146,6 +147,9 @@ Map<String, Object?> map3dFacility(
               for (final r in ranges()) [r.openMin, r.closeMin],
             ],
     if (weekendOff) 'w': 1,
+    if (weekendOff && isKoreanHoliday(now)) 'o': 1,
+    if (base != null)
+      'q': facilityUnusualDay(base, now, vacation: vacation),
     if (h?.note == '무인') 'm': 1,
   });
 }
@@ -191,6 +195,8 @@ Map<String, Object?> map3dData({
   'T': [
     for (final s in staff) [s.category, s.dept, s.duties, s.phone],
   ],
+  'term': kDormCostTerm,
+  'hn': kFacilityHoursCaveat,
   // 지도는 한 학기 212일로 센다. 일수가 바뀌면 맞춰 넘긴다.
   'dorm': [
     for (final d in kDormCosts)
@@ -249,7 +255,7 @@ Map<String, Object?>? map3dFocus({
 String map3dCall(Map<String, Object?> message) => 'KNUE(${jsonEncode(message)})';
 
 /// 지도가 앱에 하는 말.
-enum Map3dEventType { hello, ready, full, select, open, close, fail, other }
+enum Map3dEventType { hello, loading, ready, full, select, open, close, fail, other }
 
 class Map3dEvent {
   final Map3dEventType type;
@@ -279,6 +285,7 @@ class Map3dEvent {
       final id = b is String && b.isNotEmpty ? b : null;
       return switch (m['t']) {
         'hello' => const Map3dEvent(Map3dEventType.hello),
+        'load' => const Map3dEvent(Map3dEventType.loading),
         'ready' => const Map3dEvent(Map3dEventType.ready),
         'full' => const Map3dEvent(Map3dEventType.full),
         'sel' => Map3dEvent(

@@ -5,7 +5,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
-import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'home_widgets.dart' show pushNoticeWidget;
@@ -130,7 +129,6 @@ Notice withStableId(Notice n) {
     date: n.date,
     author: n.author,
     link: n.link,
-    isNew: n.isNew,
     isRead: n.isRead,
   );
 }
@@ -309,7 +307,6 @@ class NoticeFeed {
       );
 
       final fresh = <(String, String), List<Notice>>{};
-      final today = DateFormat('yyyy-MM-dd').format(DateTime.now());
       var next = 0;
       Future<void> worker() async {
         while (next < todo.length) {
@@ -324,7 +321,6 @@ class NoticeFeed {
               j is Map ? j['items'] : null,
               group: b.group,
               category: b.category,
-              today: today,
             );
             if (items.isEmpty) continue;
             fresh[(b.group, b.category)] = items;

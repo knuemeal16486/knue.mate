@@ -114,8 +114,24 @@ List<String> effectiveLandlordPhones({
   required List<String?> reported,
 }) {
   final confirmed = parseContactPhones(admin);
-  return confirmed.isNotEmpty ? confirmed : parseContactPhones(reported);
+  return confirmed.isNotEmpty ? confirmed : reportedPhones(reported);
 }
+
+final _phoneNumber = RegExp(
+  r'(?<!\d)(0\d{1,2}[-. ]?\d{3,4}[-. ]?\d{4}|1[568]\d{2}[-. ]?\d{4})(?!\d)',
+);
+
+/// 학생 제보 글에서 전화번호 모양만 뽑는다. 누구나 적는 칸이라, 번호 옆에 붙인
+/// 광고 문구나 번호가 아닌 숫자가 "임대 문의 번호"로 나오지 않게 한다.
+/// 순수 함수 — 테스트 대상.
+List<String> reportedPhones(List<String?> inputs) => parseContactPhones([
+  for (final raw in inputs)
+    if (raw != null)
+      for (final m in _phoneNumber.allMatches(
+        raw.replaceAll(RegExp(r'\+82[-. ]?0?'), '0'),
+      ))
+        m[0],
+]);
 
 /// 확인된 연락처의 수정·삭제를 요청하는 메일 주소(제목을 미리 채운다).
 /// 당사자가 앱에서 바로 요청할 수 있게 둔다. Firestore에는 쓰지 않는다.
@@ -911,7 +927,7 @@ class HousingSummary {
     final publicContactPhone =
         phonesWithDate.isNotEmpty ? phonesWithDate.first.contactPhone : null;
     final publicContactPhones =
-        parseContactPhones(phonesWithDate.map((r) => r.contactPhone).toList())
+        reportedPhones(phonesWithDate.map((r) => r.contactPhone).toList())
             .take(2)
             .toList();
 
@@ -1233,6 +1249,29 @@ class HousingService {
     }
   }
 
+  /// 아직 끝을 못 본 제보의 문서 번호(내용 → 번호).
+  static final Map<String, String> _pendingIds = {};
+
+  /// 제보 문서를 만든다. 시간 안에 답이 없어도 Firestore는 나중에 마저 보내므로,
+  /// 다시 누를 때 새 번호로 만들면 같은 제보가 두 번 쌓인다. 번호를 기억해 두고
+  /// 같은 번호로 다시 보낸다. 이미 올라가 있으면 규칙이 막는데, 그건 성공이다.
+  static Future<void> _create(HousingReport report, String content) async {
+    const wait = Duration(seconds: 6);
+    final col = _db.collection(_collection);
+    final retry = _pendingIds.containsKey(content);
+    final ref = col.doc(_pendingIds[content] ??= col.doc().id);
+    try {
+      await ref.set(report.toFirestore()).timeout(wait);
+    } on FirebaseException catch (e) {
+      if (!retry || e.code != 'permission-denied') rethrow;
+      final saved = await ref
+          .get(const GetOptions(source: Source.server))
+          .timeout(wait);
+      if (!saved.exists) rethrow;
+    }
+    _pendingIds.remove(content);
+  }
+
   /// 제보 남기기. 같은 건물이라도 방마다 시세가 달라서 몇 번이든 받는다
   /// (다른 방·다른 사람의 제보가 겹쳐도 전부 기록한다). 이 기기에서 **똑같은
   /// 내용**(구조·보증금·월세·관리비)을 또 보낼 때만 막는다 — 두 번 눌러
@@ -1246,10 +1285,7 @@ class HousingService {
       return HousingSubmitResult.alreadyReported;
     }
     try {
-      await _db
-          .collection(_collection)
-          .add(report.toFirestore())
-          .timeout(const Duration(seconds: 6));
+      await _create(report, '${report.buildingId}|$sig');
       await prefs.setStringList(key, [...sent, sig]);
       FirestoreHealth.reportSuccess();
       return HousingSubmitResult.ok;
@@ -1281,10 +1317,7 @@ class HousingService {
         drawbacks: const [],
         reportedAt: DateTime.now(),
       );
-      await _db
-          .collection(_collection)
-          .add(report.toFirestore())
-          .timeout(const Duration(seconds: 6));
+      await _create(report, '$buildingId|phone|$combined');
       FirestoreHealth.reportSuccess();
       return true;
     } catch (e) {

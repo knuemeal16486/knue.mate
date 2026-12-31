@@ -2,11 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:table_calendar/table_calendar.dart';
 
+import 'academic_calendar.dart';
 import 'constants.dart';
 import 'notice_model.dart';
-import 'notice_service.dart';
 import 'schedule_model.dart';
 import 'ui_utils.dart';
+
+/// D-day 제목 최대 글자 수. 카드·홈에서 한 줄로 보이므로 이보다 길면 어차피 잘린다.
+const int kDdayTitleMaxLength = 30;
 
 /// 청람일정 화면. 학사일정(월별 크롤링 캐시) + 개인일정을 캘린더에 표시하고,
 /// 하단에는 D-day 카드 목록을 보여준다.
@@ -18,37 +21,71 @@ class CalendarScreen extends StatefulWidget {
 }
 
 class _CalendarScreenState extends State<CalendarScreen> {
-  final _scraper = KnueScraper();
-
   late DateTime _focusedDay = widget.initialDate ?? DateTime.now();
   late DateTime _selectedDay = widget.initialDate ?? DateTime.now();
 
-  /// 월별 학사일정 캐시. 키는 year * 100 + month.
+  /// 월별 학사일정 캐시. 키는 year * 100 + month. 받는 데 성공한 달만 담는다 —
+  /// 실패를 빈 목록으로 담으면 "일정이 없습니다"로 보이고 다시 받지도 않는다.
   final Map<int, List<CalendarEvent>> _academicCache = {};
-  bool _loadingCalendar = false;
+
+  /// 지금 받고 있는 달.
+  final Set<int> _loadingMonths = {};
+
+  int get _focusedKey => _monthKey(_focusedDay.year, _focusedDay.month);
+  bool get _loadingCalendar => _loadingMonths.contains(_focusedKey);
 
   @override
   void initState() {
     super.initState();
+    // 묵은 캐시를 먼저 그린 뒤 뒤에서 갱신이 끝나면 revision이 올라온다.
+    CalendarCache.revision.addListener(_onCalendarUpdated);
     _loadMonth(_focusedDay.year, _focusedDay.month);
+  }
+
+  @override
+  void dispose() {
+    CalendarCache.revision.removeListener(_onCalendarUpdated);
+    super.dispose();
+  }
+
+  /// 기기에 저장된 학사일정이 바뀌었다. 보고 있는 달은 그대로 둔 채 다시 읽고,
+  /// 다른 달은 넘겨 볼 때 새로 읽게 비운다.
+  void _onCalendarUpdated() {
+    if (!mounted) return;
+    _academicCache.removeWhere((key, _) => key != _focusedKey);
+    _loadMonth(_focusedDay.year, _focusedDay.month, reload: true);
   }
 
   int _monthKey(int year, int month) => year * 100 + month;
 
-  Future<void> _loadMonth(int year, int month) async {
+  /// [reload]: 이미 읽은 달도 다시 읽는다. [retry]: 사용자가 "다시 시도"를 눌렀다.
+  Future<void> _loadMonth(
+    int year,
+    int month, {
+    bool reload = false,
+    bool retry = false,
+  }) async {
     final key = _monthKey(year, month);
-    if (_academicCache.containsKey(key)) return;
-    setState(() => _loadingCalendar = true);
+    final known = _academicCache.containsKey(key);
+    if (known && !reload) return;
+    if (!known) setState(() => _loadingMonths.add(key));
+    List<CalendarEvent>? events;
     try {
-      final events = await _scraper.fetchCalendarEvents(year, month);
-      if (!mounted) return;
-      setState(() {
-        _academicCache[key] = events;
-        _loadingCalendar = false;
-      });
+      events = await AcademicCalendarStore.loadOrNull(
+        academicYearOf(year, month),
+        retry: retry,
+      );
     } catch (e) {
-      if (mounted) setState(() => _loadingCalendar = false);
+      debugPrint('학사일정 읽기 실패: $e');
     }
+    if (!mounted) return;
+    setState(() {
+      _loadingMonths.remove(key);
+      // 못 받았으면 담지 않는다. 앞서 읽은 것이 있으면 그대로 둔다.
+      if (events != null) {
+        _academicCache[key] = scopeEventsToMonth(events, year, month);
+      }
+    });
   }
 
   bool _isSameDate(DateTime a, DateTime b) =>
@@ -179,6 +216,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                   TextField(
                     controller: controller,
                     autofocus: true,
+                    maxLength: kDdayTitleMaxLength,
                     decoration: const InputDecoration(hintText: "제목 입력"),
                   ),
                   const SizedBox(height: 14),
@@ -445,7 +483,13 @@ class _CalendarScreenState extends State<CalendarScreen> {
   Widget _buildSelectedDayEvents(Color color, bool isDark) {
     final academic = _academicEventsOn(_selectedDay);
     final personal = _personalEventsOn(_selectedDay);
+    final selectedKey = _monthKey(_selectedDay.year, _selectedDay.month);
+    final state = calendarMonthState(
+      events: _academicCache[selectedKey],
+      loading: _loadingMonths.contains(selectedKey),
+    );
     return Container(
+      width: double.infinity,
       margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -465,7 +509,11 @@ class _CalendarScreenState extends State<CalendarScreen> {
           const SizedBox(height: 10),
           if (academic.isEmpty && personal.isEmpty)
             Text(
-              "일정이 없습니다",
+              switch (state) {
+                CalendarMonthState.loading => "불러오는 중…",
+                CalendarMonthState.failed => "학사일정을 불러오지 못했어요",
+                _ => "일정이 없습니다",
+              },
               style: TextStyle(
                 fontSize: 13,
                 color: isDark ? Colors.white38 : Colors.black38,
@@ -560,10 +608,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
   /// 예전에는 날짜를 하나씩 눌러봐야만 일정이 보였다. 학사일정 화면인데
   /// 정작 일정 목록이 없었던 셈이라, 달력 아래에 그 달치를 죽 펼친다.
   Widget _buildMonthAgenda(Color color, bool isDark) {
-    final raw =
-        _academicCache[_monthKey(_focusedDay.year, _focusedDay.month)] ?? [];
+    final raw = _academicCache[_focusedKey];
+    final state = calendarMonthState(events: raw, loading: _loadingCalendar);
 
-    final events = dedupeCalendarEvents(raw)
+    final events = dedupeCalendarEvents(raw ?? const [])
       ..sort((a, b) => a.startDate.compareTo(b.startDate));
 
     final now = DateTime.now();
@@ -590,21 +638,48 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 ),
               ),
               const SizedBox(width: 6),
-              Text(
-                "${events.length}건",
-                style: TextStyle(
-                  fontSize: 12,
-                  color: isDark ? Colors.white38 : Colors.black38,
+              // 받지 못했는데 "0건"이라고 하지 않는다.
+              if (raw != null)
+                Text(
+                  "${events.length}건",
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: isDark ? Colors.white38 : Colors.black38,
+                  ),
                 ),
-              ),
             ],
           ),
           const SizedBox(height: 10),
-          if (events.isEmpty)
+          if (state == CalendarMonthState.failed)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  "학사일정을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.",
+                  style: TextStyle(
+                    fontSize: 13,
+                    height: 1.4,
+                    color: isDark ? Colors.white60 : Colors.black54,
+                  ),
+                ),
+                TextButton.icon(
+                  onPressed: () => _loadMonth(
+                    _focusedDay.year,
+                    _focusedDay.month,
+                    retry: true,
+                  ),
+                  icon: const Icon(Icons.refresh_rounded, size: 18),
+                  label: const Text("다시 시도"),
+                ),
+              ],
+            )
+          else if (events.isEmpty)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: Text(
-                _loadingCalendar ? "불러오는 중…" : "이 달에는 등록된 학사일정이 없습니다",
+                state == CalendarMonthState.loading
+                    ? "불러오는 중…"
+                    : "이 달에는 등록된 학사일정이 없습니다",
                 style: TextStyle(
                   fontSize: 13,
                   color: isDark ? Colors.white38 : Colors.black38,
@@ -638,10 +713,14 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
     return InkWell(
       // 목록에서 누르면 달력의 그 날로 이동 — 같은 날 다른 일정도 같이 보인다.
-      onTap: () => setState(() {
-        _selectedDay = start;
-        _focusedDay = start;
-      }),
+      onTap: () {
+        setState(() {
+          _selectedDay = start;
+          _focusedDay = start;
+        });
+        // 지난달에 시작한 일정이면 달력도 그 달로 넘어간다 — 아직 안 읽은 달이다.
+        _loadMonth(start.year, start.month);
+      },
       borderRadius: BorderRadius.circular(8),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 7),
@@ -783,8 +862,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
               ),
               child: Text(
                 _ddayLabel(daysLeft),
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: KnueTokens.onAccent(color),
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
                 ),

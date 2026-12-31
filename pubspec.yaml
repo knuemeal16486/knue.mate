@@ -30,6 +30,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations: # 날짜·시간 고르는 창을 한국어로
+    sdk: flutter
   
   # [중요] 아래 두 줄이 'flutter:' 와 세로 줄이 딱 맞아야 합니다!
   cupertino_icons: ^1.0.2

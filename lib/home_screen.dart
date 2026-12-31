@@ -18,6 +18,7 @@ import 'club_event_model.dart';
 import 'club_event_service.dart';
 import 'club_events_screen.dart';
 import 'constants.dart';
+import 'day_watch.dart';
 import 'favorite_service.dart';
 import 'housing_screen.dart';
 import 'legal_tips_screen.dart';
@@ -53,7 +54,7 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   final _scraper = KnueScraper();
 
   // 맨 위에서 더 당겼을 때(iPhone 바운스) 헤더 위 빈틈을 헤더 색으로 채운다.
@@ -150,6 +151,9 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    DayWatch.today.addListener(_onNewDay);
+    PreferencesService.ddayItems.addListener(_onDdaysChanged);
     _currentMealSource = defaultSourceNotifier.value;
     _refreshAll();
     _scroll.addListener(_onScroll);
@@ -170,6 +174,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    DayWatch.today.removeListener(_onNewDay);
+    PreferencesService.ddayItems.removeListener(_onDdaysChanged);
     _greetingSub?.cancel();
     _scroll.removeListener(_onScroll);
     _scroll.dispose();
@@ -186,6 +193,44 @@ class _HomeScreenState extends State<HomeScreen> {
     CalendarCache.revision.removeListener(_loadUpcoming);
     FavoriteService.favoritesNotifier.removeListener(_onBusFavoritesChanged);
     super.dispose();
+  }
+
+  DateTime _loadedAt = DateTime.now();
+
+  /// 앱으로 돌아오면 끼니와 버스를 지금 기준으로 다시 본다. 잠깐 나갔다 온 것은 넘긴다.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed || !mounted) return;
+    final now = DateTime.now();
+    if (now.difference(_loadedAt) < const Duration(minutes: 1)) return;
+    _loadedAt = now;
+    _loadMeal(quiet: true);
+    _loadBus(quiet: true);
+  }
+
+  /// 날이 바뀌면 인사말·날짜·식단·일정을 모두 새 날로 바꾼다.
+  void _onNewDay() {
+    if (!mounted) return;
+    _loadedAt = DateTime.now();
+    setState(() {
+      _greeting = pickGreeting(
+        DateTime.now(),
+        weather: _weather,
+        phase: _academicPhase,
+      );
+    });
+    _subscribeRemoteGreeting();
+    _refreshAll();
+  }
+
+  void _onDdaysChanged() {
+    if (!mounted) return;
+    setState(() {
+      _upcomingDdays = homeDdays(
+        PreferencesService.ddayItems.value,
+        DateTime.now(),
+      );
+    });
   }
 
   void _subscribeRemoteGreeting({int retryCount = 0}) {
@@ -265,10 +310,10 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Future<void> _loadMeal() async {
+  Future<void> _loadMeal({bool quiet = false}) async {
     if (mounted) {
       setState(() {
-        _mealLoading = true;
+        _mealLoading = !quiet;
         _mealError = false;
       });
     }
@@ -313,10 +358,10 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() => _mealRating = summary);
   }
 
-  Future<void> _loadBus() async {
+  Future<void> _loadBus({bool quiet = false}) async {
     if (mounted) {
       setState(() {
-        _busLoading = true;
+        _busLoading = !quiet;
         _busError = false;
       });
     }
@@ -359,9 +404,10 @@ class _HomeScreenState extends State<HomeScreen> {
       // 2) 실시간으로 잡히는 차가 없으면(운행 전/후) 시간표로 안내한다.
       //    고정한 노선이 없으면 기존처럼 513/514/518 중 가장 빠른 것
       //    (913은 방향 규칙이 달라 기본 후보엔 안 넣는다).
-      final isWeekday = DateTime.now().weekday <= 5;
+      final now = DateTime.now();
+      final isWeekday = now.weekday <= 5;
       final timetableCandidates = favorites.isNotEmpty
-          ? favorites.where(BusTimetableData.schedules.containsKey)
+          ? favorites.where(BusTimetableData.schedules.containsKey).toList()
           : const ["513", "514", "518"];
 
       String? best;
@@ -382,10 +428,20 @@ class _HomeScreenState extends State<HomeScreen> {
           _busRoute = bestRoute;
           _busLabel = "$bestRoute번";
           _busRemainingHint = "$best 출발";
+        } else if (timetableCandidates.isEmpty) {
+          // 고정한 노선이 모두 시간표가 없는 노선(탑연삼거리 경유)이다. 운행이
+          // 끝났는지 알 수 없으므로 끝났다고 하지 않는다.
+          _busRoute = favorites.first;
+          _busLabel = "${favorites.first}번";
+          _busRemainingHint = "지금 도착 정보가 없어요";
         } else {
           _busRoute = null;
           _busLabel = "운행 종료";
-          _busRemainingHint = "첫차 05:30";
+          final first = BusTimetableData.firstBusOf(
+            timetableCandidates,
+            now.add(const Duration(days: 1)),
+          );
+          _busRemainingHint = first == null ? "" : "내일 첫차 $first";
         }
         _busLoading = false;
       });
@@ -510,16 +566,13 @@ class _HomeScreenState extends State<HomeScreen> {
         _scraper.fetchCalendarEvents(nextMonth.year, nextMonth.month),
       ]);
 
-      final ddays = List<DdayItem>.from(PreferencesService.ddayItems.value)
-        ..sort((a, b) => a.daysLeft(now).compareTo(b.daysLeft(now)));
-
       if (!mounted) return;
       setState(() {
         _upcomingAcademic = upcomingAcademicEvents([
           ...months[0],
           ...months[1],
         ], now);
-        _upcomingDdays = ddays.take(3).toList();
+        _upcomingDdays = homeDdays(PreferencesService.ddayItems.value, now);
         _upcomingLoading = false;
       });
       unawaited(_loadAcademicPhase());
@@ -1428,14 +1481,19 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ),
                               ),
                               const SizedBox(width: 5),
-                              Text(
-                                d.title,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w500,
-                                  color: isDark
-                                      ? Colors.white
-                                      : const Color(0xFF1C1C1E),
+                              // 제목이 길면 카드 밖으로 넘치지 않게 줄인다.
+                              Flexible(
+                                child: Text(
+                                  d.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w500,
+                                    color: isDark
+                                        ? Colors.white
+                                        : const Color(0xFF1C1C1E),
+                                  ),
                                 ),
                               ),
                             ],

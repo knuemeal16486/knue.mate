@@ -12,6 +12,15 @@ import 'ui_utils.dart';
 
 enum _CommunityTab { tips, programs }
 
+/// 신고 메일. 다른 학사 화면과 같은 받는 곳·제목 형식을 쓰고, 어느 글인지([postKey])만
+/// 담는다 — 신고하는 사람의 정보는 넣지 않는다. 순수 함수 — 테스트 대상.
+Uri communityReportMailUri(String postKey) {
+  final body = '신고할 글: $postKey\n\n신고 이유를 적어 주세요.\n';
+  return Uri.parse(
+    '${academicMailUri('글 신고 $postKey')}&body=${Uri.encodeComponent(body)}',
+  );
+}
+
 class AcademicCommunityScreen extends StatefulWidget {
   /// 학과 거르기·글쓰기 학과 칸에 쓴다(고를 수 있는 학과 목록, 이름 기준).
   final List<Dept> depts;
@@ -36,11 +45,54 @@ class _AcademicCommunityScreenState extends State<AcademicCommunityScreen> {
   String? _deptFilter;
   String? _categoryFilter;
 
+  /// 숨긴 글. null = 아직 읽는 중(그동안 숨긴 글이 잠깐 비치지 않게 목록을 안 그린다).
+  Set<String>? _hidden;
+  bool _showHidden = false;
+
   @override
   void initState() {
     super.initState();
+    _loadHidden();
     _load();
   }
+
+  Future<void> _loadHidden() async {
+    var hidden = <String>{};
+    try {
+      hidden = await HiddenCommunityPosts.load();
+    } catch (_) {
+      // 못 읽으면 숨긴 글 없이 보여 준다.
+    }
+    if (mounted) setState(() => _hidden = hidden);
+  }
+
+  void _toggleHidden(String postKey) {
+    final next = <String>{...?_hidden};
+    final hiding = next.add(postKey);
+    if (!hiding) next.remove(postKey);
+    setState(() => _hidden = next);
+    HiddenCommunityPosts.save(next);
+    showToast(
+      context,
+      hiding ? '글을 숨겼어요. 목록 맨 아래에서 다시 볼 수 있어요.' : '글을 다시 보여요.',
+    );
+  }
+
+  Future<void> _report(String postKey) async {
+    var opened = false;
+    try {
+      opened = await launchUrl(communityReportMailUri(postKey));
+    } catch (_) {}
+    if (!opened && mounted) {
+      showToast(context, '메일 앱을 열 수 없어요. $kAcademicMailTo로 알려 주세요.');
+    }
+  }
+
+  Widget _postMenu(String postKey) => _PostMenu(
+    hidden: _hidden?.contains(postKey) ?? false,
+    onReport: () => _report(postKey),
+    onToggleHidden: () => _toggleHidden(postKey),
+  );
 
   Future<void> _load({bool force = false}) async {
     setState(() {
@@ -100,21 +152,56 @@ class _AcademicCommunityScreenState extends State<AcademicCommunityScreen> {
     final isTips = _tab == _CommunityTab.tips;
     final deptNames = [for (final d in widget.depts) d.name];
 
-    final List<Widget> rows;
-    if (isTips) {
-      final list = filterTipsByDept(_tips ?? const [], _deptFilter);
-      rows = [
-        for (final t in list)
-          _TipCard(tip: t, isDark: isDark, color: widget.color),
-      ];
-    } else {
-      final list = filterProgramsByCategory(
-        _programs ?? const [],
-        _categoryFilter,
+    final hidden = _hidden;
+    // 숨긴 글을 다시 볼 때는 흐리게 — 어느 글이 숨겨진 것인지 알아보게.
+    Widget dimIfHidden(String key, Widget card) => hidden!.contains(key)
+        ? Opacity(opacity: 0.5, child: card)
+        : card;
+    var rows = const <Widget>[];
+    var hiddenCount = 0;
+    if (hidden != null && isTips) {
+      String keyOf(SeniorTip t) =>
+          communityPostKey(AcademicCommunityService.tipsCollection, t.id);
+      final split = splitHiddenPosts(
+        filterTipsByDept(_tips ?? const [], _deptFilter),
+        hidden,
+        keyOf,
+        showHidden: _showHidden,
       );
+      hiddenCount = split.hiddenCount;
       rows = [
-        for (final p in list)
-          _ProgramCard(item: p, isDark: isDark, color: widget.color),
+        for (final t in split.shown)
+          dimIfHidden(
+            keyOf(t),
+            _TipCard(
+              tip: t,
+              isDark: isDark,
+              color: widget.color,
+              menu: _postMenu(keyOf(t)),
+            ),
+          ),
+      ];
+    } else if (hidden != null) {
+      String keyOf(ExtraProgram p) =>
+          communityPostKey(AcademicCommunityService.programsCollection, p.id);
+      final split = splitHiddenPosts(
+        filterProgramsByCategory(_programs ?? const [], _categoryFilter),
+        hidden,
+        keyOf,
+        showHidden: _showHidden,
+      );
+      hiddenCount = split.hiddenCount;
+      rows = [
+        for (final p in split.shown)
+          dimIfHidden(
+            keyOf(p),
+            _ProgramCard(
+              item: p,
+              isDark: isDark,
+              color: widget.color,
+              menu: _postMenu(keyOf(p)),
+            ),
+          ),
       ];
     }
     final loadedEmpty = isTips
@@ -173,7 +260,7 @@ class _AcademicCommunityScreenState extends State<AcademicCommunityScreen> {
                 text: '목록을 불러오지 못했어요. 인터넷 연결을 확인하고 아래로 당겨 다시 불러 주세요.',
                 isDark: isDark,
               )
-            else if (_loading && rows.isEmpty)
+            else if ((_loading || hidden == null) && rows.isEmpty)
               const Padding(
                 padding: EdgeInsets.all(32),
                 child: Center(child: CircularProgressIndicator()),
@@ -182,6 +269,8 @@ class _AcademicCommunityScreenState extends State<AcademicCommunityScreen> {
               _Notice(
                 text: loadedEmpty
                     ? '아직 남겨진 글이 없어요. 첫 글을 남겨 보세요.'
+                    : hiddenCount > 0
+                    ? '보여 드릴 글이 없어요. 숨긴 글은 아래에서 다시 볼 수 있어요.'
                     : '이 조건에 맞는 글이 없어요.',
                 isDark: isDark,
               )
@@ -189,6 +278,13 @@ class _AcademicCommunityScreenState extends State<AcademicCommunityScreen> {
               for (final r in rows)
                 Padding(padding: const EdgeInsets.only(bottom: 10), child: r),
             ],
+            if (hiddenCount > 0)
+              TextButton(
+                onPressed: () => setState(() => _showHidden = !_showHidden),
+                child: Text(
+                  _showHidden ? '숨긴 글 감추기' : '숨긴 글 $hiddenCount개 보기',
+                ),
+              ),
           ],
         ),
       ),
@@ -255,6 +351,34 @@ class _Notice extends StatelessWidget {
   }
 }
 
+enum _PostAction { report, toggleHidden }
+
+/// 글마다 붙는 ⋮ 메뉴: 신고하기 · 이 글 숨기기.
+class _PostMenu extends StatelessWidget {
+  final bool hidden;
+  final VoidCallback onReport;
+  final VoidCallback onToggleHidden;
+  const _PostMenu({
+    required this.hidden,
+    required this.onReport,
+    required this.onToggleHidden,
+  });
+
+  @override
+  Widget build(BuildContext context) => PopupMenuButton<_PostAction>(
+    tooltip: '글 메뉴',
+    icon: const Icon(Icons.more_vert_rounded, size: 20),
+    onSelected: (a) => a == _PostAction.report ? onReport() : onToggleHidden(),
+    itemBuilder: (_) => [
+      const PopupMenuItem(value: _PostAction.report, child: Text('신고하기')),
+      PopupMenuItem(
+        value: _PostAction.toggleHidden,
+        child: Text(hidden ? '다시 보이기' : '이 글 숨기기'),
+      ),
+    ],
+  );
+}
+
 String _date(DateTime? d) => d == null
     ? ''
     : '${d.year}.${d.month.toString().padLeft(2, '0')}.${d.day.toString().padLeft(2, '0')}';
@@ -263,10 +387,12 @@ class _TipCard extends StatelessWidget {
   final SeniorTip tip;
   final bool isDark;
   final Color color;
+  final Widget menu;
   const _TipCard({
     required this.tip,
     required this.isDark,
     required this.color,
+    required this.menu,
   });
 
   @override
@@ -291,12 +417,19 @@ class _TipCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  tip.title,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        tip.title,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    menu,
+                  ],
                 ),
                 const SizedBox(height: 4),
                 Text(
@@ -374,10 +507,12 @@ class _ProgramCard extends StatelessWidget {
   final ExtraProgram item;
   final bool isDark;
   final Color color;
+  final Widget menu;
   const _ProgramCard({
     required this.item,
     required this.isDark,
     required this.color,
+    required this.menu,
   });
 
   @override
@@ -401,6 +536,7 @@ class _ProgramCard extends StatelessWidget {
                   _date(item.createdAt),
                   style: const TextStyle(fontSize: 11),
                 ),
+                menu,
               ],
             ),
             const SizedBox(height: 8),
@@ -751,13 +887,50 @@ class _ProgramFormState extends State<_ProgramForm> {
   }
 }
 
-/// 학생이 올린 링크라 형식이 틀렸거나 열 앱이 없을 수 있다 — 조용히 실패하지 않게 알린다.
+/// 학생이 올린 링크라 어디로 가는지 도메인을 먼저 보여 주고 묻는다. 형식이 틀렸거나
+/// 열 앱이 없을 수도 있다 — 조용히 실패하지 않게 알린다.
 Future<void> _openLink(BuildContext context, String link) async {
-  final uri = Uri.tryParse(link);
+  final domain = externalLinkDomain(link);
   var opened = false;
-  if (uri != null) {
+  if (domain != null) {
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('외부 페이지로 이동할까요?'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              domain,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              '학생이 올린 링크라 앱에서 확인한 주소가 아니에요. '
+              '개인정보나 비밀번호를 넣을 때는 주소를 다시 확인해 주세요.',
+              style: TextStyle(fontSize: 13.5, height: 1.45),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('취소'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('열기'),
+          ),
+        ],
+      ),
+    );
+    if (go != true) return;
     try {
-      opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      opened = await launchUrl(
+        Uri.parse(link.trim()),
+        mode: LaunchMode.externalApplication,
+      );
     } catch (_) {}
   }
   if (!opened && context.mounted) showToast(context, '링크를 열 수 없어요');

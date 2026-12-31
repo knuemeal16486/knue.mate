@@ -77,7 +77,6 @@ List<Notice> parseNoticeHtml(Map<String, dynamic> params) {
       }
 
       int id = Object.hash(group, category, title, fullLink);
-      bool isNew = dateStr == DateFormat('yyyy-MM-dd').format(DateTime.now());
 
       notices.add(
         Notice(
@@ -88,7 +87,6 @@ List<Notice> parseNoticeHtml(Map<String, dynamic> params) {
           date: dateStr,
           author: author,
           link: fullLink,
-          isNew: isNew,
         ),
       );
     } catch (e) {
@@ -107,7 +105,7 @@ List<Notice> _parseNewsList(
   String url,
 ) {
   final notices = <Notice>[];
-  final today = DateTime.now();
+  final today = koreaTime(DateTime.now());
   for (final li in doc.querySelectorAll('#section-list li')) {
     final a = li.querySelector('a');
     if (a == null) continue;
@@ -129,7 +127,6 @@ List<Notice> _parseNewsList(
         date: dateStr,
         author: author.isEmpty ? '한국교원대신문' : author,
         link: link,
-        isNew: dateStr == DateFormat('yyyy-MM-dd').format(today),
       ),
     );
   }
@@ -145,9 +142,9 @@ String _newsDate(String raw, DateTime today) {
   if (m == null) return '';
   final month = int.parse(m.group(1)!), day = int.parse(m.group(2)!);
   if (month < 1 || month > 12 || day < 1 || day > 31) return '';
-  var d = DateTime(today.year, month, day);
+  var d = DateTime.utc(today.year, month, day);
   if (d.isAfter(today.add(const Duration(days: 1)))) {
-    d = DateTime(today.year - 1, month, day);
+    d = DateTime.utc(today.year - 1, month, day);
   }
   return DateFormat('yyyy-MM-dd').format(d);
 }
@@ -185,7 +182,6 @@ List<Notice> parsePyxisNotices(
 }) {
   final decoded = jsonDecode(body);
   final list = decoded['data']['list'] as List;
-  final today = DateFormat('yyyy-MM-dd').format(DateTime.now());
   return [
     for (final item in list)
       () {
@@ -202,7 +198,6 @@ List<Notice> parsePyxisNotices(
           date: date,
           author: item['writer'] ?? '학교',
           link: link,
-          isNew: date == today,
         );
       }(),
   ];
@@ -269,10 +264,8 @@ List<Notice>? parseNoticeRss(
   String xml, {
   required String group,
   required String category,
-  DateTime? now,
 }) {
   if (!xml.contains('<rss') || !xml.contains('<channel>')) return null;
-  final today = DateFormat('yyyy-MM-dd').format(now ?? DateTime.now());
   final out = <Notice>[];
   for (final m in RegExp(r'<item>([\s\S]*?)</item>').allMatches(xml)) {
     // 제목·링크는 본문보다 앞에 온다. 본문 안에 같은 이름의 태그가 섞여
@@ -294,7 +287,6 @@ List<Notice>? parseNoticeRss(
         date: date,
         author: dept.isEmpty ? '학교' : dept,
         link: link,
-        isNew: date == today,
       ),
     );
   }

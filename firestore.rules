@@ -221,6 +221,10 @@ service cloud.firestore {
                      && data.roomType in ['oneRoom', 'onePointFive', 'twoRoom', 'threeRoomPlus']))
              && isOptionalString(data, 'review', 500)
              && isOptionalString(data, 'contactPhone', 200)
+             // 전화번호 칸에 광고나 링크를 못 적게 한다. 번호 옆의 짧은 호칭은 옛 앱이 보내므로 둔다.
+             && (!('contactPhone' in data) || data.contactPhone == null
+                 || (data.contactPhone.matches('(?s).*[0-9]{4}.*')
+                     && !data.contactPhone.matches('(?s).*([a-zA-Z]{2}|://|@).*')))
              && isOptionalList(data, 'drawbacks', 30)
              && isOptionalList(data, 'includedUtilities', 30);
     }
@@ -297,6 +301,25 @@ service cloud.firestore {
              && isOptionalList(data, 'events', 500)
              && isOptionalTimestamp(data, 'fetchedAt')
              && isOptionalTimestamp(data, 'refreshingUntil');
+    }
+
+    // 공용 학사일정을 아무 때나 바꿔치기하지 못하게 한다.
+    // - 문서 번호와 학년도가 같고, 받은 시각은 서버 시각만 된다.
+    // - 일정을 바꾸려면 마지막으로 받은 지 1시간이 지나야 한다(앱은 하루에 한 번 받는다).
+    // - 있던 일정을 빈 목록으로 덮지 못한다.
+    // - 갱신 자리 맡기(refreshingUntil만 쓰기)는 받은 시각과 일정을 건드리지 않는다.
+    function isFairCalendarWrite(doc) {
+      let n = request.resource.data;
+      let old = resource == null ? {} : resource.data;
+      return (!('academicYear' in n) || string(n.academicYear) == doc)
+             && (!('refreshingUntil' in n) || n.refreshingUntil == null
+                 || n.refreshingUntil < request.time + duration.value(1, 'h'))
+             && ((n.get('fetchedAt', null) == old.get('fetchedAt', null)
+                  && n.get('events', null) == old.get('events', null))
+                 || (n.get('fetchedAt', null) == request.time
+                     && (old.get('fetchedAt', null) == null
+                         || request.time > old.fetchedAt + duration.value(1, 'h'))
+                     && (old.get('events', []).size() == 0 || n.get('events', []).size() > 0)));
     }
 
     function isValidCalorieCache(data) {
@@ -511,7 +534,8 @@ service cloud.firestore {
       allow read: if true;
       allow create, update: if studentWrite()
                             && doc.matches('^20\\d{2}$')
-                            && isValidAcademicCalendarCache(request.resource.data);
+                            && isValidAcademicCalendarCache(request.resource.data)
+                            && isFairCalendarWrite(doc);
       allow delete: if isAdmin();
     }
 

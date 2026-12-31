@@ -31,7 +31,13 @@ function fetch(url) {
   });
 }
 
-function parseHtml(html) {
+/** 표에는 월/일만 있다. 연말 주는 12월과 1월이 섞이므로 그 주 월요일을 기준으로 해를 정한다. */
+function yearOf(month, monday) {
+  if (monday.getMonth() === 11 && month === 1) return monday.getFullYear() + 1;
+  return monday.getFullYear();
+}
+
+function parseHtml(html, monday) {
   // data-day → (month, day) 매핑
   const dayMap = {};
   const thRe = /<th[^>]+data-day="(\d+)"[^>]*>[\s\S]*?<span>([\s\S]*?)<\/span>/g;
@@ -46,9 +52,7 @@ function parseHtml(html) {
   const result = {};
 
   for (const [dayIdx, { month, day }] of Object.entries(dayMap)) {
-    // 이번 주 해당 날짜의 연도 계산
-    const now = new Date();
-    const year = now.getFullYear();
+    const year = yearOf(month, monday);
     const pad = (n) => String(n).padStart(2, '0');
     const dateKey = `${year}-${pad(month)}-${pad(day)}`;
     const meals = { breakfast: [], lunch: [], dinner: [] };
@@ -90,7 +94,7 @@ async function run() {
   console.log(`스크래핑 URL: ${url}\n`);
 
   const html = await fetch(url);
-  const meals = parseHtml(html);
+  const meals = parseHtml(html, monday);
 
   console.log('파싱 결과:');
   for (const [date, m] of Object.entries(meals).sort()) {

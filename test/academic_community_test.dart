@@ -1,5 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knue_mate/academic_community.dart';
+import 'package:knue_mate/academic_community_screen.dart';
+import 'package:knue_mate/academic_widgets.dart' show kAcademicMailTo;
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   SeniorTipDraft tip({
@@ -39,6 +42,53 @@ void main() {
         link: link,
         eligibility: eligibility,
       );
+
+  group('신고·숨기기·외부 링크', () {
+    test('신고 메일은 앱의 문의 주소로 가고 글 번호만 담는다', () {
+      final u = communityReportMailUri('senior_tips/aB3&x');
+      expect(u.scheme, 'mailto');
+      expect(u.path, kAcademicMailTo);
+      expect(u.query, isNot(contains('+')), reason: '메일 앱이 +를 그대로 보인다');
+      expect(u.queryParameters['subject'], '[학사 길잡이] 글 신고 senior_tips/aB3&x');
+      expect(u.queryParameters['body'], contains('신고할 글: senior_tips/aB3&x'));
+      expect(u.queryParameters.keys, ['subject', 'body']);
+    });
+
+    test('숨긴 글은 빠지고, 다시 보기를 켜면 제자리에 나온다', () {
+      String keyOf(String id) => communityPostKey('senior_tips', id);
+      const items = ['a', 'b', 'c'];
+      // 다른 목록의 같은 id는 숨긴 것으로 치지 않는다.
+      const hidden = {'senior_tips/b', 'extra_programs/a'};
+      final off = splitHiddenPosts(items, hidden, keyOf);
+      expect(off.shown, ['a', 'c']);
+      expect(off.hiddenCount, 1);
+      final on = splitHiddenPosts(items, hidden, keyOf, showHidden: true);
+      expect(on.shown, items);
+      expect(on.hiddenCount, 1);
+    });
+
+    test('숨긴 글은 기기에 저장된다', () async {
+      SharedPreferences.setMockInitialValues({});
+      expect(await HiddenCommunityPosts.load(), isEmpty);
+      await HiddenCommunityPosts.save({'senior_tips/b', 'extra_programs/a'});
+      expect(await HiddenCommunityPosts.load(), {
+        'senior_tips/b',
+        'extra_programs/a',
+      });
+      await HiddenCommunityPosts.save({});
+      expect(await HiddenCommunityPosts.load(), isEmpty);
+    });
+
+    test('링크의 도메인은 실제로 가는 곳이다', () {
+      expect(externalLinkDomain('https://www.knue.ac.kr/x?y=1'), 'www.knue.ac.kr');
+      expect(externalLinkDomain(' https://forms.gle/abc '), 'forms.gle');
+      expect(externalLinkDomain('https://knue.ac.kr@evil.example/'), 'evil.example');
+      expect(externalLinkDomain('http://x.example'), isNull);
+      expect(externalLinkDomain('javascript:alert(1)'), isNull);
+      expect(externalLinkDomain('https://'), isNull);
+      expect(externalLinkDomain('그냥 글자'), isNull);
+    });
+  });
 
   group('선배 팁 검증', () {
     test('정상 입력은 통과하고 빈 칸은 저장값에서 빠진다', () {

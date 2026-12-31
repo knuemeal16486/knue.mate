@@ -32,7 +32,11 @@ void main() {
     );
   }
 
-  Future<void> pumpScreen(WidgetTester tester, {bool profile = true}) async {
+  Future<void> pumpScreen(
+    WidgetTester tester, {
+    bool profile = true,
+    DateTime? now,
+  }) async {
     SharedPreferences.setMockInitialValues({
       if (profile)
         kAcademicProfileKey: jsonEncode(
@@ -49,7 +53,7 @@ void main() {
       MaterialApp(
         home: AcademicGuideScreen(
           previewBundle: bundle,
-          previewNow: DateTime(2026, 12, 12),
+          previewNow: now ?? DateTime(2026, 12, 12),
           previewEvents: [
             CalendarEvent(
               startDate: DateTime(2026, 12, 14),
@@ -99,6 +103,39 @@ void main() {
     await tester.tap(find.text('2021 이전'));
     await tester.pumpAndSettle();
     expect(find.textContaining('아직 자료가 없어요'), findsOneWidget);
+  });
+
+  test('admission year default: no silent 2026 once 2027 students arrive', () {
+    const years = [2022, 2023, 2024, 2025, 2026];
+    expect(defaultAdmissionYear(years, DateTime(2026, 12, 31)), 2026);
+    expect(defaultAdmissionYear(years, DateTime(2027, 1, 31)), 2026);
+    expect(defaultAdmissionYear(years, DateTime(2027, 2, 1)), isNull);
+    expect(pendingAdmissionYears(years, DateTime(2027, 1, 31)), isEmpty);
+    expect(pendingAdmissionYears(years, DateTime(2027, 2, 1)), [2027]);
+    expect(pendingAdmissionYears(years, DateTime(2028, 3, 1)), [2027, 2028]);
+    // 2027 자료가 들어오면 저절로 2027을 고른다.
+    const with2027 = [...years, 2027];
+    expect(defaultAdmissionYear(with2027, DateTime(2027, 2, 1)), 2027);
+    expect(pendingAdmissionYears(with2027, DateTime(2027, 2, 1)), isEmpty);
+    expect(defaultAdmissionYear(const [], DateTime(2027, 2, 1)), isNull);
+  });
+
+  testWidgets('from 2027-02 the year after the data is offered, not guessed', (
+    tester,
+  ) async {
+    final last = (bundle.requirements.years.keys.toList()..sort()).last;
+    final next = last + 1;
+    await pumpScreen(tester, profile: false, now: DateTime(next, 2, 1));
+    expect(find.textContaining('입학년도를 골라 주세요'), findsOneWidget);
+    expect(find.text('학과를 골라 주세요'), findsNothing);
+    await tester.tap(find.text('$next (자료 준비 중)'));
+    await tester.pumpAndSettle();
+    expect(find.text('$next학년도 자료는 준비 중이에요'), findsOneWidget);
+    expect(find.text('학과를 골라 주세요'), findsNothing);
+    await tester.ensureVisible(find.text('$last학년도 기준 참고로 보기'));
+    await tester.tap(find.text('$last학년도 기준 참고로 보기'));
+    await tester.pumpAndSettle();
+    expect(find.text('학과를 골라 주세요'), findsOneWidget);
   });
 
   testWidgets('calculator updates remaining', (tester) async {

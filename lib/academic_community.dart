@@ -3,6 +3,7 @@
 // 이 파일은 모델·검증·거르기 순수 함수와 Firestore 호출을 모은다.
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'offline_cache.dart';
 
@@ -304,6 +305,53 @@ List<ExtraProgram> filterProgramsByCategory(
     for (final p in items)
       if (p.category == category) p,
   ];
+}
+
+/// 글 하나를 가리키는 이름(`senior_tips/문서id`). 두 목록의 id가 섞이지 않게 묶음 이름을 붙인다.
+String communityPostKey(String collection, String id) => '$collection/$id';
+
+/// 숨긴 글을 뺀 목록과 숨긴 글 수. [showHidden]이면 숨긴 글도 자리 그대로 넣는다.
+/// 순수 함수 — 테스트 대상.
+({List<T> shown, int hiddenCount}) splitHiddenPosts<T>(
+  List<T> items,
+  Set<String> hidden,
+  String Function(T) keyOf, {
+  bool showHidden = false,
+}) {
+  final visible = [
+    for (final x in items)
+      if (!hidden.contains(keyOf(x))) x,
+  ];
+  return (
+    shown: showHidden ? items : visible,
+    hiddenCount: items.length - visible.length,
+  );
+}
+
+/// 열기 전에 보여 줄 링크의 도메인. https가 아니거나 주소가 깨졌으면 null.
+/// `https://knue.ac.kr@evil.example`처럼 앞에 다른 이름을 붙인 주소도 실제로 가는
+/// 곳(evil.example)을 준다. 순수 함수 — 테스트 대상.
+String? externalLinkDomain(String link) {
+  final uri = Uri.tryParse(link.trim());
+  if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) return null;
+  return uri.host;
+}
+
+/// "이 글 숨기기"로 숨긴 글. 이 기기에만 저장한다.
+class HiddenCommunityPosts {
+  HiddenCommunityPosts._();
+
+  static const String prefsKey = 'academic_hidden_posts';
+
+  static Future<Set<String>> load() async {
+    final prefs = await SharedPreferences.getInstance();
+    return (prefs.getStringList(prefsKey) ?? const <String>[]).toSet();
+  }
+
+  static Future<void> save(Set<String> keys) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(prefsKey, keys.toList()..sort());
+  }
 }
 
 /// Firestore 읽기·쓰기. 목록은 한 번에 100건, 10분 동안 기기에 붙여 둔다(읽기 한도 보호).

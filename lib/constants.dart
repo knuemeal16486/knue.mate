@@ -18,6 +18,7 @@ import 'home_widgets.dart' show pushNoticeWidget, redrawBusNoticeWidgets, widget
 import 'package:url_launcher/url_launcher.dart';
 import 'meal_widget.dart'
     show clearMealWidgetSourceOverride, pushMealWidgetWeek;
+import 'meal_alarm_plan.dart' show kMealAlarmIds;
 import 'meal_api.dart';
 import 'offline_cache.dart';
 import 'schedule_model.dart';
@@ -1985,9 +1986,44 @@ class NotificationService {
     return false;
   }
 
-  /// 식단 알림(ID 1~6)만 지운다. 버스 알람과 이미 뜬 공지 알림은 남긴다.
+  /// 알림을 켤 때 부른다. 권한을 묻고, 막혀 있으면 어디서 켜는지 알려 준다.
+  Future<bool> askPermission(BuildContext context) async {
+    final ok = await checkAndRequestPermission();
+    if (!ok && context.mounted) {
+      showToast(context, '알림 권한이 필요합니다. 설정 > 앱 > 알림에서 허용해주세요.');
+    }
+    return ok;
+  }
+
+  /// 권한을 묻지 않고 지금 알림을 띄울 수 있는지만 본다. 모르면 null.
+  Future<bool?> notificationsAllowed() async {
+    if (kIsWeb) return null;
+    try {
+      if (Platform.isAndroid) {
+        return await flutterLocalNotificationsPlugin
+            .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin
+            >()
+            ?.areNotificationsEnabled();
+      }
+      if (Platform.isIOS) {
+        final o = await flutterLocalNotificationsPlugin
+            .resolvePlatformSpecificImplementation<
+              IOSFlutterLocalNotificationsPlugin
+            >()
+            ?.checkPermissions();
+        return o?.isEnabled;
+      }
+    } catch (e) {
+      debugPrint('알림 권한 확인 실패: $e');
+    }
+    return null;
+  }
+
+  /// 식단 알림만 지운다: 예전 매일 반복 알림과 앞으로 7일치 예약([kMealAlarmIds]).
+  /// 버스 알람과 이미 뜬 공지 알림은 남긴다.
   Future<void> cancelMealAlarms() async {
-    for (var id = 1; id <= 6; id++) {
+    for (final id in kMealAlarmIds) {
       await cancelAlarm(id);
     }
   }

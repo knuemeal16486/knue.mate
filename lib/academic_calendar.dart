@@ -70,6 +70,31 @@ List<CalendarEvent> scopeEventsToMonth(
       .toList();
 }
 
+/// 학사일정 화면이 한 달치 자리에 무엇을 보여 줄지.
+enum CalendarMonthState { loading, failed, empty, ready }
+
+/// [events]가 null이면 그 달을 아직 받지 못한 것이다 — 받았는데 빈 것(빈 목록)과
+/// 다르다. 예전엔 못 받아도 "등록된 학사일정이 없습니다"로 보였다.
+/// 순수 함수 — 테스트 대상.
+CalendarMonthState calendarMonthState({
+  required List<CalendarEvent>? events,
+  required bool loading,
+}) {
+  if (events != null && events.isNotEmpty) return CalendarMonthState.ready;
+  if (loading) return CalendarMonthState.loading;
+  return events == null ? CalendarMonthState.failed : CalendarMonthState.empty;
+}
+
+/// 학교에서 새로 받지 못했을 때 대신 보여 줄 일정. null이면 아무 데도 없다 —
+/// 실패다. 빈 목록은 "받아 봤는데 일정이 없더라"는 뜻이라 실패와 구분한다.
+///
+/// 공용 문서에 일정이 있으면 그것, 없으면 기기에 저장된 것, 그것도 없으면
+/// 공용 문서의 빈 목록. 순수 함수 — 테스트 대상.
+List<CalendarEvent>? calendarFallbackEvents({
+  required List<CalendarEvent>? shared,
+  required List<CalendarEvent>? local,
+}) => shared != null && shared.isNotEmpty ? shared : local ?? shared;
+
 /// 같은 일정이 여러 번 실려 오는 걸 하나로 합친다.
 ///
 /// 학교 페이지가 기간 일정을 행마다 반복해 싣거나, 기간이 겹치는 같은
@@ -289,7 +314,7 @@ class CalendarCache {
 
 /// 학사일정 공용 캐시. 위 설명 참고.
 class AcademicCalendarStore {
-  static final Map<int, Future<List<CalendarEvent>>> _inflight = {};
+  static final Map<int, Future<List<CalendarEvent>?>> _inflight = {};
 
   static DocumentReference<Map<String, dynamic>> _doc(int academicYear) =>
       FirebaseFirestore.instance
@@ -298,7 +323,21 @@ class AcademicCalendarStore {
 
   /// [academicYear] 학년도 일정. 기기 캐시가 있으면 즉시 돌려주고,
   /// [kCalendarLocalFresh]보다 묵었으면 뒤에서 갱신한다.
-  static Future<List<CalendarEvent>> load(int academicYear) async {
+  ///
+  /// 못 받으면 빈 목록이다. 실패를 알려야 하는 화면은 [loadOrNull]을 쓴다.
+  static Future<List<CalendarEvent>> load(int academicYear) async =>
+      await loadOrNull(academicYear) ?? const [];
+
+  /// [load]와 같지만 못 받았으면 null을 준다(일정이 없는 학년도는 빈 목록).
+  ///
+  /// [retry]: 사용자가 "다시 시도"를 눌렀다. 오프라인이었다가 돌아온 기기가
+  /// 바로 받도록 Firestore 잠시 쉬기를 푼다. 학교로 가는 간격 제한
+  /// ([kCalendarSchoolGap])은 그대로 지킨다.
+  static Future<List<CalendarEvent>?> loadOrNull(
+    int academicYear, {
+    bool retry = false,
+  }) async {
+    if (retry) FirestoreHealth.reportSuccess();
     final local = await CalendarCache.load(academicYear);
     if (local != null) {
       if (DateTime.now().difference(local.savedAt) > kCalendarLocalFresh) {
@@ -313,11 +352,15 @@ class AcademicCalendarStore {
   }
 
   /// 홈 카드가 이번 달·다음 달을 동시에 부르므로, 같은 학년도는 한 번만 받는다.
-  static Future<List<CalendarEvent>> _refreshOnce(int academicYear) =>
-      _inflight[academicYear] ??= _refresh(academicYear)
-          .whenComplete(() => _inflight.remove(academicYear));
+  static Future<List<CalendarEvent>?> _refreshOnce(int academicYear) =>
+      _inflight[academicYear] ??= _refresh(academicYear).whenComplete(() {
+        // 화살표(=>)로 쓰면 remove가 돌려준 이 Future 자신을 기다려 영영 안 끝난다 —
+        // 저장된 일정이 없을 때 "불러오는 중"에 멈춘다.
+        _inflight.remove(academicYear);
+      });
 
-  static Future<List<CalendarEvent>> _refresh(int academicYear) async {
+  /// 못 받았고 대신 쓸 것도 없으면 null — 빈 목록으로 저장하지 않는다.
+  static Future<List<CalendarEvent>?> _refresh(int academicYear) async {
     final shared = await _readShared(academicYear);
     final now = DateTime.now();
     if (shared != null &&
@@ -330,12 +373,14 @@ class AcademicCalendarStore {
       return shared.events;
     }
 
-    Future<List<CalendarEvent>> fallback() async {
+    Future<List<CalendarEvent>?> fallback() async {
       if (shared != null && shared.events.isNotEmpty) {
         await CalendarCache.save(academicYear, shared.events);
-        return shared.events;
       }
-      return (await CalendarCache.load(academicYear))?.events ?? const [];
+      return calendarFallbackEvents(
+        shared: shared?.events,
+        local: (await CalendarCache.load(academicYear))?.events,
+      );
     }
 
     // 공용 문서가 없거나 묵었다 — 기기 한 대만 학교에서 받는다.

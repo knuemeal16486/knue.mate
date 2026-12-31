@@ -14,8 +14,16 @@ import 'map3d_data.dart';
 class Map3dResult {
   final String? openBuildingId;
   final bool fallback;
-  const Map3dResult.open(String id) : openBuildingId = id, fallback = false;
-  const Map3dResult.fallback() : openBuildingId = null, fallback = true;
+
+  /// 기존 3D로 돌아간 까닭을 사용자에게 알릴 말. 원격으로 꺼 둔 때는 없다.
+  final String? message;
+  const Map3dResult.open(String id)
+    : openBuildingId = id,
+      fallback = false,
+      message = null;
+  const Map3dResult.fallback([this.message])
+    : openBuildingId = null,
+      fallback = true;
 }
 
 /// 여는 도중 앱이 꺼졌는지 기기에 적어 둔다([map3dModeFor]).
@@ -39,7 +47,13 @@ class Map3dGuard {
     await p.setInt(_at, (now ?? DateTime.now()).millisecondsSinceEpoch);
   }
 
-  /// 그리기가 멈췄다 — 이번 것을 꺼진 것으로 친 채 둔다.
+  /// 받는 동안 지운 셈을 되살린다. 이미 세어 둔 것이 있으면 그대로 둔다.
+  static Future<void> restart([DateTime? now]) async {
+    final p = await SharedPreferences.getInstance();
+    if ((p.getInt(_count) ?? 0) == 0) await opening(now);
+  }
+
+  /// 무사했다 — 셈을 지운다.
   static Future<void> survived() async {
     final p = await SharedPreferences.getInstance();
     await p.remove(_count);
@@ -85,6 +99,22 @@ class _Map3dScreenState extends State<Map3dScreen> with WidgetsBindingObserver {
   bool _broken = false;
   String? _sent;
   Timer? _watchdog;
+  bool _drawing = false; // 다 받고 그리기 시작했다
+
+  static const _slow = '새 지도를 불러오지 못해 기본 3D로 열었어요.';
+  static const _stopped = '새 지도가 멈춰 기본 3D로 열었어요.';
+
+  /// 첫 응답까지, 그리고 받는 동안 다음 소식까지 기다리는 시간.
+  static const _helloWait = Duration(seconds: 12);
+  static const _loadWait = Duration(seconds: 30);
+
+  /// [wait] 안에 지도에서 새 소식이 없으면 멈춘 것으로 보고 기존 3D로 돌아간다.
+  void _watch(Duration wait) {
+    _watchdog?.cancel();
+    _watchdog = Timer(wait, () {
+      if (mounted && !_done) _close(const Map3dResult.fallback(_slow));
+    });
+  }
   bool? _dark;
 
   @override
@@ -126,15 +156,19 @@ class _Map3dScreenState extends State<Map3dScreen> with WidgetsBindingObserver {
     await web.setBackgroundColor(const Color(0xFFCFE3E8));
     await web.addJavaScriptChannel('KnueMap', onMessageReceived: (m) => _on(Map3dEvent.parse(m.message)));
     await web.setNavigationDelegate(
-      NavigationDelegate(onNavigationRequest: _navigate),
+      NavigationDelegate(
+        onNavigationRequest: _navigate,
+        onWebResourceError: _onWebError,
+      ),
     );
     if (kDebugMode) {
       await web.setOnConsoleMessage((m) => debugPrint('map3d: ${m.message}'));
     }
+    if (!mounted) return;
+    // 지도가 말을 걸기 전에 붙여 둔다. 늦으면 첫 자료가 갈 곳이 없어 사라진다.
+    setState(() => _web = web);
     // 웹뷰가 너무 낡아 코드를 못 읽으면 아무 말도 오지 않는다. 기존 3D로 돌아간다.
-    _watchdog = Timer(const Duration(seconds: 12), () {
-      if (mounted && !_alive && !_done) _close(const Map3dResult.fallback());
-    });
+    _watch(_helloWait);
     // 주소를 붙여 열어야 받은 파일이 그 주소의 저장소에 남고, 파일도 거기서 받는다.
     await web.loadHtmlString(
       page.replaceFirst(
@@ -143,7 +177,15 @@ class _Map3dScreenState extends State<Map3dScreen> with WidgetsBindingObserver {
       ),
       baseUrl: kMap3dUrl,
     );
-    if (mounted) setState(() => _web = web);
+  }
+
+  /// 아이폰은 메모리가 모자라면 앱은 두고 지도만 끈다. 그대로 두면 빈 화면에 갇힌다.
+  void _onWebError(WebResourceError e) {
+    if (!mounted || _done) return;
+    if (e.errorType == WebResourceErrorType.webContentProcessTerminated) {
+      _broken = true;
+      _close(const Map3dResult.fallback(_stopped));
+    }
   }
 
   /// 전화는 앱이 걸고, 지도 밖 주소로는 나가지 않는다.
@@ -162,8 +204,17 @@ class _Map3dScreenState extends State<Map3dScreen> with WidgetsBindingObserver {
     switch (e.type) {
       case Map3dEventType.hello:
         _alive = true;
+        _watch(_loadWait);
         _sendData();
         if (widget.focus case final f?) _call(f);
+      case Map3dEventType.loading:
+        _watch(_loadWait);
+        // 받는 동안 앱을 끄는 것은 폰이 못 버틴 게 아니다. 그리기 시작하면 다시 센다.
+        if (!_drawing) unawaited(Map3dGuard.survived());
+      case Map3dEventType.ready:
+        _watchdog?.cancel();
+        _drawing = true;
+        unawaited(Map3dGuard.restart());
       case Map3dEventType.full:
         // 다 그린 뒤 잠깐 버티면 이 폰은 괜찮은 것으로 본다.
         Timer(const Duration(seconds: 5), () {
@@ -178,8 +229,13 @@ class _Map3dScreenState extends State<Map3dScreen> with WidgetsBindingObserver {
       case Map3dEventType.fail:
         // 인터넷이 없거나 꺼 둔 것은 폰 탓이 아니다. 그리기가 멈춘 것만 남긴다.
         _broken = e.reason == 'lost';
-        _close(const Map3dResult.fallback());
-      case Map3dEventType.ready:
+        _close(
+          Map3dResult.fallback(switch (e.reason) {
+            'off' || 'fmt' => null,
+            'lost' => _stopped,
+            _ => _slow,
+          }),
+        );
       case Map3dEventType.other:
         break;
     }
@@ -187,7 +243,9 @@ class _Map3dScreenState extends State<Map3dScreen> with WidgetsBindingObserver {
 
   void _close(Map3dResult? r) {
     _done = true;
-    Navigator.of(context).pop(r);
+    _watchdog?.cancel();
+    // 이미 닫히는 중이면 그대로 둔다. 한 번 더 닫으면 아래 화면까지 닫힌다.
+    if (ModalRoute.of(context)?.isCurrent ?? false) Navigator.of(context).pop(r);
   }
 
   void _call(Map<String, Object?> m) {
@@ -195,7 +253,7 @@ class _Map3dScreenState extends State<Map3dScreen> with WidgetsBindingObserver {
   }
 
   void _sendData() {
-    if (!_alive || !mounted) return;
+    if (!_alive || !mounted || _web == null) return;
     final js = map3dCall(widget.data());
     if (js == _sent) return; // 색만 바뀐 것처럼 지도와 상관없는 변화
     _sent = js;
@@ -203,8 +261,13 @@ class _Map3dScreenState extends State<Map3dScreen> with WidgetsBindingObserver {
   }
 
   @override
-  void didChangeAppLifecycleState(AppLifecycleState state) =>
-      _call({'t': 'pause', 'on': state != AppLifecycleState.resumed});
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final on = state == AppLifecycleState.resumed;
+    _call({'t': 'pause', 'on': !on});
+    // 잠깐 나간 사이 받기가 느려진 것은 멈춘 게 아니다. 돌아온 때부터 다시 기다린다.
+    if (_drawing || _web == null) return;
+    on ? _watch(_loadWait) : _watchdog?.cancel();
+  }
 
   @override
   Widget build(BuildContext context) {

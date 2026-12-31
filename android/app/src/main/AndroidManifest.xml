@@ -33,8 +33,15 @@
         android:icon="@mipmap/launcher_icon"
         android:allowBackup="true">
         
+        <!-- 예약 알림(버스 알람·식단 알림)을 제때 띄우는 수신기. 플러그인이 스스로 넣지 않으므로
+             빼면 예약은 되지만 아무것도 울리지 않는다. -->
+        <receiver
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"
+            android:exported="false" />
+
+        <!-- 재부팅·업데이트 뒤 되살리기. 지난 예약은 버린다(AlarmBootReceiver.kt). -->
         <receiver 
-            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver"
+            android:name=".AlarmBootReceiver"
             android:exported="true"
             android:enabled="true">
             <intent-filter>

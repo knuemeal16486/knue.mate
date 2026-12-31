@@ -829,17 +829,32 @@ bool isSharedBusFresh(
 bool canKeepFailedRoute(DateTime? fetchedAt, DateTime now) =>
     fetchedAt != null && now.difference(fetchedAt).abs() <= const Duration(minutes: 3);
 
+/// 네트워크가 안 될 때 이보다 오래된 위치는 쓰지 않는다. 지나간 차를 "곧 도착"으로 보여 주게 된다.
+const Duration kBusSnapshotMaxAge = Duration(minutes: 5);
+
+/// 값들이 실제로 받아진 가장 최근 시각. 모르면 null. 순수 함수 — 테스트 대상.
+DateTime? busSnapshotTime(Iterable<BusSummary> buses) {
+  DateTime? best;
+  for (final b in buses) {
+    final at = b.fetchedAt;
+    if (at != null && (best == null || at.isAfter(best))) best = at;
+  }
+  return best;
+}
+
 /// 네트워크가 안 될 때 보여 줄 실시간 버스 값 — 후보(값, 받은 시각) 가운데
-/// 가장 최근 것. 값이 null인 후보는 건너뛰고, 시각을 모르는 값은 맨 뒤로
-/// 미룬다. 순수 함수 — 테스트 대상.
+/// 가장 최근 것. 값이나 시각이 없거나 [kBusSnapshotMaxAge]보다 묵은 것은 버린다.
+/// null이면 보여 줄 것이 없다는 뜻이다. 순수 함수 — 테스트 대상.
 List<BusSummary>? newestBusSnapshot(
   List<(List<BusSummary>?, DateTime?)> candidates,
+  DateTime now,
 ) {
   List<BusSummary>? best;
   DateTime? bestAt;
   for (final (value, at) in candidates) {
-    if (value == null) continue;
-    if (best == null || (at != null && (bestAt == null || at.isAfter(bestAt)))) {
+    if (value == null || at == null) continue;
+    if (now.difference(at).abs() > kBusSnapshotMaxAge) continue;
+    if (bestAt == null || at.isAfter(bestAt)) {
       best = value;
       bestAt = at;
     }

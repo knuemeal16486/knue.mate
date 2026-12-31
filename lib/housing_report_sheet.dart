@@ -241,6 +241,10 @@ class _HousingReportSheetState extends State<HousingReportSheet> {
                           controller: _contactPhone,
                           keyboardType: TextInputType.phone,
                           decoration: _deco('외벽 임대 문의 번호', hint: '010-1234-5678'),
+                          validator: (v) =>
+                              (v ?? '').trim().isEmpty || reportedPhones([v]).isNotEmpty
+                              ? null
+                              : '전화번호를 다시 확인해 주세요',
                         ),
                         const SizedBox(height: 10),
                         TextFormField(

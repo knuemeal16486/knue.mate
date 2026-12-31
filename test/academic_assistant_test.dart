@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knue_mate/academic_assistant.dart';
+import 'package:knue_mate/academic_courses.dart' show estimateSemester;
 import 'package:knue_mate/academic_data.dart';
 import 'package:knue_mate/academic_progress.dart';
 import 'package:knue_mate/notice_model.dart';
@@ -50,15 +51,44 @@ void main() {
         ),
         3,
       );
-      // 1~2월은 아직 지난 학년도.
+      // 1월은 아직 지난 학년도, 2월은 곧 시작할 학년도(estimateSemester와 같다).
+      expect(
+        estimateGrade(
+          admissionYear: 2024,
+          transfer: false,
+          now: DateTime(2027, 1, 10),
+        ),
+        3,
+      );
       expect(
         estimateGrade(
           admissionYear: 2024,
           transfer: false,
           now: DateTime(2027, 2, 10),
         ),
-        3,
+        4,
       );
+    });
+
+    // 예전엔 2월에 카드는 "3학년", 아래 줄은 "4학년 1학기 과목"이었다.
+    test('grade label always matches the semester estimate', () {
+      for (final transfer in [false, true]) {
+        for (var adm = 2020; adm <= 2028; adm++) {
+          for (var m = 0; m < 24; m++) {
+            final now = DateTime(2026, 1 + m, 15);
+            final semester = estimateSemester(
+              admissionYear: adm,
+              transfer: transfer,
+              now: now,
+            );
+            expect(
+              '${estimateGrade(admissionYear: adm, transfer: transfer, now: now)}',
+              semester.split('-').first,
+              reason: '$adm $transfer $now',
+            );
+          }
+        }
+      }
     });
 
     test('transfer starts in third year and stays within 1..4', () {

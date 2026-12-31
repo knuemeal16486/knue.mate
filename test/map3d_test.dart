@@ -203,6 +203,18 @@ void main() {
     });
   });
 
+  test('편의시설: 공휴일·방학이면 지도에 까닭을 넘긴다', () {
+    Map<String, Map<String, Object?>> at(DateTime now, {required bool vacation}) => {
+      for (final f in kFacilities) f.name.trim(): map3dFacility(f, now, vacation: vacation),
+    };
+    final newYear = at(DateTime(2027, 1, 1), vacation: true);
+    expect(newYear['연수원 공감']!['q'], '공휴일');
+    expect(newYear['교내 서점']!['o'], 1);
+    expect(newYear['CU 학생회관']!.containsKey('q'), isFalse);
+    expect(at(DateTime(2027, 1, 6), vacation: true)['연수원 공감']!['q'], '방학');
+    expect(at(DateTime(2027, 4, 6), vacation: false)['연수원 공감']!.containsKey('q'), isFalse);
+  });
+
   group('여는 도중 앱이 꺼진 폰', () {
     final now = DateTime(2026, 12, 31);
     test('한 번이면 가볍게, 두 번이면 쉬었다가 다시', () {
@@ -222,6 +234,10 @@ void main() {
       expect(await Map3dGuard.mode(now), Map3dMode.off);
       await Map3dGuard.survived();
       expect(await Map3dGuard.mode(now), Map3dMode.full);
+      // 받는 동안 지운 셈은 그리기 시작하면 되살리되, 두 번 세지 않는다.
+      await Map3dGuard.restart(now);
+      await Map3dGuard.restart(now);
+      expect(await Map3dGuard.mode(now), Map3dMode.lite);
     });
   });
 
@@ -231,6 +247,8 @@ void main() {
     expect(page, contains('window.KnueMap'));
     expect(page, contains('<html lang="ko"'), reason: '여는 쪽이 이 자리에 밝기·가볍게 표시를 끼운다');
     expect(page, contains('OpenStreetMap 기여자'));
+    expect(page, contains("SN={sp:'봄',su:'여름',fa:'가을',wi:'겨울'}"), reason: '계절을 고를 수 있어야 한다');
+    expect(page, isNot(contains('fonts.googleapis.com')), reason: '인터넷 없이 열어도 단추가 보여야 한다');
     expect(RegExp(r'01[016]-\d{3,4}-\d{4}').hasMatch(page), isFalse);
   });
 

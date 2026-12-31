@@ -166,6 +166,27 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('course-save')));
     await tester.pump();
     expect(find.text('과목 이름을 넣어 주세요.'), findsOneWidget);
+    // 스낵바는 시트 뒤에 깔린다 — 시트 안, 저장 버튼 위에 있어야 한다.
+    expect(find.byType(SnackBar), findsNothing);
+    expect(
+      tester.getBottomLeft(find.byKey(const ValueKey('course-problem'))).dy,
+      lessThanOrEqualTo(
+        tester.getTopLeft(find.byKey(const ValueKey('course-save'))).dy,
+      ),
+    );
     expect(TimetableStore.courses.value, isEmpty);
+    // 고치기 시작하면 안내를 지운다.
+    await tester.enterText(find.byKey(const ValueKey('course-name')), '역학');
+    await tester.pump();
+    expect(find.byKey(const ValueKey('course-problem')), findsNothing);
+  });
+
+  test('courseProblem', () {
+    const ok = ClassSlot(weekday: 1, startMin: 540, endMin: 600);
+    const reversed = ClassSlot(weekday: 1, startMin: 600, endMin: 540);
+    expect(courseProblem('역학', const [ok]), isNull);
+    expect(courseProblem('교육실습', const []), isNull);
+    expect(courseProblem('  ', const [ok]), '과목 이름을 넣어 주세요.');
+    expect(courseProblem('역학', const [ok, reversed]), '끝나는 시각이 시작보다 늦어야 해요.');
   });
 }

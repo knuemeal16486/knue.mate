@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'constants.dart';
+import 'meal_favorites.dart' show menusOf;
 import 'meal_rating_service.dart';
 import 'ui_utils.dart';
 
@@ -21,6 +22,14 @@ class MealReminder {
     return "meal_reminder_shown_${source.name}_${type.stdKey}_$dateStr";
   }
 
+  static Future<Map<String, dynamic>?> _mealsOf(
+    DateTime day,
+    MealSource source,
+  ) async {
+    final raw = (await MealCache.load(day, source))?['meals'];
+    return raw is Map ? Map<String, dynamic>.from(raw) : null;
+  }
+
   /// 지금 시각 + 사용자 기본 식당 기준으로 조건에 맞으면 팝업을 띄운다.
   /// 조건에 안 맞으면 조용히 아무 일도 안 한다 — 매분 불려도 괜찮다.
   static Future<void> maybeShow(BuildContext context) async {
@@ -32,6 +41,9 @@ class MealReminder {
     final prefs = await SharedPreferences.getInstance();
     final shownKey = _shownKey(source, type, now);
     if (prefs.getBool(shownKey) ?? false) return;
+
+    // 받아 둔 식단에 메뉴가 없으면(방학·휴일) 묻지 않는다.
+    if (menusOf(await _mealsOf(now, source), type).isEmpty) return;
 
     final alreadyRated = await MealRatingService.alreadyRated(
       source: source,

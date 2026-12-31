@@ -93,6 +93,45 @@ void main() {
     expect(o.lastGpa, 3.2);
   });
 
+  test('남은 학기 수는 학기가 지나면 줄어든다', () async {
+    const i = ProgressInput(semestersLeft: 4, lastGpa: 3.2);
+    await AcademicRepository.saveInput(i, now: DateTime(2026, 12, 12));
+    Future<int?> at(DateTime d) async =>
+        (await AcademicRepository.readInput(now: d)).semestersLeft;
+    expect(await at(DateTime(2027, 2, 28)), 4);
+    expect(await at(DateTime(2027, 3, 2)), 3);
+    expect(await at(DateTime(2027, 9, 1)), 2);
+    expect(await at(DateTime(2030, 9, 1)), 1);
+
+    // 줄어든 값을 다시 저장해도 두 번 빼지 않는다.
+    final spring = DateTime(2027, 4, 1);
+    await AcademicRepository.saveInput(
+      await AcademicRepository.readInput(now: spring),
+      now: spring,
+    );
+    expect(await at(spring), 3);
+    expect(await at(DateTime(2027, 10, 1)), 2);
+  });
+
+  test('적은 때가 없는 옛 저장값은 그대로 읽고 그때부터 센다', () async {
+    SharedPreferences.setMockInitialValues({
+      kAcademicInputKey: jsonEncode({
+        'earned': {'교양>청람인성': 3},
+        'semestersLeft': 4,
+      }),
+    });
+    final first = await AcademicRepository.readInput(
+      now: DateTime(2027, 1, 5),
+    );
+    expect(first.semestersLeft, 4);
+    expect(first.earned, {'교양>청람인성': 3});
+    final later = await AcademicRepository.readInput(
+      now: DateTime(2027, 3, 5),
+    );
+    expect(later.semestersLeft, 3);
+    expect(later.earned, {'교양>청람인성': 3});
+  });
+
   test('broken stored input reads as empty', () async {
     SharedPreferences.setMockInitialValues({kAcademicInputKey: '{"earned":7'});
     final o = await AcademicRepository.readInput();

@@ -235,6 +235,12 @@ class _HousingDetailSheetState extends State<HousingDetailSheet> {
               final phone1 = controller1.text.trim();
               final phone2 = controller2.text.trim();
               if (phone1.isEmpty && phone2.isEmpty) return;
+              if ([phone1, phone2].any(
+                (p) => p.isNotEmpty && reportedPhones([p]).isEmpty,
+              )) {
+                showOverlayToast(context, '전화번호를 다시 확인해 주세요. 예: 010-1234-5678');
+                return;
+              }
               Navigator.pop(ctx);
               final ok = await HousingService.submitContactPhone(
                 buildingId: widget.building.id,
@@ -1815,7 +1821,7 @@ ${pricing != null ? '- 예상 시세 조건: 보증금 ${pricing.deposit}만원 
                             _contactConfirmed
                                 ? '확인된 번호'
                                 : phones.isNotEmpty
-                                    ? '${phones.length}개 번호 제공'
+                                    ? '학생 제보 · 확인 전'
                                     : '외벽 번호 제보',
                             style: const TextStyle(
                               fontSize: 10,
@@ -1830,7 +1836,7 @@ ${pricing != null ? '- 예상 시세 조건: 보증금 ${pricing.deposit}만원 
                       _contactConfirmed
                           ? '직접 확인한 임대 문의 번호입니다.'
                           : phones.isNotEmpty
-                          ? '외벽 현수막/관리인 직거래 문의 번호입니다.'
+                          ? '학생이 제보한 번호라 바뀌었거나 틀릴 수 있어요.'
                           : '외벽 현수막이나 출입문에 적힌 문의 번호를 등록해주세요.',
                       style: TextStyle(
                         fontSize: 11,

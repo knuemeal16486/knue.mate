@@ -236,6 +236,24 @@ String nextRegistrationSemester({
   return const {2, 7, 8}.contains(now.month) ? cur : _after(cur);
 }
 
+/// 수강 신청 학기를 하나씩 세는 번호. [nextRegistrationSemester]가 넘어가는 때
+/// (3월 1일·9월 1일)에 1씩 는다. 순수 함수 — 테스트 대상.
+int registrationTermIndex(DateTime now) => switch (now.month) {
+  1 || 2 => now.year * 2 - 1,
+  >= 3 && <= 8 => now.year * 2,
+  _ => now.year * 2 + 1,
+};
+
+/// [enteredTerm]에 적은 남은 학기 수가 [nowTerm]에는 몇 학기인지.
+///
+/// 지난 학기만큼 빼되 1보다 작아지지 않는다 — 앱을 쓰는 동안은 적어도 한 학기가
+/// 남아 있고, 계획([planRemaining])도 1학기 이상이어야 그린다. 직접 적은 0은 그대로
+/// 두고, 기기 시계가 뒤로 가도 늘리지 않는다. 순수 함수 — 테스트 대상.
+int semestersLeftAt(int entered, {required int enteredTerm, required int nowTerm}) {
+  if (entered <= 1 || nowTerm <= enteredTerm) return entered;
+  return math.max(1, entered - (nowTerm - enteredTerm));
+}
+
 String planSemesterLabel(String key) => _grade(key) > 4
     ? '추가 학기 ${(_grade(key) - 5) * 2 + _term(key)}'
     : semesterLabel(key);

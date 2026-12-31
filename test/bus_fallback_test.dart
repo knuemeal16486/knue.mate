@@ -15,7 +15,7 @@ void main() {
         (a, t0),
         (b, t0.add(const Duration(minutes: 3))),
         (c, t0.add(const Duration(minutes: 1))),
-      ]);
+      ], t0.add(const Duration(minutes: 4)));
       expect(identical(got, b), isTrue);
     });
 
@@ -23,21 +23,22 @@ void main() {
       final got = newestBusSnapshot([
         (null, t0.add(const Duration(minutes: 5))),
         (a, t0),
-      ]);
+      ], t0);
       expect(identical(got, a), isTrue);
     });
 
-    test('시각을 모르는 값은 시각이 있는 값에 밀린다', () {
-      expect(identical(newestBusSnapshot([(a, null), (b, t0)]), b), isTrue);
-      expect(identical(newestBusSnapshot([(b, t0), (a, null)]), b), isTrue);
+    test('시각을 모르는 값은 쓰지 않는다 — 언제 것인지 모르면 지나간 차일 수 있다', () {
+      expect(identical(newestBusSnapshot([(a, null), (b, t0)], t0), b), isTrue);
+      expect(newestBusSnapshot([(a, null)], t0), isNull);
     });
 
-    test('시각을 모르는 값뿐이어도 없는 것보다 낫다', () {
-      expect(identical(newestBusSnapshot([(null, t0), (a, null)]), a), isTrue);
+    test('5분보다 묵은 값은 쓰지 않는다', () {
+      expect(newestBusSnapshot([(a, t0)], t0.add(const Duration(minutes: 5))), isNotNull);
+      expect(newestBusSnapshot([(a, t0)], t0.add(const Duration(minutes: 6))), isNull);
     });
 
     test('아무것도 없으면 null', () {
-      expect(newestBusSnapshot([(null, null), (null, t0)]), isNull);
+      expect(newestBusSnapshot([(null, null), (null, t0)], t0), isNull);
     });
   });
 }

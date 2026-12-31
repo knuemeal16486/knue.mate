@@ -1,3 +1,11 @@
+/// [t]의 한국 날짜(yyyy-MM-dd). 수집기는 UTC로 도는 서버에서 돌아서, 기기 시간대로
+/// 세면 오전 9시 전 글이 어제 것이 된다.
+String koreaDate(DateTime t) =>
+    koreaTime(t).toIso8601String().substring(0, 10);
+
+/// 한국 시각의 연·월·일·시를 그대로 담은 값(UTC 표시는 셈을 위한 것일 뿐이다).
+DateTime koreaTime(DateTime t) => t.toUtc().add(const Duration(hours: 9));
+
 /// KNUE 게시판 공지 한 건. (KNUE_MoA notice_model.dart 이식, Hive 제거)
 class Notice {
   final int id;
@@ -7,7 +15,11 @@ class Notice {
   final String date; // yyyy-MM-dd
   final String author;
   final String link;
-  final bool isNew;
+
+  /// 오늘(한국 날짜) 올라온 글인지. 저장해 두면 날이 바뀌어도 NEW가 남아서 볼 때마다 센다.
+  bool get isNew => isNewOn(DateTime.now());
+
+  bool isNewOn(DateTime now) => date.isNotEmpty && date == koreaDate(now);
   bool isRead;
 
   Notice({
@@ -18,7 +30,6 @@ class Notice {
     required this.date,
     required this.author,
     required this.link,
-    this.isNew = false,
     this.isRead = false,
   });
 
@@ -30,7 +41,6 @@ class Notice {
         'date': date,
         'author': author,
         'link': link,
-        'isNew': isNew,
         'isRead': isRead,
       };
 
@@ -42,7 +52,6 @@ class Notice {
         date: json['date'] as String,
         author: json['author'] as String? ?? '',
         link: json['link'] as String? ?? '',
-        isNew: json['isNew'] as bool? ?? false,
         isRead: json['isRead'] as bool? ?? false,
       );
 }

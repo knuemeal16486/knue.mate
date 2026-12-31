@@ -13,6 +13,7 @@ import 'constants.dart';
 import 'admin_staff_data.dart';
 import 'admin_auth_service.dart';
 import 'staff_contacts_screen.dart';
+import 'ui_utils.dart' show KnueTokens;
 import 'housing_screen.dart';
 import 'features/map/campus_facilities_data.dart';
 import 'features/map/facility_hours.dart';
@@ -556,8 +557,9 @@ class _CampusMapScreenState extends State<CampusMapScreen>
         ),
       ),
     ];
-    // 강의실·연락처까지 합치면 후보가 2천 건이 넘는다. 한 글자만 쳐도 수백 건이
-    // 매칭될 수 있어 상한을 두고, 대소문자 구분 없이 찾는다.
+    // 강의실·연락처까지 합치면 후보가 2천 건이 넘어 한 글자만 쳐도 수백 건이
+    // 맞을 수 있다. 목록이 보이는 줄만 그리므로 자르지 않고 다 보여 준다.
+    // 대소문자는 구분하지 않는다.
     final q = query.toLowerCase();
     final results = query.isEmpty
         ? <_SearchItem>[]
@@ -567,7 +569,6 @@ class _CampusMapScreenState extends State<CampusMapScreen>
                   i.name.toLowerCase().contains(q) ||
                   i.keywords.toLowerCase().contains(q) ||
                   i.sub.toLowerCase().contains(q))
-              .take(60)
               .toList();
 
     return Positioned.fill(
@@ -632,100 +633,111 @@ class _CampusMapScreenState extends State<CampusMapScreen>
                     ),
                   ),
                 ),
-                // 결과 목록
-                if (results.isNotEmpty)
-                  Container(
-                    margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                    decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF1C1C1E) : Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.15),
-                          blurRadius: 10,
-                        ),
-                      ],
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(16),
-                      child: ListView.separated(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        itemCount: results.length > 8 ? 8 : results.length,
-                        separatorBuilder: (_, _) => Divider(
-                          height: 1,
-                          color: isDark ? Colors.white12 : Colors.grey.shade200,
-                        ),
-                        itemBuilder: (_, i) {
-                          final item = results[i];
-                          return Material(
-                            // 색 칠한 상자에 물결이 가리지 않게(Flutter 새 버전은 assert로 잡는다).
-                            type: MaterialType.transparency,
-                            child: ListTile(
-                              dense: true,
-                              leading: Container(
-                                padding: const EdgeInsets.all(6),
-                                decoration: BoxDecoration(
-                                  color: item.color.withValues(alpha: 0.12),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Icon(
-                                  item.icon,
-                                  color: item.color,
-                                  size: 18,
-                                ),
-                              ),
-                              title: Text(
-                                item.name,
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 14,
-                                  color: isDark ? Colors.white : Colors.black87,
-                                ),
-                              ),
-                              subtitle: Text(
-                                item.sub,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.grey.shade500,
-                                ),
-                              ),
-                              onTap: item.onTap,
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                  )
-                else if (query.isNotEmpty)
-                  Container(
-                    margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF1C1C1E) : Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Center(
-                      child: Text(
-                        '검색 결과가 없습니다',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: isDark ? Colors.white54 : Colors.black54,
-                        ),
-                      ),
-                    ),
-                  ),
+                // 결과 목록. 남은 자리(키보드 위쪽)를 넘으면 안에서 스크롤한다 —
+                // 예전엔 스크롤이 막힌 채 8개까지만 나와 아래쪽이 키보드에 가렸다.
                 Expanded(
-                  child: GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        _searchOpen = false;
-                        _searchQuery = '';
-                        _searchCtrl.clear();
-                      });
-                    },
-                    child: Container(color: Colors.transparent),
+                  child: Stack(
+                    alignment: Alignment.topCenter,
+                    children: [
+                      Positioned.fill(
+                        child: GestureDetector(
+                          onTap: () {
+                            setState(() {
+                              _searchOpen = false;
+                              _searchQuery = '';
+                              _searchCtrl.clear();
+                            });
+                          },
+                          child: Container(color: Colors.transparent),
+                        ),
+                      ),
+                      if (results.isNotEmpty)
+                        Container(
+                          margin: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                          decoration: BoxDecoration(
+                            color: isDark ? const Color(0xFF1C1C1E) : Colors.white,
+                            borderRadius: BorderRadius.circular(16),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.15),
+                                blurRadius: 10,
+                              ),
+                            ],
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(16),
+                            child: ListView.separated(
+                              shrinkWrap: true,
+                              // 안 주면 상단바 높이만큼 위가 빈다(extendBodyBehindAppBar).
+                              padding: EdgeInsets.zero,
+                              keyboardDismissBehavior:
+                                  ScrollViewKeyboardDismissBehavior.onDrag,
+                              itemCount: results.length,
+                              separatorBuilder: (_, _) => Divider(
+                                height: 1,
+                                color: isDark ? Colors.white12 : Colors.grey.shade200,
+                              ),
+                              itemBuilder: (_, i) {
+                                final item = results[i];
+                                return Material(
+                                  // 색 칠한 상자에 물결이 가리지 않게(Flutter 새 버전은 assert로 잡는다).
+                                  type: MaterialType.transparency,
+                                  child: ListTile(
+                                    dense: true,
+                                    leading: Container(
+                                      padding: const EdgeInsets.all(6),
+                                      decoration: BoxDecoration(
+                                        color: item.color.withValues(alpha: 0.12),
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: Icon(
+                                        item.icon,
+                                        color: item.color,
+                                        size: 18,
+                                      ),
+                                    ),
+                                    title: Text(
+                                      item.name,
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 14,
+                                        color: isDark ? Colors.white : Colors.black87,
+                                      ),
+                                    ),
+                                    subtitle: Text(
+                                      item.sub,
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.grey.shade500,
+                                      ),
+                                    ),
+                                    onTap: item.onTap,
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                        )
+                      else if (query.isNotEmpty)
+                        Container(
+                          margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                          padding: const EdgeInsets.all(20),
+                          decoration: BoxDecoration(
+                            color: isDark ? const Color(0xFF1C1C1E) : Colors.white,
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: Center(
+                            child: Text(
+                              '검색 결과가 없습니다',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: isDark ? Colors.white54 : Colors.black54,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               ],
@@ -828,7 +840,9 @@ class _CampusMapScreenState extends State<CampusMapScreen>
                       '지금 연 곳',
                       style: TextStyle(
                         fontSize: 11,
-                        color: _openNowOnly ? Colors.white : primary,
+                        color: _openNowOnly
+                            ? KnueTokens.onAccent(primary)
+                            : primary,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -1919,13 +1933,19 @@ class _CampusMapScreenState extends State<CampusMapScreen>
                         children: [
                           Row(
                             children: [
-                              Text(
-                                displayedName,
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 17,
-                                  color: isDark ? Colors.white : Colors.black87,
-                                  letterSpacing: -0.3,
+                              Flexible(
+                                child: Text(
+                                  displayedName,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 17,
+                                    color: isDark
+                                        ? Colors.white
+                                        : Colors.black87,
+                                    letterSpacing: -0.3,
+                                  ),
                                 ),
                               ),
                               const SizedBox(width: 8),
@@ -2179,18 +2199,23 @@ class _CampusMapScreenState extends State<CampusMapScreen>
                     child: Icon(f.type.icon, color: Colors.white, size: 28),
                   ),
                   const SizedBox(width: 16),
-                  Column(
+                  Expanded(child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         children: [
-                          Text(
-                            displayedName,
-                            style: TextStyle(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 18,
-                              color: isDark ? Colors.white : Colors.black87,
-                              letterSpacing: -0.4,
+                          // 긴 이름(탑연삼거리 버스정류장 (조치원 방면))은 두 줄로.
+                          Flexible(
+                            child: Text(
+                              displayedName,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 18,
+                                color: isDark ? Colors.white : Colors.black87,
+                                letterSpacing: -0.4,
+                              ),
                             ),
                           ),
                           const SizedBox(width: 8),
@@ -2373,7 +2398,8 @@ class _CampusMapScreenState extends State<CampusMapScreen>
                         ),
                       ),
                     ],
-                  ),
+                  )),
+                  const SizedBox(width: 20),
                 ],
               ),
               // 운영 시간 카드

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
@@ -17,6 +18,7 @@ import 'review_prompt.dart';
 import 'att_service.dart';
 import 'interstitial_ad_service.dart';
 import 'constants.dart';
+import 'day_watch.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'meal_alarm_plan.dart';
@@ -63,6 +65,7 @@ void callbackDispatcher() {
       } else {
         // 위젯 설정의 식당으로 받고, 캐시로 끝나도 위젯을 다시 쓴다.
         await refreshMealWidgetNow();
+        await _replanMealAlerts();
       }
     } catch (e) {
       debugPrint("Workmanager error: $e");
@@ -137,6 +140,7 @@ class StartupErrorApp extends StatelessWidget {
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  DayWatch.start();
 
   ErrorWidget.builder = (FlutterErrorDetails details) {
     // 카드 하나가 깨진 것이다. 앱 전체 오류 화면을 끼워 넣지 않는다.
@@ -237,6 +241,7 @@ Future<void> _initializeServicesInBackground() async {
               }
 
               MealCache.revision.addListener(refreshMealAlerts);
+              DayWatch.today.addListener(refreshMealAlerts);
               return refreshMealAlerts();
             })
             .timeout(
@@ -599,6 +604,10 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
             return MaterialApp(
               title: 'KNUE Mate',
               debugShowCheckedModeBanner: false,
+              // 앱 글은 전부 한국어다. 폰 언어와 상관없이 날짜·시간 창도 한국어로 맞춘다.
+              locale: const Locale('ko'),
+              supportedLocales: const [Locale('ko')],
+              localizationsDelegates: GlobalMaterialLocalizations.delegates,
               theme: ThemeData(
                 useMaterial3: true,
                 brightness: Brightness.light,
@@ -698,6 +707,23 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       },
     );
   }
+}
+
+/// 백그라운드에서 식단 알림을 이어 짠다. 알림은 받아 둔 7일치만 예약하므로,
+/// 앱을 일주일 안 열면 여기서 새로 짜지 않는 한 끊긴다.
+Future<void> _replanMealAlerts() async {
+  final prefs = await SharedPreferences.getInstance();
+  final mealOn = prefs.getBool('alarm_enabled') ?? false;
+  final hasFavorites = (await MealFavorites.load()).isNotEmpty;
+  if (!mealOn && !hasFavorites) return;
+  final source = defaultSourceNotifier.value;
+  if (source != widgetSource.value) {
+    // 위젯과 다른 식당이면 그 식단도 받아 둔다(캐시에 있으면 요청하지 않는다).
+    await fetchMealApi(getWidgetTargetDate(source), source);
+  }
+  await NotificationService().init();
+  await rescheduleFavoriteAlerts();
+  await _rescheduleMealAlarmsIfOn();
 }
 
 /// 식단 알림을 켜 둔 기기만 식단 캐시로 다시 짠다(끄면 아무것도 안 예약한다).

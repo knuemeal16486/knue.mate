@@ -1187,6 +1187,7 @@ class _HousingScreenState extends State<HousingScreen>
   /// 열고, 못 여는 폰·상황이면 기존 3D 둘러보기로 돌아온다.
   Future<void> _openView3D() async {
     if (_loading || _buildings.isEmpty) return;
+    String? why; // 새 지도 대신 기본 3D를 여는 까닭
     if (map3dSupported) {
       final mode = await Map3dGuard.mode();
       // 방학이면 시설 시간이 다르다. 기기에 저장된 학사일정만 읽는다.
@@ -1213,9 +1214,16 @@ class _HousingScreenState extends State<HousingScreen>
           if (b != null) _focusBuilding(b);
         }
         if (r == null || !r.fallback) return;
+        why = r.message;
       }
     }
     _openPlainView3D();
+    if (why == null) return;
+    // 새 화면이 올라온 뒤에 띄운다. 먼저 띄우면 그 화면에 덮여 안 보인다.
+    final overlay = Navigator.of(context, rootNavigator: true).overlay;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (overlay != null && overlay.mounted) showOverlayToastOn(overlay, why!);
+    });
   }
 
   /// 3D 캠퍼스맵이 열려 있는 동안 시세·연락처·건물 정보가 바뀐 것을 알린다.
@@ -1939,6 +1947,9 @@ class _HousingScreenState extends State<HousingScreen>
   void _focusBuilding(BaseBuilding b, {bool openDetail = true}) {
     setState(() {
       _selectedId = b.id;
+      // 아래 카드(시세·전화)도 늘 같은 건물로. 예전엔 검색 결과의 두 번째를 눌러도
+      // 카드는 첫 번째 건물에 남아 다른 집 번호로 전화할 수 있었다.
+      _peekBuilding = b;
       _rebuild();
     });
 
@@ -2032,7 +2043,8 @@ class _HousingScreenState extends State<HousingScreen>
         // 캠퍼스맵 안에 끼운 경우는 빼는데, 그땐 앱 루트의 종료 팝업
         // PopScope(root_screen)와 같은 경로라 둘 다 반응하기 때문이다.
         return PopScope(
-          canPop: widget.isEmbedded || _peekBuilding == null,
+          // 목록에선 카드가 안 보이므로 바로 나간다.
+          canPop: widget.isEmbedded || _isListView || _peekBuilding == null,
           onPopInvokedWithResult: (didPop, _) {
             if (!didPop) _closePeek();
           },
@@ -2440,6 +2452,7 @@ class _HousingScreenState extends State<HousingScreen>
 
   Widget _buildSearchBar(bool isDark) {
     final cardBg = isDark ? const Color(0xFF1C1C1E) : Colors.white;
+    final results = _getMatchingSearchResults();
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -2542,69 +2555,83 @@ class _HousingScreenState extends State<HousingScreen>
               child: ListView(
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 shrinkWrap: true,
-                children: _getMatchingSearchResults().map((item) {
-                  return ListTile(
-                    dense: true,
-                    leading: Container(
-                      width: 10,
-                      height: 10,
-                      decoration: BoxDecoration(
-                        color: item.color,
-                        shape: BoxShape.circle,
+                children: [
+                  if (results.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Text(
+                        '검색 결과가 없어요',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: isDark ? Colors.white54 : Colors.black54,
+                        ),
                       ),
                     ),
-                    title: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            item.name,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                  ...results.map((item) {
+                    return ListTile(
+                      dense: true,
+                      leading: Container(
+                        width: 10,
+                        height: 10,
+                        decoration: BoxDecoration(
+                          color: item.color,
+                          shape: BoxShape.circle,
                         ),
-                        const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 5,
-                            vertical: 1.5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(
-                              0xFF007AFF,
-                            ).withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: const Text(
-                            "상세보기 ›",
-                            style: TextStyle(
-                              fontSize: 10,
-                              color: Color(0xFF007AFF),
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    subtitle: Text(
-                      item.subtitle,
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: isDark ? Colors.white54 : Colors.black54,
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    onTap: () {
-                      _searchController.clear();
-                      setState(() => _searchQuery = '');
-                      _openSearchResult(item);
-                    },
-                  );
-                }).toList(),
+                      title: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              item.name,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 5,
+                              vertical: 1.5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(
+                                0xFF007AFF,
+                              ).withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: const Text(
+                              "상세보기 ›",
+                              style: TextStyle(
+                                fontSize: 10,
+                                color: Color(0xFF007AFF),
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      subtitle: Text(
+                        item.subtitle,
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: isDark ? Colors.white54 : Colors.black54,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      onTap: () {
+                        _searchController.clear();
+                        setState(() => _searchQuery = '');
+                        _openSearchResult(item);
+                      },
+                    );
+                  }),
+                ],
               ),
             ),
           ),
@@ -3129,16 +3156,13 @@ class _HousingScreenState extends State<HousingScreen>
   void _onSearchInputChanged(String query) {
     final trimmed = query.trim();
     setState(() => _searchQuery = trimmed);
-    if (trimmed.isNotEmpty) {
-      final results = _getMatchingSearchResults();
-      if (results.isNotEmpty) {
-        final firstBuilding = results.first.building;
-        setState(() => _peekBuilding = firstBuilding);
-        // 검색어 입력 시 즉시 그 건물로 시점 부드럽게 이동 (상세 시트는 열지 않고 카메라만 이동)
-        _focusBuilding(firstBuilding, openDetail: false);
-      }
+    final results = _getMatchingSearchResults();
+    if (results.isNotEmpty) {
+      // 검색어 입력 시 즉시 그 건물로 시점 부드럽게 이동 (상세 시트는 열지 않고 카메라만 이동)
+      _focusBuilding(results.first.building, openDetail: false);
     } else {
-      setState(() => _peekBuilding = null);
+      // 검색어를 지웠거나 맞는 곳이 없으면 앞서 찾은 건물 카드를 남겨 두지 않는다.
+      _closePeek();
     }
   }
 
@@ -3419,9 +3443,12 @@ class _HousingScreenState extends State<HousingScreen>
           // 3D 둘러보기 — 손가락으로 돌려 보고 골목을 걸어 본다.
           _hudIconButton(
             icon: Icons.view_in_ar_rounded,
+            label: '3D',
             tooltip: "3D 둘러보기",
             onTap: _openView3D,
             isDark: isDark,
+            active: true,
+            activeColor: themeClr,
           ),
           const SizedBox(height: 4),
 
@@ -6662,6 +6689,8 @@ class _HousingScreenState extends State<HousingScreen>
     required String tooltip,
     required VoidCallback onTap,
     required bool isDark,
+    // 아이콘만으로 뜻이 안 보이는 버튼은 글자로 적는다.
+    String? label,
     // 켜고 끄는 버튼이 지금 켜져 있으면 테마색으로 채워 눌린 것처럼 보인다.
     bool active = false,
     Color? activeColor,
@@ -6670,6 +6699,9 @@ class _HousingScreenState extends State<HousingScreen>
     final onFill = ThemeData.estimateBrightnessForColor(fill) == Brightness.dark
         ? Colors.white
         : Colors.black87;
+    // 폰에서 도구를 다 펼치면 세로 자리가 모자라 조금 줄인다.
+    final side = _compact && _hudExpanded ? 36.0 : 40.0;
+    final ink = active ? onFill : (isDark ? Colors.white70 : Colors.black87);
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(14),
@@ -6678,8 +6710,9 @@ class _HousingScreenState extends State<HousingScreen>
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 160),
           curve: Curves.easeOut,
-          width: 32,
-          height: 32,
+          width: side,
+          height: side,
+          alignment: Alignment.center,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
             color: active
@@ -6688,11 +6721,16 @@ class _HousingScreenState extends State<HousingScreen>
                       ? Colors.white.withValues(alpha: 0.06)
                       : Colors.black.withValues(alpha: 0.04)),
           ),
-          child: Icon(
-            icon,
-            size: 18,
-            color: active ? onFill : (isDark ? Colors.white70 : Colors.black87),
-          ),
+          child: label == null
+              ? Icon(icon, size: 20, color: ink)
+              : Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: ink,
+                  ),
+                ),
         ),
       ),
     );

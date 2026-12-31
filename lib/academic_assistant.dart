@@ -2,21 +2,26 @@
 //
 // 답은 기기 안 자료(요건표·주제 카드·규정)와 내가 넣은 학점으로만 만든다 — AI·서버를
 // 부르지 않으니 규정을 지어내지 않는다. "졸업 가능" 같은 판정 문구는 쓰지 않는다.
-import 'academic_calendar.dart' show academicYearOf;
+import 'academic_courses.dart' show estimateSemester;
 import 'academic_data.dart';
 import 'academic_progress.dart';
 import 'notice_model.dart';
 
 /// 입학년도로 어림한 학년(1~4). 편입생은 3학년부터. 휴학·유예는 모르므로 "추정"으로 보인다.
+///
+/// 지금 학기([estimateSemester])에서 그대로 떼어 온다. 따로 셈하던 때엔 2월에 카드는
+/// "3학년", 바로 아래 줄은 "4학년 1학기"로 서로 달랐다(2월은 곧 시작할 학년도로 본다).
 int estimateGrade({
   required int admissionYear,
   required bool transfer,
   required DateTime now,
-}) {
-  final g =
-      academicYearOf(now.year, now.month) - admissionYear + (transfer ? 3 : 1);
-  return g.clamp(1, 4);
-}
+}) => int.parse(
+  estimateSemester(
+    admissionYear: admissionYear,
+    transfer: transfer,
+    now: now,
+  ).split('-').first,
+);
 
 DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
 

@@ -21,9 +21,30 @@ class NoticeAlertSettingsScreen extends StatefulWidget {
 
 class _NoticeAlertSettingsScreenState
     extends State<NoticeAlertSettingsScreen> {
+  /// 기기 설정에서 알림이 막혀 있는지. 공지 알림은 처음부터 켜져 있어서,
+  /// 권한을 준 적이 없으면 켜져 보이는데도 오지 않는다.
+  bool _blocked = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkBlocked();
+  }
+
+  Future<void> _checkBlocked() async {
+    final ok = await NotificationService().notificationsAllowed();
+    if (mounted) setState(() => _blocked = ok == false);
+  }
+
+  Future<void> _allow() async {
+    await NotificationService().askPermission(context);
+    await _checkBlocked();
+  }
+
   Future<void> _setAlarmOn(bool on) async {
     await PreferencesService.saveNoticeAlarm(on);
     await KeywordAlertService.syncRegistration();
+    if (on && mounted) await _allow();
   }
 
   Future<void> _setMode(NoticeAlertMode mode) async {
@@ -109,6 +130,21 @@ class _NoticeAlertSettingsScreenState
             ),
             ),
           ),
+          if (_blocked)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 8, 0, 0),
+              child: Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      '이 기기에서 알림이 꺼져 있어 지금은 오지 않아요.',
+                      style: TextStyle(fontSize: 13),
+                    ),
+                  ),
+                  TextButton(onPressed: _allow, child: const Text('허용하기')),
+                ],
+              ),
+            ),
           const SizedBox(height: 20),
           ValueListenableBuilder<bool>(
             valueListenable: PreferencesService.noticeAlarmOn,

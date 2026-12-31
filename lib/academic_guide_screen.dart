@@ -89,7 +89,7 @@ class _AcademicGuideScreenState extends State<AcademicGuideScreen> {
       unawaited(AcademicRepository.syncRemote());
     }
     final profile = await AcademicRepository.readProfile();
-    final input = await AcademicRepository.readInput();
+    final input = await AcademicRepository.readInput(now: _now);
     final events = widget.previewEvents ?? await _cachedEvents();
     if (!mounted) return;
     setState(() {
@@ -153,7 +153,7 @@ class _AcademicGuideScreenState extends State<AcademicGuideScreen> {
     // 디바운스 중이던 입력도 저장한다.
     if (_saveTimer?.isActive ?? false) {
       _saveTimer!.cancel();
-      unawaited(AcademicRepository.saveInput(_input));
+      unawaited(AcademicRepository.saveInput(_input, now: _now));
     }
     super.dispose();
   }
@@ -163,7 +163,7 @@ class _AcademicGuideScreenState extends State<AcademicGuideScreen> {
     _saveTimer?.cancel();
     _saveTimer = Timer(
       const Duration(milliseconds: 500),
-      () => AcademicRepository.saveInput(_input),
+      () => AcademicRepository.saveInput(_input, now: _now),
     );
   }
 
@@ -198,6 +198,7 @@ class _AcademicGuideScreenState extends State<AcademicGuideScreen> {
                 requirements: b.requirements,
                 courses: b.courses,
                 initial: current,
+                now: _now,
                 onSave: (p) {
                   Navigator.pop(ctx);
                   _saveProfile(p);
@@ -310,6 +311,7 @@ class _AcademicGuideScreenState extends State<AcademicGuideScreen> {
             requirements: b.requirements,
             courses: b.courses,
             initial: profile,
+            now: _now,
             onSave: _saveProfile,
           ),
         ],
@@ -527,17 +529,42 @@ class _AcademicGuideScreenState extends State<AcademicGuideScreen> {
   String _regsBasis(AcademicBundle b) => '학칙·학사 규정 (${b.regulations.asOf} 정리)';
 }
 
+/// 지금 가장 최근에 입학한(또는 곧 입학할) 학년도. 2월부터는 그해 신입생이 앱을 켠다.
+int _newestCohort(DateTime now) => now.month >= 2 ? now.year : now.year - 1;
+
+/// 자료([years], 오름차순)보다 늦게 입학한 학년도들. 자료가 들어오면 저절로 빠진다.
+/// 순수 함수 — 테스트 대상.
+List<int> pendingAdmissionYears(List<int> years, DateTime now) => [
+  if (years.isNotEmpty)
+    for (var y = years.last + 1; y <= _newestCohort(now); y++) y,
+];
+
+/// 처음 켠 사람에게 미리 골라 둘 입학년도. 아직 자료가 없는 신입생이 있을 때는
+/// null — 2027학번이 모르고 2026학년도 기준을 자기 것으로 보지 않게 직접 고르게 한다.
+/// 순수 함수 — 테스트 대상.
+int? defaultAdmissionYear(List<int> years, DateTime now) =>
+    years.isEmpty || pendingAdmissionYears(years, now).isNotEmpty
+    ? null
+    : years.last;
+
+/// 입학년도 칸의 "2021 이전".
+const int _beforeData = 0;
+
 /// 입학년도·학과·편입·복수전공 고르기.
 class AcademicProfileForm extends StatefulWidget {
   final Requirements requirements;
   final Courses courses;
   final AcademicProfile? initial;
+
+  /// 없으면 지금 시각(테스트·미리보기용).
+  final DateTime? now;
   final ValueChanged<AcademicProfile> onSave;
   const AcademicProfileForm({
     super.key,
     required this.requirements,
     required this.courses,
     required this.initial,
+    this.now,
     required this.onSave,
   });
 
@@ -546,20 +573,23 @@ class AcademicProfileForm extends StatefulWidget {
 }
 
 class _AcademicProfileFormState extends State<AcademicProfileForm> {
-  /// null = "2021 이전".
-  late int? _year = widget.initial?.admissionYear ?? _years.last;
+  /// null = 아직 안 고름, [_beforeData] = "2021 이전".
+  late int? _year =
+      widget.initial?.admissionYear ?? defaultAdmissionYear(_years, _now);
   late String _dept = widget.initial?.deptId ?? '';
   late bool _transfer = widget.initial?.transfer ?? false;
   late String? _double = widget.initial?.doubleDeptId;
   late String? _track = widget.initial?.trackId;
 
   List<int> get _years => widget.requirements.years.keys.toList()..sort();
+  DateTime get _now => widget.now ?? DateTime.now();
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final ink = KnueTokens.accentForeground(themeColor.value, isDark);
     final y = _year == null ? null : widget.requirements.years[_year];
+    final pending = pendingAdmissionYears(_years, _now);
     final mains =
         y?.departments.where((d) => d.selectable).toList() ?? const [];
     final doubles = y == null ? const <Dept>[] : doubleMajorOptions(y, _dept);
@@ -641,9 +671,9 @@ class _AcademicProfileFormState extends State<AcademicProfileForm> {
                 spacing: 6,
                 runSpacing: 6,
                 children: [
-                  for (final yr in _years.reversed)
+                  for (final yr in [...pending.reversed, ..._years.reversed])
                     ChoiceChip(
-                      label: Text('$yr'),
+                      label: Text(pending.contains(yr) ? '$yr (자료 준비 중)' : '$yr'),
                       selected: _year == yr,
                       showCheckmark: false,
                       backgroundColor: Colors.transparent,
@@ -655,18 +685,62 @@ class _AcademicProfileFormState extends State<AcademicProfileForm> {
                     ),
                   ChoiceChip(
                     label: const Text('2021 이전'),
-                    selected: _year == null,
+                    selected: _year == _beforeData,
                     showCheckmark: false,
                     backgroundColor: Colors.transparent,
                     side: BorderSide(color: KnueTokens.hairline(isDark)),
                     selectedColor: ink.withValues(alpha: isDark ? 0.28 : 0.16),
-                    onSelected: (_) => setState(() => _year = null),
+                    onSelected: (_) => setState(() => _year = _beforeData),
                   ),
                 ],
               ),
             ),
           ),
-          if (y == null)
+          if (_year == null)
+            AcademicCard(
+              child: Text(
+                '입학년도를 골라 주세요. 입학한 해의 졸업요건으로 계산해요.',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: KnueTokens.caption(isDark),
+                ),
+              ),
+            )
+          else if (y == null && _year != _beforeData)
+            AcademicCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '$_year학년도 자료는 준비 중이에요',
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '$_year학년도 입학생의 졸업요건 기준은 아직 공개되지 않았어요. '
+                    '자료가 나오면 추가할게요. 그때까지 ${_years.last}학년도 기준을 '
+                    '참고로 볼 수 있어요. 학점과 과목은 달라질 수 있고, 학번과 학년은 '
+                    '${_years.last}학번 기준으로 나와요.',
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 1.45,
+                      color: KnueTokens.caption(isDark),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => setState(() => _year = _years.last),
+                    child: Text(
+                      '${_years.last}학년도 기준 참고로 보기',
+                      style: TextStyle(color: ink),
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else if (y == null)
             AcademicCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

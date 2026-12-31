@@ -22,6 +22,15 @@ void main() {
     }
   });
 
+  test('최저임금은 2027년 금액이 먼저고 주휴수당 예시도 그 금액이다', () {
+    LegalTip tip(String id) => kLegalTips.firstWhere((t) => t.id == id);
+    expect(tip('min-wage').summary, startsWith('2027년 시급 10,700원'));
+    final example = tip('weekly-15h').points.join('\n');
+    expect(example, contains('10,700원'));
+    expect(example, contains('42,800원')); // 10,700 × 4시간
+    expect(example, isNot(contains('10,320원')));
+  });
+
   test('근거를 적었으면 조 번호가 있다', () {
     for (final t in kLegalTips) {
       if (t.basis != null) {

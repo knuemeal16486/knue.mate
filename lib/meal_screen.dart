@@ -6,6 +6,7 @@ import 'review_prompt.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'constants.dart';
+import 'day_watch.dart';
 import 'gemini_service.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -195,6 +196,7 @@ class _TodayMealPageState extends State<TodayMealPage>
     "dinner": [],
   };
   int _reqId = 0;
+  final _noticeStream = KeyedStream<bool, QuerySnapshot>();
   final ValueNotifier<WeatherBurst?> _weatherBurst = ValueNotifier(null);
   DateTime _lastBurstAt = DateTime.fromMillisecondsSinceEpoch(0);
   int _burstSeed = 0;
@@ -223,6 +225,7 @@ class _TodayMealPageState extends State<TodayMealPage>
       _applyMealsFromBackend(peek);
     }
     MealCache.revision.addListener(_onMealCacheChanged);
+    DayWatch.today.addListener(_onNewDay);
     defaultSourceNotifier.addListener(_onDefaultSourceChanged);
     _loadAlarmState();
     fetchMeals();
@@ -231,6 +234,7 @@ class _TodayMealPageState extends State<TodayMealPage>
   @override
   void dispose() {
     MealCache.revision.removeListener(_onMealCacheChanged);
+    DayWatch.today.removeListener(_onNewDay);
     defaultSourceNotifier.removeListener(_onDefaultSourceChanged);
     _weatherBurst.dispose();
     super.dispose();
@@ -352,6 +356,22 @@ class _TodayMealPageState extends State<TodayMealPage>
   void _applyMealsFromBackend(dynamic decoded) {
     if (decoded is! Map || decoded["meals"] is! Map) return;
     _meals = _parseMealsMap(decoded);
+  }
+
+  DateTime _today = DateTime.now();
+
+  /// 날이 바뀌면 "오늘"을 보고 있던 화면만 새 오늘로 옮긴다. 일부러 넘겨 둔 날은 그대로 둔다.
+  void _onNewDay() {
+    if (!mounted) return;
+    final wasToday = DateUtils.isSameDay(_date, _today);
+    setState(() {
+      _today = DateTime.now();
+      if (wasToday) {
+        _date = _today;
+        _updateSelectionByTime();
+      }
+    });
+    if (wasToday) fetchMeals();
   }
 
   void _goToday() {
@@ -650,13 +670,17 @@ class _TodayMealPageState extends State<TodayMealPage>
             children: [
               // [수정] Firebase 앱 초기화 여부 확인 후 Stream 사용
               StreamBuilder<QuerySnapshot>(
-                stream: Firebase.apps.isEmpty
-                    ? const Stream.empty()
-                    : FirebaseFirestore.instance
-                          .collection('notices')
-                          .orderBy('createdAt', descending: true)
-                          .limit(1)
-                          .snapshots(),
+                // 다시 그릴 때마다 새로 구독하지 않게 하나를 붙잡아 둔다.
+                stream: _noticeStream.get(
+                  Firebase.apps.isEmpty,
+                  () => Firebase.apps.isEmpty
+                      ? const Stream.empty()
+                      : FirebaseFirestore.instance
+                            .collection('notices')
+                            .orderBy('createdAt', descending: true)
+                            .limit(1)
+                            .snapshots(),
+                ),
                 builder: (context, snapshot) {
                   if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
                     return const SizedBox.shrink();
@@ -822,7 +846,9 @@ class _TodayMealPageState extends State<TodayMealPage>
             style: TextStyle(
               color: isSel
                   ? Colors.black87
-                  : Colors.white.withValues(alpha: 0.7),
+                  : KnueTokens.onAccent(
+                      Theme.of(context).primaryColor,
+                    ).withValues(alpha: 0.75),
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -906,6 +932,7 @@ class MealDateSwitcher extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const wd = ["", "월", "화", "수", "목", "금", "토", "일"];
+    final onBrand = KnueTokens.onAccent(primaryColor);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Row(
@@ -913,9 +940,9 @@ class MealDateSwitcher extends StatelessWidget {
         children: [
           AnimatedScaleButton(
             onTap: onPrev ?? () {},
-            child: const Padding(
-              padding: EdgeInsets.all(8.0),
-              child: Icon(Icons.chevron_left, color: Colors.white, size: 28),
+            child: Padding(
+              padding: const EdgeInsets.all(8.0),
+              child: Icon(Icons.chevron_left, color: onBrand, size: 28),
             ),
           ),
           Expanded(
@@ -934,8 +961,8 @@ class MealDateSwitcher extends StatelessWidget {
                       decoration: BoxDecoration(
                         // 다른 날은 한 단계 옅게 — 오늘이 아님을 보여 주고, 누를 수 있다.
                         color: isToday
-                            ? Colors.white
-                            : Colors.white.withValues(alpha: 0.22),
+                            ? onBrand
+                            : onBrand.withValues(alpha: 0.22),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Row(
@@ -944,17 +971,17 @@ class MealDateSwitcher extends StatelessWidget {
                           Text(
                             mealDayBadge(date, DateTime.now()),
                             style: TextStyle(
-                              color: isToday ? primaryColor : Colors.white,
+                              color: isToday ? primaryColor : onBrand,
                               fontSize: 12,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
                           if (!isToday) ...[
                             const SizedBox(width: 4),
-                            const Icon(
+                            Icon(
                               Icons.undo_rounded,
                               size: 13,
-                              color: Colors.white,
+                              color: onBrand,
                             ),
                           ],
                         ],
@@ -966,7 +993,7 @@ class MealDateSwitcher extends StatelessWidget {
                 Text(
                   "${wd[date.weekday]}요일",
                   style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.9),
+                    color: onBrand.withValues(alpha: 0.9),
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                   ),
@@ -976,8 +1003,8 @@ class MealDateSwitcher extends StatelessWidget {
                   child: Text(
                     "${date.year}년 ${date.month.toString().padLeft(2, '0')}월 ${date.day.toString().padLeft(2, '0')}일",
                     maxLines: 1,
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: onBrand,
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                     ),
@@ -988,9 +1015,9 @@ class MealDateSwitcher extends StatelessWidget {
           ),
           AnimatedScaleButton(
             onTap: onNext ?? () {},
-            child: const Padding(
-              padding: EdgeInsets.all(8.0),
-              child: Icon(Icons.chevron_right, color: Colors.white, size: 28),
+            child: Padding(
+              padding: const EdgeInsets.all(8.0),
+              child: Icon(Icons.chevron_right, color: onBrand, size: 28),
             ),
           ),
         ],
@@ -1034,6 +1061,7 @@ class _WeeklyMealPageState extends State<WeeklyMealPage>
     super.initState();
     MealFavorites.changes.addListener(_onFavoritesChanged);
     MealCache.revision.addListener(_onMealCacheChanged);
+    DayWatch.today.addListener(_onNewDay);
     defaultSourceNotifier.addListener(_onDefaultSourceChanged);
     _loadWeek();
   }
@@ -1042,6 +1070,7 @@ class _WeeklyMealPageState extends State<WeeklyMealPage>
   void dispose() {
     MealFavorites.changes.removeListener(_onFavoritesChanged);
     MealCache.revision.removeListener(_onMealCacheChanged);
+    DayWatch.today.removeListener(_onNewDay);
     defaultSourceNotifier.removeListener(_onDefaultSourceChanged);
     super.dispose();
   }
@@ -1181,6 +1210,26 @@ class _WeeklyMealPageState extends State<WeeklyMealPage>
       }
     });
     _loadWeek();
+  }
+
+  DateTime _today = DateTime.now();
+
+  /// 날이 바뀌면 이번 주·오늘을 보고 있던 화면만 새 날로 옮긴다.
+  void _onNewDay() {
+    if (!mounted) return;
+    final now = DateTime.now();
+    final wasThisWeek = DateUtils.isSameDay(_weekMonday, dietMondayOf(_today));
+    final newWeek = !DateUtils.isSameDay(dietMondayOf(now), dietMondayOf(_today));
+    setState(() {
+      if (DateUtils.isSameDay(_selectedDate, _today)) _selectedDate = now;
+      _today = now;
+      if (wasThisWeek && newWeek) {
+        _weekMonday = dietMondayOf(now);
+        _rows = const [];
+        _failed = false;
+      }
+    });
+    if (wasThisWeek && newWeek) _loadWeek();
   }
 
   void _shiftWeek(int deltaWeeks) {
@@ -1696,6 +1745,7 @@ class _MonthlyMealPageState extends State<MonthlyMealPage>
     }
     MealFavorites.changes.addListener(_loadMonthFavorites);
     MealCache.revision.addListener(_onMealCacheChanged);
+    DayWatch.today.addListener(_onNewDay);
     defaultSourceNotifier.addListener(_onDefaultSourceChanged);
     _fetchForSelectedDate();
     _loadMonthFavorites();
@@ -1705,8 +1755,29 @@ class _MonthlyMealPageState extends State<MonthlyMealPage>
   void dispose() {
     MealFavorites.changes.removeListener(_loadMonthFavorites);
     MealCache.revision.removeListener(_onMealCacheChanged);
+    DayWatch.today.removeListener(_onNewDay);
     defaultSourceNotifier.removeListener(_onDefaultSourceChanged);
     super.dispose();
+  }
+
+  DateTime _today = DateTime.now();
+
+  /// 날이 바뀌면 오늘을 고르고 있던 화면만 새 오늘로 옮긴다.
+  void _onNewDay() {
+    if (!mounted) return;
+    final now = DateTime.now();
+    final wasToday = DateUtils.isSameDay(_selectedDate, _today);
+    setState(() {
+      _today = now;
+      if (wasToday) {
+        _selectedDate = now;
+        _focusedMonth = now;
+      }
+    });
+    if (wasToday) {
+      _fetchForSelectedDate();
+      _loadMonthFavorites();
+    }
   }
 
   Future<void> _loadMonthFavorites() async {
@@ -2207,7 +2278,7 @@ class _CalendarGrid extends StatelessWidget {
         if (!isEnabled) {
           textColor = isDark ? Colors.grey.shade700 : Colors.grey.shade300;
         } else if (isSel)
-          textColor = Colors.white;
+          textColor = KnueTokens.onAccent(primaryColor);
         else if (date.weekday == DateTime.sunday)
           textColor = Colors.redAccent;
         else if (date.weekday == DateTime.saturday)
@@ -2245,7 +2316,7 @@ class _CalendarGrid extends StatelessWidget {
                   Icon(
                     Icons.favorite,
                     size: 7,
-                    color: isSel ? Colors.white : primaryColor,
+                    color: isSel ? KnueTokens.onAccent(primaryColor) : primaryColor,
                   ),
               ],
             ),
@@ -2312,14 +2383,14 @@ class _MealTabs extends StatelessWidget {
                           Icon(
                             t.icon,
                             size: 18,
-                            color: isSel ? Colors.white : Colors.grey,
+                            color: isSel ? KnueTokens.onAccent(primary) : Colors.grey,
                           ),
                           const SizedBox(width: 6),
                           Text(
                             t.label,
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
-                              color: isSel ? Colors.white : Colors.grey,
+                              color: isSel ? KnueTokens.onAccent(primary) : Colors.grey,
                             ),
                           ),
                         ],
@@ -3052,6 +3123,11 @@ class _MealDetailCardState extends State<_MealDetailCard> {
       statusColor = mutedStatus;
       statusText = "운영 안함";
       statusIcon = Icons.block;
+    } else if (unavailable) {
+      // 시간만 보고 "운영 중"이라 하면 방학·휴일에 메뉴도 없는데 가게 된다.
+      statusColor = mutedStatus;
+      statusText = "식단 정보 없음";
+      statusIcon = Icons.no_meals_rounded;
     } else {
       switch (widget.status) {
         case ServeStatus.open:
@@ -3241,7 +3317,7 @@ class _MealDetailCardState extends State<_MealDetailCard> {
                 const SizedBox(width: 12),
                 if (widget.status == ServeStatus.open &&
                     timeLeft.isNotEmpty &&
-                    !isStudentHallBreakfast)
+                    !unavailable)
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 8,

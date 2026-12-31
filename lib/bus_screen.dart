@@ -235,20 +235,26 @@ class _BusAppScreenState extends State<BusAppScreen>
                       )
                       .toList();
 
-                  if (!listEquals(_realtimeBusList, newList)) {
+                  final sharedAt = _sharedTime(raw, newList);
+                  if (_isOld(sharedAt)) {
+                    // 아무도 안 보고 있어 멈춘 문서다. 지나간 차를 보여 주지 말고 새로 받는다.
+                    if (_realtimeBusList.isEmpty) {
+                      _fetchBusData(isQuietRefetch: true);
+                    }
+                  } else if (!listEquals(_realtimeBusList, newList)) {
                     if (mounted) {
                       setState(() {
                         _realtimeBusList = newList;
                         _isLoading = false;
                         _isRefreshing = false;
                         _hasError = false;
-                        _lastUpdateTime = DateTime.now();
+                        _lastUpdateTime = sharedAt;
                       });
                     }
                   } else if (_isLoading && mounted) {
                     setState(() {
                       _isLoading = false;
-                      _lastUpdateTime = DateTime.now();
+                      _lastUpdateTime = sharedAt;
                     });
                   }
                 } else {
@@ -307,6 +313,15 @@ class _BusAppScreenState extends State<BusAppScreen>
     super.dispose();
   }
 
+  /// 공용 문서의 값이 실제로 받아진 시각. "방금 갱신"은 화면이 그린 때가 아니라 이때부터 센다.
+  static DateTime? _sharedTime(Map<String, dynamic> raw, List<BusSummary> buses) {
+    final at = raw['lastUpdated'];
+    return busSnapshotTime(buses) ?? (at is Timestamp ? at.toDate() : null);
+  }
+
+  static bool _isOld(DateTime? at) =>
+      at == null || DateTime.now().difference(at) > kBusSnapshotMaxAge;
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
@@ -352,7 +367,7 @@ class _BusAppScreenState extends State<BusAppScreen>
           _isLoading = false;
           _isRefreshing = false;
           _hasError = false;
-          _lastUpdateTime = DateTime.now();
+          _lastUpdateTime = busSnapshotTime(buses) ?? DateTime.now();
         });
 
         // 수동 새로고침일 때 && 데이터가 갱신되었을 때만 토스트
@@ -362,9 +377,10 @@ class _BusAppScreenState extends State<BusAppScreen>
       }
     } catch (e) {
       if (mounted) {
-        // 이미 데이터가 있는 경우 에러 화면으로 전환하지 않고 로그만 남김
-        if (_realtimeBusList.isEmpty) {
+        // 보여 주던 값이 아직 쓸 만하면 그대로 두고, 묵었으면 못 받았다고 알린다.
+        if (_realtimeBusList.isEmpty || _isOld(_lastUpdateTime)) {
           setState(() {
+            _realtimeBusList = const [];
             _hasError = true;
             _isLoading = false;
             _isRefreshing = false;
@@ -1468,7 +1484,7 @@ class _BusAppScreenState extends State<BusAppScreen>
                             "$busNo번",
                             style: TextStyle(
                               color: isSelected
-                                  ? Colors.white
+                                  ? KnueTokens.onAccent(primary)
                                   : (isDark ? Colors.white : Colors.black87),
                               fontWeight: FontWeight.bold,
                             ),
@@ -2363,6 +2379,8 @@ class _BusAppScreenState extends State<BusAppScreen>
         '$dayPrefix${alarmTime.hour.toString().padLeft(2, '0')}:${alarmTime.minute.toString().padLeft(2, '0')}';
     // 1~6은 식단 알림 번호다.
     final id = 1000 + now.millisecondsSinceEpoch % 100000000;
+    // 권한이 없으면 예약해도 아무것도 안 뜬다 — "울립니다"라고 하기 전에 묻는다.
+    if (!await NotificationService().askPermission(context)) return;
     final exact = await NotificationService().ensureExactAlarms();
 
     await NotificationService().scheduleAlarm(
@@ -2422,7 +2440,7 @@ class _BusAppScreenState extends State<BusAppScreen>
           style: TextStyle(
             fontWeight: FontWeight.bold,
             color: isSelected
-                ? Colors.white
+                ? KnueTokens.onAccent(primary)
                 : (isDark ? Colors.white70 : Colors.grey),
           ),
         ),
@@ -2459,7 +2477,7 @@ class _BusAppScreenState extends State<BusAppScreen>
             fontSize: 13,
             fontWeight: FontWeight.bold,
             color: isSelected
-                ? Colors.white
+                ? KnueTokens.onAccent(primary)
                 : (isDark ? Colors.white70 : Colors.grey),
           ),
         ),

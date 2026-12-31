@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knue_mate/constants.dart';
+import 'package:knue_mate/settings_screen.dart' show copyrightLine;
 import 'package:knue_mate/widget_settings_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -68,6 +69,12 @@ void main() {
     } finally {
       debugDefaultTargetPlatformOverride = null;
     }
+  });
+
+  test('저작권 줄은 해가 바뀌면 지금 해까지 잇는다', () {
+    expect(copyrightLine(2025), '© 2026 KNUE Mate');
+    expect(copyrightLine(2026), '© 2026 KNUE Mate');
+    expect(copyrightLine(2027), '© 2026–2027 KNUE Mate');
   });
 
   // SettingsPage는 광고 카드·Firebase를 물고 있어 위젯 테스트로 띄우지 않고 소스로 본다.

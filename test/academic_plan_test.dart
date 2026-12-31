@@ -144,6 +144,47 @@ void main() {
     expect(progressInputFromJson({'taken': 3}).taken, isEmpty);
   });
 
+  group('남은 학기 수 세기', () {
+    test('registrationTermIndex는 다음 신청 학기와 같은 날(3/1·9/1) 넘어간다', () {
+      int at(int y, int m, int d) => registrationTermIndex(DateTime(y, m, d));
+      expect(at(2026, 9, 1), at(2026, 8, 31) + 1);
+      expect(at(2026, 12, 31), at(2026, 9, 1));
+      expect(at(2027, 1, 1), at(2026, 12, 31));
+      expect(at(2027, 2, 28), at(2026, 12, 31));
+      expect(at(2027, 3, 1), at(2027, 2, 28) + 1);
+      expect(at(2027, 8, 31), at(2027, 3, 1));
+
+      // 계획의 시작 학기가 바뀌는 달에만 번호도 바뀐다.
+      String start(DateTime d) => nextRegistrationSemester(
+        admissionYear: 2026,
+        transfer: false,
+        now: d,
+      );
+      for (var m = 4; m < 30; m++) {
+        final a = DateTime(2026, m - 1, 15), b = DateTime(2026, m, 15);
+        expect(
+          start(a) != start(b),
+          registrationTermIndex(a) != registrationTermIndex(b),
+          reason: '$b',
+        );
+      }
+    });
+
+    test('semestersLeftAt은 지난 학기만큼 빼고 1에서 멈춘다', () {
+      expect(semestersLeftAt(4, enteredTerm: 10, nowTerm: 10), 4);
+      expect(semestersLeftAt(4, enteredTerm: 10, nowTerm: 11), 3);
+      expect(semestersLeftAt(4, enteredTerm: 10, nowTerm: 13), 1);
+      expect(semestersLeftAt(4, enteredTerm: 10, nowTerm: 99), 1);
+      expect(semestersLeftAt(1, enteredTerm: 10, nowTerm: 12), 1);
+      expect(semestersLeftAt(0, enteredTerm: 10, nowTerm: 12), 0);
+      expect(
+        semestersLeftAt(4, enteredTerm: 10, nowTerm: 8),
+        4,
+        reason: '기기 시계가 뒤로 가도 늘리지 않는다',
+      );
+    });
+  });
+
   group('plan', () {
     test('nextRegistrationSemester', () {
       String n(int adm, DateTime now) => nextRegistrationSemester(

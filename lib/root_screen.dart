@@ -16,6 +16,21 @@ import 'home_screen.dart';
 import 'onboarding_screen.dart';
 import 'ui_utils.dart';
 
+/// 탭 순서가 [previous]에서 [next]로 바뀐 뒤, 보고 있던 탭([current]번째)의 새 자리.
+/// 그 탭이 사라졌으면 홈(홈도 없으면 맨 앞). 순수 함수 — 테스트 대상.
+int tabIndexAfterReorder(
+  List<AppTab> previous,
+  List<AppTab> next,
+  int current,
+) {
+  if (current >= 0 && current < previous.length) {
+    final moved = next.indexOf(previous[current]);
+    if (moved != -1) return moved;
+  }
+  final home = next.indexOf(AppTab.home);
+  return home == -1 ? 0 : home;
+}
+
 class RootNavigationScreen extends StatefulWidget {
   static final GlobalKey<RootNavigationScreenState> navKey =
       GlobalKey<RootNavigationScreenState>();
@@ -48,6 +63,9 @@ class RootNavigationScreen extends StatefulWidget {
 class RootNavigationScreenState extends State<RootNavigationScreen>
     with WidgetsBindingObserver {
   int _currentIndex = 0;
+
+  /// [_currentIndex]가 가리키는 탭 순서. 순서가 바뀌면 옛 순서로 지금 탭을 알아낸다.
+  List<AppTab> _tabs = List.of(PreferencesService.tabOrder.value);
   late PageController _pageController;
 
   /// 식사시간 종료 10분 전 "식사하셨나요?" 팝업 점검 타이머. 앱이 포그라운드에
@@ -150,8 +168,20 @@ class RootNavigationScreenState extends State<RootNavigationScreen>
     MealReminder.maybeShow(context);
   }
 
+  /// 순서를 바꿔도 보고 있던 탭에 그대로 머문다. 예전엔 번호만 남아서, 설정에서
+  /// 순서를 바꾸고 나오면 다른 탭이 떠 있었다.
   void _onTabOrderChanged() {
-    if (mounted) setState(_updateSwipeEnabled);
+    if (!mounted) return;
+    final next = List.of(PreferencesService.tabOrder.value);
+    final index = tabIndexAfterReorder(_tabs, next, _currentIndex);
+    final moved = index != _currentIndex;
+    setState(() {
+      _tabs = next;
+      _currentIndex = index;
+      _previousIndexAnimating = null;
+      _updateSwipeEnabled();
+    });
+    if (moved && _pageController.hasClients) _pageController.jumpToPage(index);
   }
 
   void _updateSwipeEnabled() {
@@ -297,6 +327,8 @@ class RootNavigationScreenState extends State<RootNavigationScreen>
             children: List.generate(
               tabs.length,
               (i) => TickerMode(
+                // 순서를 바꿔도 탭 화면이 자기 상태를 지킨 채 자리만 옮긴다.
+                key: ValueKey(tabs[i]),
                 enabled:
                     i == _currentIndex ||
                     i == _previousIndexAnimating ||

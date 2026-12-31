@@ -71,6 +71,9 @@ test('자취방 제보', async () => {
   const r = (more = {}) => ({ buildingId: 't1', deposit: 100, monthlyRent: 30, features: [], ...more });
   await ok(set('a', 'housing_reports/r1', r({ maintenanceFee: 5, oneRoomId: 'o', roomType: 'oneRoom', review: '좋음', drawbacks: ['소음'], includedUtilities: ['수도'] }), 'reportedAt'));
   await ok(set('a', 'housing_reports/r2', r({ deposit: 0, monthlyRent: 0, contactPhone: '010-0000-0000' }), 'reportedAt'));
+  await ok(set('a', 'housing_reports/r2b', r({ contactPhone: '010-0000-0000 (사장님), 043-000-0000' }), 'reportedAt'));
+  await no(set('a', 'housing_reports/r2c', r({ contactPhone: '010-0000-0000 https://ad.example' }), 'reportedAt'));
+  await no(set('a', 'housing_reports/r2d', r({ contactPhone: '광고 문구' }), 'reportedAt'));
   await no(set('a', 'housing_reports/r3', r({ monthlyRent: 99999 }), 'reportedAt'));
   await no(set('a', 'housing_reports/r4', r({ extra: 1 }), 'reportedAt'));
   await no(set('a', 'housing_reports/r5', r({ reportedAt: new Date('2099-01-01T00:00:00Z') }))); // 기기가 정한 시각
@@ -98,6 +101,12 @@ test('버스 위치', async () => {
 test('학사일정·칼로리 캐시', async () => {
   await ok(set('a', 'academic_calendar/2026', { refreshingUntil: new Date() }));
   await ok(set('a', 'academic_calendar/2026', { academicYear: 2026, events: [] }, 'fetchedAt'));
+  await no(set('b', 'academic_calendar/2026', { academicYear: 2026, events: [{ title: '가짜' }] }, 'fetchedAt')); // 1시간 안
+  await no(set('b', 'academic_calendar/2026', { academicYear: 2026, events: [{ title: '가짜' }] })); // 받은 시각 없이 일정만
+  await no(set('b', 'academic_calendar/2025', { academicYear: 2026, events: [] }, 'fetchedAt')); // 학년도가 다름
+  await set('owner', 'academic_calendar/2026', { academicYear: 2026, events: [{ title: '개강' }], fetchedAt: new Date(Date.now() - 86400000) });
+  await no(set('b', 'academic_calendar/2026', { academicYear: 2026, events: [] }, 'fetchedAt')); // 있던 일정을 비움
+  await ok(set('b', 'academic_calendar/2026', { academicYear: 2026, events: [{ title: '개강' }, { title: '종강' }] }, 'fetchedAt'));
   await no(set('a', 'academic_calendar/junk', { academicYear: 2026, events: [] }, 'fetchedAt'));
   await ok(set('a', 'calorie_cache/밥', { calories: '650~750kcal', menu: '밥' }, 'createdAt'));
   await no(set('a', 'calorie_cache/밥', { calories: '광고 문구', menu: '밥' }, 'createdAt'));

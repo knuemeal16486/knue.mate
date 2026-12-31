@@ -34,6 +34,7 @@ class FacilityStatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dot = switch (status.state) {
+      _ when status.unusual != null => KnueTokens.caption(isDark),
       FacilityOpenState.open || FacilityOpenState.allDay =>
         isDark ? const Color(0xFF81C784) : const Color(0xFF2E7D32),
       FacilityOpenState.closingSoon => KnueTokens.warm(isDark),
@@ -56,7 +57,9 @@ class FacilityStatusChip extends StatelessWidget {
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: status.isOpen ? dot : KnueTokens.caption(isDark),
+              color: status.isOpen && status.unusual == null
+                  ? dot
+                  : KnueTokens.caption(isDark),
             ),
           ),
         ),

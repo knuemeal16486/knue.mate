@@ -6,10 +6,10 @@ import 'geo_utils.dart';
 
 /// VWorld API 서비스 – 국토교통부 공간정보 오픈플랫폼 (건물, 도로, 지적, 지형 데이터)
 class VWorldApiService {
-  static const String defaultApiKey = '4E4A8E57-990A-4BEE-BD4E-BF0AA63E318B';
+  /// 코드에 적어 두지 않는다. 쓰는 쪽이 밖에서 받아 넘긴다.
   final String apiKey;
 
-  VWorldApiService({String? apiKey}) : apiKey = apiKey ?? defaultApiKey;
+  VWorldApiService({required this.apiKey});
 
   /// 교원대 및 인근 원룸촌 기본 BBOX (EPSG:4326)
   static const String knueBbox = '127.3470,36.6030,127.3670,36.6160';

@@ -13,6 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'academic_courses.dart';
 import 'academic_data.dart';
+import 'academic_plan.dart' show registrationTermIndex, semestersLeftAt;
 import 'academic_progress.dart';
 import 'notice_feed.dart' show NoticeFeedSettings;
 
@@ -74,19 +75,28 @@ AcademicProfile? validProfile(AcademicProfile? p, Requirements r) {
   );
 }
 
-Map<String, dynamic> progressInputToJson(ProgressInput i) => {
+/// 남은 학기 수를 적은 때([registrationTermIndex])를 담는 키.
+const String _semestersLeftTermKey = 'semestersLeftTerm';
+
+/// [term]: 지금 수강 신청 학기 번호. 남은 학기 수 옆에 적어 두고, 읽을 때 그 사이
+/// 지난 학기만큼 뺀다([progressInputFromJson]).
+Map<String, dynamic> progressInputToJson(ProgressInput i, {int? term}) => {
   'earned': i.earned,
   'checkValues': i.checkValues,
   'checkedRules': i.checkedRules.toList(),
   if (i.semestersLeft != null) 'semestersLeft': i.semestersLeft,
+  if (i.semestersLeft != null && term != null) _semestersLeftTermKey: term,
   if (i.lastGpa != null) 'lastGpa': i.lastGpa,
   if (i.taken.isNotEmpty) 'taken': (i.taken.toList()..sort()),
 };
 
-/// 기기에 적어 둔 값이 깨져 있으면 빈 입력.
-ProgressInput progressInputFromJson(Object? raw) {
+/// 기기에 적어 둔 값이 깨져 있으면 빈 입력. [term]을 주면 남은 학기 수에서 적은 뒤로
+/// 지난 학기를 뺀다. 적은 때가 없는 옛 저장값은 그대로 둔다.
+ProgressInput progressInputFromJson(Object? raw, {int? term}) {
   try {
     final j = raw as Map<String, dynamic>;
+    final left = (j['semestersLeft'] as num?)?.toInt();
+    final enteredTerm = (j[_semestersLeftTermKey] as num?)?.toInt();
     return ProgressInput(
       earned: {
         for (final e in (j['earned'] as Map? ?? const {}).entries)
@@ -99,7 +109,9 @@ ProgressInput progressInputFromJson(Object? raw) {
       checkedRules: {
         for (final s in (j['checkedRules'] as List? ?? const [])) s as String,
       },
-      semestersLeft: (j['semestersLeft'] as num?)?.toInt(),
+      semestersLeft: left == null || enteredTerm == null || term == null
+          ? left
+          : semestersLeftAt(left, enteredTerm: enteredTerm, nowTerm: term),
       lastGpa: (j['lastGpa'] as num?)?.toDouble(),
       taken: {for (final s in (j['taken'] as List? ?? const [])) s as String},
     );
@@ -266,22 +278,37 @@ class AcademicRepository {
     await prefs.setString(kAcademicProfileKey, jsonEncode(p.toJson()));
   }
 
-  static Future<ProgressInput> readInput() async {
+  /// 남은 학기 수는 적은 뒤로 지난 학기를 뺀 값으로 준다.
+  static Future<ProgressInput> readInput({DateTime? now}) async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(kAcademicInputKey);
     if (raw == null) return const ProgressInput();
+    final term = registrationTermIndex(now ?? DateTime.now());
     try {
-      return progressInputFromJson(jsonDecode(raw));
+      final j = jsonDecode(raw) as Map<String, dynamic>;
+      // 적은 때를 모르는 옛 저장값은 지금 적은 것으로 보고 여기서부터 센다.
+      if (j['semestersLeft'] != null && j[_semestersLeftTermKey] == null) {
+        await prefs.setString(
+          kAcademicInputKey,
+          jsonEncode({...j, _semestersLeftTermKey: term}),
+        );
+      }
+      return progressInputFromJson(j, term: term);
     } catch (_) {
       return const ProgressInput();
     }
   }
 
-  static Future<void> saveInput(ProgressInput i) async {
+  static Future<void> saveInput(ProgressInput i, {DateTime? now}) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
       kAcademicInputKey,
-      jsonEncode(progressInputToJson(i)),
+      jsonEncode(
+        progressInputToJson(
+          i,
+          term: registrationTermIndex(now ?? DateTime.now()),
+        ),
+      ),
     );
   }
 }

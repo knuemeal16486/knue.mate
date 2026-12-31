@@ -19,6 +19,11 @@ import 'widget_settings_screen.dart';
 /// 스토어 두 곳에 적은 처리방침 주소와 같아야 한다(public/privacy/index.html).
 const String kPrivacyPolicyUrl = 'https://knue-mate.web.app/privacy/';
 
+/// 앱 정보 맨 아래 저작권 줄. 2026년에 나온 앱이라 해가 바뀌면 "2026–지금 해"로 잇는다.
+/// 순수 함수 — 테스트 대상.
+String copyrightLine(int year) =>
+    year > 2026 ? '© 2026–$year KNUE Mate' : '© 2026 KNUE Mate';
+
 // =============================================================================
 // 4. 설정 페이지
 // =============================================================================
@@ -917,7 +922,7 @@ class DeveloperInfoPage extends StatelessWidget {
             ),
             const SizedBox(height: 40),
             Text(
-              "© 2026 KNUE Mate",
+              copyrightLine(DateTime.now().year),
               style: TextStyle(color: isDark ? Colors.grey : Colors.black54),
             ),
             const SizedBox(height: 40),

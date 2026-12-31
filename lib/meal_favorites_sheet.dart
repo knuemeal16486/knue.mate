@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 
+import 'constants.dart' show NotificationService;
 import 'meal_favorites.dart';
 
 Future<void> showMealFavoritesSheet(BuildContext context) {
@@ -45,6 +46,8 @@ class _MealFavoritesSheetState extends State<_MealFavoritesSheet> {
       on ? _picked.add(menu) : _picked.remove(menu);
     });
     await MealFavorites.save(_picked);
+    // 고른 메뉴는 알림으로 알려 준다. 권한이 없으면 고르기만 되고 아무 알림도 안 온다.
+    if (on && mounted) await NotificationService().askPermission(context);
   }
 
   @override

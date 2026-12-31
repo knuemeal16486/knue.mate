@@ -290,9 +290,9 @@ void main() {
       expect(contours[20]!.isNotEmpty, isTrue);
     });
 
-    test('VWorldApiService 기본 키 및 BBOX 확인', () {
-      final service = VWorldApiService();
-      expect(service.apiKey, '4E4A8E57-990A-4BEE-BD4E-BF0AA63E318B');
+    test('VWorldApiService BBOX 확인', () {
+      final service = VWorldApiService(apiKey: 'k');
+      expect(service.apiKey, 'k');
       expect(VWorldApiService.knueBbox.contains('127.3'), isTrue);
     });
   });

@@ -23,6 +23,18 @@ class DdayItem {
       );
 }
 
+/// 홈 카드에 올릴 D-Day. 남은 것을 가까운 순으로 먼저, 자리가 남으면 최근에 지난 것.
+/// 지난 것이 앞자리를 차지해 다가오는 D-Day가 안 보이던 것을 막는다. 순수 함수 — 테스트 대상.
+List<DdayItem> homeDdays(List<DdayItem> items, DateTime now, {int max = 3}) {
+  final left = [for (final d in items) (d, d.daysLeft(now))]
+    ..sort((a, b) {
+      final pastA = a.$2 < 0, pastB = b.$2 < 0;
+      if (pastA != pastB) return pastA ? 1 : -1;
+      return pastA ? b.$2.compareTo(a.$2) : a.$2.compareTo(b.$2);
+    });
+  return [for (final (d, _) in left.take(max)) d];
+}
+
 /// 개인 일정 (캘린더 표시용)
 class PersonalEvent {
   final String id;

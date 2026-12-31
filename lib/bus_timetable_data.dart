@@ -657,6 +657,17 @@ class BusTimetableData {
     return schedules[routeNumber]?[direction]?[dayType];
   }
 
+  /// [day]에 [routes] 가운데 교원대에서 가장 먼저 떠나는 시각. 순수 함수 — 테스트 대상.
+  static String? firstBusOf(Iterable<String> routes, DateTime day) {
+    String? best;
+    for (final r in routes) {
+      final table = getTimetable(r, true, day.weekday <= 5);
+      if (table == null || table.isEmpty) continue;
+      if (best == null || table.first.compareTo(best) < 0) best = table.first;
+    }
+    return best;
+  }
+
   /// 다음 버스 시간 가져오기
   static String? getNextBusTime(
     String routeNumber,

@@ -96,7 +96,7 @@ void main() {
   });
 
   group('parseNoticeRss', () {
-    final list = parseNoticeRss(_rss, group: 'MAIN', category: '학사공지', now: DateTime(2026, 10, 1))!;
+    final list = parseNoticeRss(_rss, group: 'MAIN', category: '학사공지')!;
 
     test('제목·링크·날짜·부서를 읽고 앞뒤 공백을 뗀다', () {
       expect(list.length, 2);
@@ -104,7 +104,7 @@ void main() {
       expect(list[0].link, 'https://www.knue.ac.kr/www/selectBbsNttView.do?key=807&bbsNo=26&nttNo=85090');
       expect(list[0].date, '2026-10-01');
       expect(list[0].author, '학사관리과');
-      expect(list[0].isNew, isTrue);
+      expect(list[0].isNewOn(DateTime.utc(2026, 10, 1, 3)), isTrue);
     });
 
     test('본문 안의 가짜 제목·링크에 속지 않는다', () {
@@ -162,14 +162,14 @@ void main() {
     });
 
     test('읽는 쪽에서 글 번호를 다시 계산한다', () {
-      final back = decodeFeedItems(encodeFeedItems(notices), group: 'MAIN', category: '학사공지', today: '2026-10-02');
+      final back = decodeFeedItems(encodeFeedItems(notices), group: 'MAIN', category: '학사공지');
       expect(back.single.id, stableNoticeId('MAIN', '학사공지', 'https://a/1'));
-      expect(back.single.isNew, isTrue);
+      expect(back.single.isNewOn(DateTime.utc(2026, 10, 2, 3)), isTrue);
     });
 
     test('깨진 항목은 건너뛴다', () {
-      expect(decodeFeedItems([{'t': '', 'l': 'x'}, 'x', {'l': 'y'}], group: 'g', category: 'c', today: ''), isEmpty);
-      expect(decodeFeedItems(null, group: 'g', category: 'c', today: ''), isEmpty);
+      expect(decodeFeedItems([{'t': '', 'l': 'x'}, 'x', {'l': 'y'}], group: 'g', category: 'c'), isEmpty);
+      expect(decodeFeedItems(null, group: 'g', category: 'c'), isEmpty);
     });
 
     test('목록(index.json)을 쓰고 다시 읽는다', () {
