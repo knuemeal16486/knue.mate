@@ -8,6 +8,7 @@ import 'package:knue_mate/features/map/campus_facilities_data.dart';
 import 'package:knue_mate/features/map/map3d_data.dart';
 import 'package:knue_mate/features/map/map3d_screen.dart';
 import 'package:knue_mate/features/map/place_query.dart';
+import 'package:knue_mate/features/map/walk_route.dart';
 import 'package:knue_mate/housing_iso.dart';
 import 'package:knue_mate/housing_model.dart';
 import 'package:knue_mate/housing_service.dart';
@@ -192,6 +193,27 @@ void main() {
     expect(all.values.where((f) => f['k'] == 'bus_stop' && f.containsKey('h')), isEmpty);
   });
 
+  test('편의시설의 건물·층·호실이 건물 안내 자료에 있다', () {
+    final json = jsonDecode(File('assets/buildings/knue_buildings.json').readAsStringSync());
+    final floors = <String, Map<String, List<String>>>{
+      for (final b in json['buildings'])
+        b['name']: {
+          for (final f in b['floors'])
+            f['floor']: [for (final r in f['facilities']) r['name'] as String],
+        },
+    };
+    final placed = kFacilities.where((f) => f.place != null).toList();
+    expect(placed, hasLength(9));
+    for (final f in placed) {
+      final p = f.place!;
+      final floor = p.floor > 0 ? '${p.floor}F' : 'B${-p.floor}';
+      expect(map3dFacility(f, DateTime(2027), vacation: false)['at'], [p.building, p.floor, ?p.room]);
+      if (p.building == '관리동') continue; // 층별 자료가 없는 건물
+      expect(floors[p.building], contains(floor), reason: f.name);
+      if (p.room case final r?) expect(floors[p.building]![floor], contains(r), reason: f.name);
+    }
+  });
+
   group('처음 보여 줄 곳', () {
     test('층·호실은 그대로, 호실은 번호만', () {
       expect(map3dFocus(campusName: '인문과학관', level: 3, room: '301호 강의실'), {
@@ -212,6 +234,22 @@ void main() {
       expect(Map3dEvent.parse('{"t":"나중에 생긴 말"}').type, Map3dEventType.other);
       expect(Map3dEvent.parse('깨짐').type, Map3dEventType.other);
       expect(Map3dEvent.parse('[1]').type, Map3dEventType.other);
+    });
+
+    test('길찾기: 출발·도착 자리를 읽고, 못 찾으면 길 없이 답한다', () {
+      final e = Map3dEvent.parse('{"t":"way","id":3,"a":[1,2.5],"b":[10,20,30,40]}');
+      expect(e.type, Map3dEventType.way);
+      expect(e.way, 3);
+      expect(e.from, const [Offset(1, 2.5)]);
+      expect(e.to, const [Offset(10, 20), Offset(30, 40)]);
+      expect(Map3dEvent.parse('{"t":"way","id":3,"a":["x"],"b":5}').from, isEmpty);
+      expect(map3dWay(3, const WalkRoute([Offset(1, 2.54), Offset(10, 20)], 19.7)), {
+        't': 'way',
+        'id': 3,
+        'p': [1.0, 2.5, 10.0, 20.0],
+        'd': 20,
+      });
+      expect(map3dWay(4, null), {'t': 'way', 'id': 4});
     });
 
     test('앱이 보내는 말은 따옴표·줄바꿈이 있어도 한 줄 자바스크립트다', () {

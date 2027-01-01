@@ -148,6 +148,10 @@ class MapFacility {
   String? detailFor({required bool vacation}) =>
       hours == null ? _detail : facilityHoursText(hours!, vacation: vacation);
 
+  /// 있는 건물·층·호실(건물 안내 자료의 이름 그대로). 3D 캠퍼스맵이 그 층을 보여 준다.
+  /// 층을 모르는 시설은 비워 둔다.
+  final ({String building, int floor, String? room})? place;
+
   /// null이 아니면 개발자 모드로 추가된 위치(Firestore 문서 id) —
   /// 코드에 박힌 [kFacilities]와 구분해 삭제 버튼을 보여줄 때 쓴다.
   final String? adminId;
@@ -158,6 +162,7 @@ class MapFacility {
     required this.position,
     String? detail,
     this.hours,
+    this.place,
     this.adminId,
   }) : _detail = detail;
 }
@@ -171,30 +176,35 @@ final List<MapFacility> kFacilities = [
   ),
   const MapFacility(
     name: '도서관 공감',
+    place: (building: '미래도서관', floor: 1, room: 'Cafe공감3'),
     type: FacilityType.cafe,
     position: LatLng(36.609039, 127.358218),
     hours: FacilityHours([HourRange.hm(8, 0, 20, 0)]),
   ),
   const MapFacility(
     name: '브리드 커피',
+    place: (building: '제1학생회관', floor: 1, room: '브리드 커피'),
     type: FacilityType.cafe,
     position: LatLng(36.6083883, 127.3600495),
     hours: FacilityHours([HourRange.hm(9, 0, 18, 0)]),
   ),
   const MapFacility(
     name: 'CU 학생회관',
+    place: (building: '제1학생회관', floor: 1, room: 'CU 학생회관'),
     type: FacilityType.convenience,
     position: LatLng(36.6084443, 127.3595452),
     hours: FacilityHours.allDay(note: '무인'),
   ),
   const MapFacility(
     name: 'CU 다정관',
+    place: (building: '다정관', floor: -1, room: 'CU편의점 (Convenience store)'),
     type: FacilityType.convenience,
     position: LatLng(36.613345, 127.359776),
     hours: FacilityHours.allDay(note: '무인'),
   ),
   const MapFacility(
     name: '교원대 우체국',
+    place: (building: '제1학생회관', floor: 1, room: '우편취급국'),
     type: FacilityType.post,
     position: LatLng(36.6084174, 127.3594701),
     hours: FacilityHours([
@@ -203,6 +213,7 @@ final List<MapFacility> kFacilities = [
   ),
   const MapFacility(
     name: '학생회관 식당',
+    place: (building: '제1학생회관', floor: 1, room: null),
     type: FacilityType.restaurant,
     position: LatLng(36.6082839, 127.3597920),
     hours: FacilityHours([
@@ -212,6 +223,7 @@ final List<MapFacility> kFacilities = [
   ),
   const MapFacility(
     name: '교내 서점',
+    place: (building: '제1학생회관', floor: 1, room: '구내서점'),
     type: FacilityType.bookstore,
     position: LatLng(36.6083582, 127.3595345),
     hours: FacilityHours([
@@ -220,12 +232,14 @@ final List<MapFacility> kFacilities = [
   ),
   const MapFacility(
     name: '기숙사 식당',
+    place: (building: '관리동', floor: 1, room: null),
     type: FacilityType.restaurant,
     position: LatLng(36.612830, 127.360559),
     hours: FacilityHours([HourRange.hm(7, 0, 19, 0)]),
   ),
   const MapFacility(
     name: '농협은행 교원대출장소',
+    place: (building: '대학본부', floor: 1, room: '농협'),
     type: FacilityType.bank,
     position: LatLng(36.6084551, 127.3569837),
     hours: FacilityHours([

@@ -20,6 +20,7 @@ import 'building_levels.dart';
 import 'campus_facilities_data.dart';
 import 'facility_hours.dart';
 import 'place_query.dart';
+import 'walk_route.dart';
 
 /// 지도 화면과 앱이 말을 맞춘 판 번호. 어느 한쪽 모양을 바꾸면 같이 올린다.
 const int kMap3dFormat = 2;
@@ -143,6 +144,7 @@ Map<String, Object?> map3dFacility(
     'n': f.name.trim(),
     'k': f.type.name,
     'g': [_m(at.dx), _m(at.dy)],
+    if (f.place case final p?) 'at': [p.building, p.floor, ?p.room],
     if (h != null)
       'h': h.allDay
           ? 'all'
@@ -258,7 +260,7 @@ Map<String, Object?>? map3dFocus({
 String map3dCall(Map<String, Object?> message) => 'KNUE(${jsonEncode(message)})';
 
 /// 지도가 앱에 하는 말.
-enum Map3dEventType { hello, loading, ready, full, select, open, close, me, fail, other }
+enum Map3dEventType { hello, loading, ready, full, select, open, close, me, way, fail, other }
 
 class Map3dEvent {
   final Map3dEventType type;
@@ -276,6 +278,10 @@ class Map3dEvent {
   /// `fail`의 까닭: webgl·off·fmt·load·lost.
   final String? reason;
 
+  /// `way`: 길찾기 물음의 번호와 출발·도착 자리들(앱 지도 좌표, 건물이면 윤곽).
+  final int way;
+  final List<Offset> from, to;
+
   const Map3dEvent(
     this.type, {
     this.buildingId,
@@ -283,7 +289,18 @@ class Map3dEvent {
     this.on = false,
     this.ask = false,
     this.reason,
+    this.way = 0,
+    this.from = const [],
+    this.to = const [],
   });
+
+  static List<Offset> _points(Object? v) {
+    if (v is! List || v.any((n) => n is! num)) return const [];
+    return [
+      for (var i = 0; i + 1 < v.length; i += 2)
+        Offset((v[i] as num).toDouble(), (v[i + 1] as num).toDouble()),
+    ];
+  }
 
   /// 모르는 말은 [Map3dEventType.other] — 새 지도가 옛 앱에서 열려도 안 죽는다.
   static Map3dEvent parse(String message) {
@@ -311,6 +328,12 @@ class Map3dEvent {
           Map3dEventType.me,
           on: m['on'] == true,
           ask: m['ask'] == true,
+        ),
+        'way' => Map3dEvent(
+          Map3dEventType.way,
+          way: m['id'] is int ? m['id'] as int : 0,
+          from: _points(m['a']),
+          to: _points(m['b']),
         ),
         'fail' => Map3dEvent(Map3dEventType.fail, reason: '${m['why']}'),
         _ => const Map3dEvent(Map3dEventType.other),
@@ -347,6 +370,18 @@ Map<String, Object?> _compact(Map<String, Object?> m) => {
   for (final e in m.entries)
     if (e.value != null && e.value != '' && !(e.value is List && (e.value! as List).isEmpty))
       e.key: e.value,
+};
+
+/// 길찾기 답. 길을 못 찾았으면 `p`가 없다.
+Map<String, Object?> map3dWay(int id, WalkRoute? r) => {
+  't': 'way',
+  'id': id,
+  if (r != null) ...{
+    'p': [
+      for (final p in r.points) ...[_m(p.dx), _m(p.dy)],
+    ],
+    'd': r.meters.round(),
+  },
 };
 
 /// 지도 월드 좌표를 지도로 보낼 말(자리로 이동).

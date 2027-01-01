@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:knue_mate/admin_auth_service.dart';
@@ -19,6 +20,13 @@ void main() {
 
     await tester.pumpWidget(const MaterialApp(home: CampusMapScreen()));
     await tester.pump(const Duration(milliseconds: 300));
+    // 접근성 트리에서 검색 누르기가 화면 전체로 번지지 않는다.
+    final semantics = tester.ensureSemantics();
+    await tester.pump();
+    final button = tester.getSemantics(find.bySemanticsLabel('검색').first);
+    expect(button.rect.width, lessThan(60));
+    expect(button.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+    semantics.dispose();
     await tester.tap(find.byIcon(Icons.search_rounded).first);
     await tester.pump(const Duration(milliseconds: 300));
 

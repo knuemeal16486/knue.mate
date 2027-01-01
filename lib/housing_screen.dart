@@ -34,6 +34,7 @@ import 'features/map/campus_facilities_data.dart';
 import 'features/map/map3d_data.dart';
 import 'features/map/map3d_screen.dart';
 import 'features/map/stall_edits.dart';
+import 'features/map/walk_route.dart';
 import 'ui_utils.dart';
 
 /// 자취방 지도.
@@ -501,6 +502,12 @@ class _HousingScreenState extends State<HousingScreen>
     final r = widget.focusRequests?.value;
     if (r == null || !mounted || _loading) return;
     _applyFocus(r);
+    if (_inline3D == null) return;
+    setState(
+      () => _inlineFocus = r.lat != null && r.lon != null && _peekBuilding == null
+          ? map3dFocusAt(lonLatToHousingWorld(r.lon!, r.lat!))
+          : _map3dStart(),
+    );
   }
 
   /// 이동 요청 하나를 지도에 적용한다(장소 탭·검색·"다음 수업" 카드·지도 검색의 "자연관 302호").
@@ -810,10 +817,18 @@ class _HousingScreenState extends State<HousingScreen>
         waitedTooLong.future,
       ]);
       _revealTimer?.cancel();
+      // 지도 탭은 실제 모습의 3D 캠퍼스맵으로 시작한다. 못 여는 기기면 기존 지도다.
+      final mode3D = widget.isEmbedded && _loading
+          ? await _prepare3D()
+          : Map3dMode.off;
       if (!mounted) return;
       setState(() {
         _loading = false;
         _rebuild();
+        if (mode3D != Map3dMode.off) {
+          _inline3D = mode3D;
+          _inlineAuto = true;
+        }
       });
 
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1189,19 +1204,24 @@ class _HousingScreenState extends State<HousingScreen>
     if (_loading || _buildings.isEmpty) return;
     String? why; // 새 지도 대신 기본 3D를 여는 까닭
     if (map3dSupported) {
-      final mode = await Map3dGuard.mode();
-      // 방학이면 시설 시간이 다르다. 기기에 저장된 학사일정만 읽는다.
-      final now = DateTime.now();
-      final year = await CalendarCache.load(academicYearOf(now.year, now.month));
+      final mode = await _prepare3D();
       if (!mounted) return;
-      _map3dVacation = isVacationOn(year?.events ?? const [], now);
       if (mode != Map3dMode.off) {
+        if (widget.isEmbedded) {
+          setState(() {
+            _inline3D = mode;
+            _inlineAuto = false;
+            _inlineFocus = _map3dStart();
+          });
+          return;
+        }
         final r = await Navigator.of(context, rootNavigator: true)
             .push<Map3dResult>(
               MaterialPageRoute(
                 builder: (_) => Map3dScreen(
                   data: _map3dData,
                   revision: _map3dRevision,
+                  route: _walkRoute,
                   focus: _map3dStart(),
                   lite: mode == Map3dMode.lite,
                 ),
@@ -1218,17 +1238,65 @@ class _HousingScreenState extends State<HousingScreen>
       }
     }
     _openPlainView3D();
+    _toast3D(why);
+  }
+
+  /// 3D 캠퍼스맵을 어떻게 열지 정한다. 쓸 수 없는 기기면 [Map3dMode.off].
+  Future<Map3dMode> _prepare3D() async {
+    if (!map3dSupported) return Map3dMode.off;
+    final mode = await Map3dGuard.mode();
+    // 방학이면 시설 시간이 다르다. 기기에 저장된 학사일정만 읽는다.
+    final now = DateTime.now();
+    final year = await CalendarCache.load(academicYearOf(now.year, now.month));
+    _map3dVacation = isVacationOn(year?.events ?? const [], now);
+    return mode;
+  }
+
+  /// 지도 탭에 끼워 보여 주는 3D 캠퍼스맵. null이면 기존 지도를 그린다.
+  Map3dMode? _inline3D;
+  bool _inlineAuto = false; // 단추가 아니라 탭을 열면서 저절로 떴다
+  Map<String, Object?>? _inlineFocus;
+
+  Widget _buildInline3D(Map3dMode mode) => Map3dScreen(
+    data: _map3dData,
+    revision: _map3dRevision,
+    route: _walkRoute,
+    focus: _inlineFocus,
+    lite: mode == Map3dMode.lite,
+    onOpen: (id) {
+      final b = _effectiveBuildings.where((b) => b.id == id).firstOrNull;
+      if (b != null) _showDetail(b);
+    },
+    onClose: (r) {
+      setState(() => _inline3D = null);
+      if (r == null || !r.fallback) return;
+      // 저절로 뜬 것이 실패하면 기존 지도만 보여 준다.
+      if (!_inlineAuto) _openPlainView3D();
+      _toast3D(r.message);
+    },
+  );
+
+  void _toast3D(String? why) {
     if (why == null) return;
     // 새 화면이 올라온 뒤에 띄운다. 먼저 띄우면 그 화면에 덮여 안 보인다.
     final overlay = Navigator.of(context, rootNavigator: true).overlay;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (overlay != null && overlay.mounted) showOverlayToastOn(overlay, why!);
+      if (overlay != null && overlay.mounted) showOverlayToastOn(overlay, why);
     });
   }
 
   /// 3D 캠퍼스맵이 열려 있는 동안 시세·연락처·건물 정보가 바뀐 것을 알린다.
   final ValueNotifier<int> _map3dRevision = ValueNotifier<int>(0);
   bool _map3dVacation = false;
+
+  /// 처음 길을 찾을 때 한 번 만든다(0.1초쯤). 길 자료는 에셋이라 바뀌지 않는다.
+  late final WalkNet _walkNet = WalkNet([
+    for (final r in _osmRoads) r.points,
+    ..._base.terrain.traced.footpaths,
+    ...kWalkLinks,
+  ]);
+
+  WalkRoute? _walkRoute(List<Offset> from, List<Offset> to) => _walkNet.route(from, to);
 
   Map<String, Object?> _map3dData() {
     return map3dData(
@@ -1972,6 +2040,7 @@ class _HousingScreenState extends State<HousingScreen>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    if (_inline3D case final mode?) return _buildInline3D(mode);
     return ValueListenableBuilder<Color>(
       valueListenable: themeColor,
       builder: (context, color, child) {

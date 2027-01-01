@@ -1,4 +1,7 @@
 {
+    "dart.flutterRunAdditionalArgs": [
+        "--dart-define=MAP3D_URL=https://knue-mate-map3d.pages.dev/map3d/2/"
+    ],
     "java.jdt.ls.java.home": "C:\\Users\\user\\AppData\\Local\\Programs\\Eclipse Adoptium\\jdk-17.0.17.10-hotspot",
     "java.configuration.runtimes": [
         {

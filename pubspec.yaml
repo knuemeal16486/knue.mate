@@ -49,6 +49,7 @@ dependencies:
   google_fonts: ^6.2.1
   # 3D 캠퍼스맵(lib/features/map/map3d_*). 건물 모양은 웹에서 받고 시세·연락처는 앱이 넘긴다.
   webview_flutter: ^4.13.1
+  web: ^1.1.1 # 브라우저용 3D 캠퍼스맵(iframe)
   flutter_map: ^7.0.2
   latlong2: ^0.9.1
   screenshot: ^3.0.0

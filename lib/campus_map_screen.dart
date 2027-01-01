@@ -307,10 +307,18 @@ class _CampusMapScreenState extends State<CampusMapScreen>
               children: [
                 // 캠퍼스맵과 자취방 지도를 3D 지도 하나로 합쳤다. 캠퍼스 모드로
                 // 인문과학관에서 시작하고, 위쪽 [캠퍼스]/[자취방]으로 오간다.
-                HousingScreen(
-                  isEmbedded: true,
-                  campusMode: true,
-                  focusRequests: _housingFocus,
+                // 장소 탭·검색에 가려진 동안은 3D 지도가 그리기를 쉰다.
+                AnimatedBuilder(
+                  animation: _tabController,
+                  builder: (_, child) => TickerMode(
+                    enabled: _tabController.index == 0 && !_searchOpen,
+                    child: child!,
+                  ),
+                  child: HousingScreen(
+                    isEmbedded: true,
+                    campusMode: true,
+                    focusRequests: _housingFocus,
+                  ),
                 ),
                 _buildPlacesTab(primary, isDark),
               ],
@@ -368,6 +376,7 @@ class _CampusMapScreenState extends State<CampusMapScreen>
                         icon: _searchOpen
                             ? Icons.search_off_rounded
                             : Icons.search_rounded,
+                        label: _searchOpen ? '검색 닫기' : '검색',
                         active: _searchOpen,
                         isDark: isDark,
                         activeColor: primary,
@@ -387,6 +396,7 @@ class _CampusMapScreenState extends State<CampusMapScreen>
                           if (!isAdmin) return const SizedBox.shrink();
                           return _TopBarBtn(
                             icon: Icons.build_circle_rounded,
+                            label: '개발자 모드',
                             active: true,
                             isDark: isDark,
                             activeColor: Colors.redAccent,
@@ -2865,12 +2875,14 @@ class _BuildingCard extends StatelessWidget {
 
 class _TopBarBtn extends StatelessWidget {
   final IconData icon;
+  final String label;
   final bool active;
   final VoidCallback onTap;
   final Color? activeColor;
   final bool isDark;
   const _TopBarBtn({
     required this.icon,
+    required this.label,
     required this.active,
     required this.onTap,
     this.activeColor,
@@ -2878,26 +2890,33 @@ class _TopBarBtn extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: onTap,
-    child: AnimatedContainer(
-      duration: const Duration(milliseconds: 160),
-      curve: Curves.easeOutCubic,
-      margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: active
-            ? (activeColor ?? (isDark ? Colors.white : Colors.black))
-                  .withValues(alpha: 0.15)
-            : Colors.transparent,
-        borderRadius: BorderRadius.circular(100), // Circle pill
-      ),
-      child: Icon(
-        icon,
-        size: 20,
-        color: active
-            ? (activeColor ?? (isDark ? Colors.white : Colors.black87))
-            : (isDark ? Colors.white60 : Colors.black54),
+  // container가 없으면 접근성 트리에서 누르기가 화면 전체 영역에 합쳐져,
+  // 접근성이 켜진 브라우저에서 아무 데나 눌러도 검색이 열린다.
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    button: true,
+    label: label,
+    child: GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        curve: Curves.easeOutCubic,
+        margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: active
+              ? (activeColor ?? (isDark ? Colors.white : Colors.black))
+                    .withValues(alpha: 0.15)
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(100), // Circle pill
+        ),
+        child: Icon(
+          icon,
+          size: 20,
+          color: active
+              ? (activeColor ?? (isDark ? Colors.white : Colors.black87))
+              : (isDark ? Colors.white60 : Colors.black54),
+        ),
       ),
     ),
   );

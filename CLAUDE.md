@@ -74,14 +74,30 @@ map_preview는 google_fonts 예외로 "실패"가 찍히지만 **PNG는 정상 �
 
 ### 3D 캠퍼스맵 (2026-12-31)
 
-3D 버튼(`_openView3D`)이 먼저 여는 실제 모습 지도다. 웹뷰로 띄우고, 못 여는 폰·상황이면
-아래의 3D 둘러보기로 돌아간다(`lib/features/map/map3d_screen.dart`, `map3d_data.dart`).
+**지도 탭의 기본 화면이다**(2027-01-01, 사용자 결정). `HousingScreen`이 끼워진 탭이면 `_load` 뒤에 `_inline3D`로
+바로 띄운다. 지도의 ‹ 단추로 닫으면 기존 지도(개발자 도구·층 보기·그림자)가 나오고, 3D 버튼(`_openView3D`)으로 다시
+연다. 저절로 뜬 것이 실패하면 기존 지도로, 단추로 연 것이 실패하면 아래의 3D 둘러보기로 돌아간다.
+홈의 자취방(끼우지 않은 `HousingScreen`)은 기존 지도로 시작한다(`lib/features/map/map3d_screen.dart`, `map3d_data.dart`).
 
 - **`--dart-define=MAP3D_URL=https://knue-mate-map3d.pages.dev/map3d/2/`가
   없으면 꺼져 있다** — 기존 3D 둘러보기만 나온다. Cloudflare Pages 프로젝트 `knue-mate-map3d`다.
 - 화면 코드는 `assets/map3d/index.html` 하나다. 렌더 작업 폴더에서 만들어 넣으니
-  여기서 직접 고치지 않는다. 건물 모양은 `MAP3D_URL`에서 처음 한 번 받아(약 10MB)
+  되도록 여기서 직접 고치지 않는다. ⚠️ 2027-01-01에 원본이 이 Mac에 없어 **여기서 직접 고친 것이 있다** — 이름표 켜고
+  끄기(`#nb`, `names`), 편의시설의 층 보기(`spot`, `fac`), 내 위치 단추, 카드 쓸어내려 닫기(`swDown`…), 길찾기(`way`…)·장소(`PLACE`). 작업 폴더에서 다시 만들어 넣기 전에 원본에 옮긴다. 건물 모양은 `MAP3D_URL`에서 처음 한 번 받아(약 10MB)
   웹뷰 저장소에 둔다. 뒤의 `2`는 형식 번호(`kMap3dFormat`)다.
+- **브라우저**(개발용): 웹뷰 대신 iframe(`map3d_frame_web.dart`, postMessage)으로 연다. IDE 실행은
+  `.vscode/settings.json`의 `dart.flutterRunAdditionalArgs`가 `MAP3D_URL`을 넣어 준다. iframe은 탭을 옮겼다 오면 다시 열린다.
+- 안 보이는 동안(다른 탭·장소 탭·검색·위에 덮인 창)은 그리기와 GPS를 쉰다(`_syncPause`, TickerMode로 안다).
+- **편의시설을 누르면 그 건물·층이 보인다**: `MapFacility.place`(건물 안내 자료의 이름 그대로)를 `at`으로 넘긴다.
+  층을 모르는 시설은 비워 둔다(연수원 공감). 관리동은 층별 자료가 없어 건물만 고른다.
+- **길찾기**(2027-01-01): 카드의 '길찾기' 단추. 출발은 내 위치(또는 고른 곳), 10m 넘게 움직이면 다시 잰다. 길은 앱이 찾는다
+  (`lib/features/map/walk_route.dart`의 `WalkNet`, 순수 함수 — `campus_roads.json` + 샛길 `paths` + 손으로 넣은 `kWalkLinks`).
+  페이지가 `way`를 보내면 앱이 점과 거리를 돌려준다(`map3dWay`). 걸리는 시간은 1분에 67m(`walkingMinutes`와 같은 값).
+  **오르막·출입구·공사로 막힌 길은 모른다**(화면에도 적는다). 어떤 집까지 직선의 두 배로 돌면 OSM에 골목이 빠진 것일 수 있다 —
+  `tool/mapsrc/core.jpg`에서 길을 눈으로 확인하고 `kWalkLinks`에 더한다. 안 보이는 길을 짐작으로 잇지 않는다.
+  건물이 아닌 도착지(대운동장·정문·후문)는 `index.html`의 `PLACE`에 있다.
+- 캠퍼스맵 위쪽 아이콘 단추(`_TopBarBtn`)는 `Semantics(container: true)`로 떼어 놓는다. 안 그러면 화면 읽기를 켠 기기에서
+  '캠퍼스맵' 판 전체가 검색 단추가 되어 아무 데나 눌러도 검색이 열린다(`campus_search_test`).
 - **시세·연락처·호실은 받는 파일에 넣지 않는다.** 앱이 지금 가진 값을 `map3dData`로
   넘긴다. 임대인 번호가 공개 주소에 올라가면 안 된다.
 - 여는 도중 앱이 꺼지면 다음엔 가벼운 화질, 두 번 꺼지면 14일 동안 기존 3D(`Map3dGuard`).
