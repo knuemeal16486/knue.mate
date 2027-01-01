@@ -556,52 +556,65 @@ class _TodayMealPageState extends State<TodayMealPage>
                 ),
                 const SizedBox(width: 4),
               ],
-              flexibleSpace: FlexibleSpaceBar(
-                background: ValueListenableBuilder<KnueWeatherInfo?>(
-                  valueListenable: currentWeatherNotifier,
-                  builder: (context, weather, child) {
-                    return ClipRect(
-                      child: Listener(
-                        behavior: HitTestBehavior.translucent,
-                        onPointerDown: (e) =>
-                            _emitWeatherBurst(e.localPosition, weather),
-                        child: Stack(
-                          children: [
-                            Positioned.fill(
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  gradient:
-                                      KnueWeatherAtmosphere.headerGradient(
-                                        primaryColor,
-                                        isDark,
-                                        weather,
-                                      ),
-                                  border: Border(
-                                    bottom: BorderSide(
-                                      color: isDark
-                                          ? Colors.white.withValues(alpha: 0.15)
-                                          : Colors.black.withValues(
-                                              alpha: 0.08,
-                                            ),
-                                      width: 0.8,
+              // 색과 눈·비는 FlexibleSpaceBar 밖에 둔다. 안에 두면 접힐 때 같이 사라진다.
+              flexibleSpace: ValueListenableBuilder<KnueWeatherInfo?>(
+                valueListenable: currentWeatherNotifier,
+                builder: (context, weather, child) {
+                  final bar = context
+                      .dependOnInheritedWidgetOfExactType<
+                        FlexibleSpaceBarSettings
+                      >()!;
+                  return ClipRRect(
+                    borderRadius: KnueTokens.headerRadius,
+                    child: Listener(
+                      behavior: HitTestBehavior.translucent,
+                      onPointerDown: (e) =>
+                          _emitWeatherBurst(e.localPosition, weather),
+                      child: Stack(
+                        children: [
+                          Positioned.fill(
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                borderRadius: KnueTokens.headerRadius,
+                                gradient:
+                                    KnueWeatherAtmosphere.headerGradient(
+                                      primaryColor,
+                                      isDark,
+                                      weather,
                                     ),
+                                border: Border(
+                                  bottom: BorderSide(
+                                    color: isDark
+                                        ? Colors.white.withValues(alpha: 0.15)
+                                        : Colors.black.withValues(
+                                            alpha: 0.08,
+                                          ),
+                                    width: 0.8,
                                   ),
                                 ),
                               ),
                             ),
-                            Positioned.fill(
-                              child: WeatherParticlesOverlay(
-                                weather: weather,
-                                burstNotifier: _weatherBurst,
-                              ),
+                          ),
+                          Positioned.fill(
+                            child: WeatherParticlesOverlay(
+                              weather: weather,
+                              burstNotifier: _weatherBurst,
                             ),
-                            child!,
-                          ],
-                        ),
+                          ),
+                          // 접혀서 안 보이는 식당 단추가 눌리지 않게 한다.
+                          IgnorePointer(
+                            ignoring:
+                                bar.currentExtent <
+                                bar.minExtent + kToolbarHeight / 2,
+                            child: child,
+                          ),
+                        ],
                       ),
-                    );
-                  },
-                  child: Padding(
+                    ),
+                  );
+                },
+                child: FlexibleSpaceBar(
+                  background: Padding(
                     padding: EdgeInsets.only(
                       top: MediaQuery.of(context).padding.top + 54,
                     ),

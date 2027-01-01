@@ -13,7 +13,7 @@ import 'constants.dart';
 import 'admin_staff_data.dart';
 import 'admin_auth_service.dart';
 import 'staff_contacts_screen.dart';
-import 'ui_utils.dart' show KnueTokens;
+import 'ui_utils.dart' show KnueTokens, WeatherParticlesOverlay;
 import 'housing_screen.dart';
 import 'features/map/campus_facilities_data.dart';
 import 'features/map/facility_hours.dart';
@@ -333,118 +333,135 @@ class _CampusMapScreenState extends State<CampusMapScreen>
   // ─── iOS 스타일 탑바 ───
 
   Widget _buildTopBar(Color primary, bool isDark) {
+    // 지도·장소·검색이 모두 막대 아래에서 시작해 막대 뒤는 늘 단색이다 — 흐림 효과를 두지 않는다.
     return ClipRRect(
-      child: BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: 15, sigmaY: 15),
-        child: Container(
-          decoration: BoxDecoration(
-            color: isDark
-                ? const Color(0xFF1C1C1E).withValues(alpha: 0.6)
-                : Colors.white.withValues(alpha: 0.65),
-            border: Border(
-              bottom: BorderSide(
-                color: isDark
-                    ? Colors.white.withValues(alpha: 0.08)
-                    : Colors.black.withValues(alpha: 0.05),
-                width: 0.5,
+      borderRadius: KnueTokens.headerRadius,
+      child: Container(
+        decoration: BoxDecoration(
+          color: isDark
+              ? const Color(0xFF1C1C1E)
+              : Colors.white.withValues(alpha: 0.65),
+          border: Border(
+            bottom: BorderSide(
+              color: isDark
+                  ? Colors.white.withValues(alpha: 0.08)
+                  : Colors.black.withValues(alpha: 0.05),
+              width: 0.5,
+            ),
+          ),
+        ),
+        child: Stack(
+          children: [
+            // 눈·비만 받는다. 바람까지 그리면 추운 철 내내 지도 위에서 쉬지 않고 돈다.
+            Positioned.fill(
+              child: ValueListenableBuilder<KnueWeatherInfo?>(
+                valueListenable: currentWeatherNotifier,
+                builder: (context, weather, _) => WeatherParticlesOverlay(
+                  weather:
+                      weather != null &&
+                          (weather.isRaining || weather.isSnowing)
+                      ? weather
+                      : null,
+                  color: isDark ? Colors.white : const Color(0xFF7FA3C7),
+                ),
               ),
             ),
-          ),
-          child: SafeArea(
-            bottom: false,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 4, 8, 4),
-                  child: Row(
-                    children: [
-                      const SizedBox(width: 16),
-                      Text(
-                        '캠퍼스맵',
-                        style: TextStyle(
-                          color: isDark ? Colors.white : Colors.black87,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.5,
+            SafeArea(
+              bottom: false,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 4, 8, 4),
+                    child: Row(
+                      children: [
+                        const SizedBox(width: 16),
+                        Text(
+                          '캠퍼스맵',
+                          style: TextStyle(
+                            color: isDark ? Colors.white : Colors.black87,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.5,
+                          ),
                         ),
-                      ),
-                      const Spacer(),
-                      // 검색만 상단에 남긴다 — 건물표시/산책로 토글은 지도 위
-                      // 세로 스택으로 내려, 조작 대상 옆에서 조작하게 했다.
-                      _TopBarBtn(
-                        icon: _searchOpen
-                            ? Icons.search_off_rounded
-                            : Icons.search_rounded,
-                        label: _searchOpen ? '검색 닫기' : '검색',
-                        active: _searchOpen,
-                        isDark: isDark,
-                        activeColor: primary,
-                        onTap: () => setState(() {
-                          _searchOpen = !_searchOpen;
-                          if (!_searchOpen) {
-                            _searchQuery = '';
-                            _searchCtrl.clear();
-                          }
-                        }),
-                      ),
-                      // 개발자 모드는 관리자 로그인 상태일 때만 노출한다
-                      // (일반 사용자에게는 숨겨 상단바 혼잡을 줄인다).
-                      ValueListenableBuilder<bool>(
-                        valueListenable: AdminAuthService.isAdmin,
-                        builder: (context, isAdmin, _) {
-                          if (!isAdmin) return const SizedBox.shrink();
-                          return _TopBarBtn(
-                            icon: Icons.build_circle_rounded,
-                            label: '개발자 모드',
-                            active: true,
-                            isDark: isDark,
-                            activeColor: Colors.redAccent,
-                            onTap: () => _toggleDevMode(isDark),
-                          );
-                        },
-                      ),
+                        const Spacer(),
+                        // 검색만 상단에 남긴다 — 건물표시/산책로 토글은 지도 위
+                        // 세로 스택으로 내려, 조작 대상 옆에서 조작하게 했다.
+                        _TopBarBtn(
+                          icon: _searchOpen
+                              ? Icons.search_off_rounded
+                              : Icons.search_rounded,
+                          label: _searchOpen ? '검색 닫기' : '검색',
+                          active: _searchOpen,
+                          isDark: isDark,
+                          activeColor: primary,
+                          onTap: () => setState(() {
+                            _searchOpen = !_searchOpen;
+                            if (!_searchOpen) {
+                              _searchQuery = '';
+                              _searchCtrl.clear();
+                            }
+                          }),
+                        ),
+                        // 개발자 모드는 관리자 로그인 상태일 때만 노출한다
+                        // (일반 사용자에게는 숨겨 상단바 혼잡을 줄인다).
+                        ValueListenableBuilder<bool>(
+                          valueListenable: AdminAuthService.isAdmin,
+                          builder: (context, isAdmin, _) {
+                            if (!isAdmin) return const SizedBox.shrink();
+                            return _TopBarBtn(
+                              icon: Icons.build_circle_rounded,
+                              label: '개발자 모드',
+                              active: true,
+                              isDark: isDark,
+                              activeColor: Colors.redAccent,
+                              onTap: () => _toggleDevMode(isDark),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                  TabBar(
+                    controller: _tabController,
+                    dividerColor: Colors.transparent,
+                    indicator: BoxDecoration(
+                      color: isDark
+                          ? primary.withValues(alpha: 0.2)
+                          : primary.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(100),
+                    ),
+                    indicatorPadding: const EdgeInsets.symmetric(
+                      horizontal: -10,
+                      vertical: 4,
+                    ),
+                    splashFactory: NoSplash.splashFactory,
+                    overlayColor: WidgetStateProperty.all(Colors.transparent),
+                    labelColor: primary,
+                    unselectedLabelColor: isDark
+                        ? Colors.white54
+                        : Colors.black54,
+                    labelStyle: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                    ),
+                    unselectedLabelStyle: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                    ),
+                    // 3개뿐이라 스크롤 없이 균등 분할 — 한눈에 전체 구조가 보인다.
+                    isScrollable: false,
+                    padding: const EdgeInsets.only(left: 8, right: 8, bottom: 8),
+                    tabs: const [
+                      _MapGroupTab(icon: Icons.map_rounded, label: '지도'),
+                      _MapGroupTab(icon: Icons.place_rounded, label: '장소'),
                     ],
                   ),
-                ),
-                TabBar(
-                  controller: _tabController,
-                  dividerColor: Colors.transparent,
-                  indicator: BoxDecoration(
-                    color: isDark
-                        ? primary.withValues(alpha: 0.2)
-                        : primary.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(100),
-                  ),
-                  indicatorPadding: const EdgeInsets.symmetric(
-                    horizontal: -10,
-                    vertical: 4,
-                  ),
-                  splashFactory: NoSplash.splashFactory,
-                  overlayColor: WidgetStateProperty.all(Colors.transparent),
-                  labelColor: primary,
-                  unselectedLabelColor: isDark
-                      ? Colors.white54
-                      : Colors.black54,
-                  labelStyle: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13,
-                  ),
-                  unselectedLabelStyle: const TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 13,
-                  ),
-                  // 3개뿐이라 스크롤 없이 균등 분할 — 한눈에 전체 구조가 보인다.
-                  isScrollable: false,
-                  padding: const EdgeInsets.only(left: 8, right: 8, bottom: 8),
-                  tabs: const [
-                    _MapGroupTab(icon: Icons.map_rounded, label: '지도'),
-                    _MapGroupTab(icon: Icons.place_rounded, label: '장소'),
-                  ],
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );

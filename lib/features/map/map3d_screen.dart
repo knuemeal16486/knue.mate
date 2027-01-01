@@ -380,7 +380,11 @@ class _Map3dScreenState extends State<Map3dScreen> with WidgetsBindingObserver {
         if (!didPop && widget.onClose == null) _call({'t': 'back'});
       },
       child: Scaffold(
-        backgroundColor: dark ? const Color(0xFF1C1C1E) : const Color(0xFFCFE3E8),
+        // 탭에 끼우면 캠퍼스맵 막대 뒤로 이 색이 보인다. 어두운 화면에서 막대와
+        // 같은 색이면 둥근 모서리가 묻히고 하늘과의 경계만 곧게 남는다.
+        backgroundColor: dark && widget.onClose == null
+            ? const Color(0xFF1C1C1E)
+            : const Color(0xFFCFE3E8),
         body: SafeArea(
           bottom: false,
           child: frame != null

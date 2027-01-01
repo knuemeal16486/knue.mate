@@ -137,20 +137,29 @@ class AppleAppBarFlexibleSpace extends StatelessWidget {
   final BorderRadiusGeometry? borderRadius;
   final bool hasBottomBorder;
 
+  /// 넣으면 홈처럼 날씨 빛깔과 눈·비가 나온다.
+  final KnueWeatherInfo? weather;
+
   const AppleAppBarFlexibleSpace({
     super.key,
     required this.themeColor,
     this.isDark = false,
-    this.borderRadius,
+    this.borderRadius = KnueTokens.headerRadius,
     this.hasBottomBorder = true,
+    this.weather,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         borderRadius: borderRadius,
-        gradient: KnuePearl.headerGradient(themeColor, isDark),
+        gradient: KnueWeatherAtmosphere.headerGradient(
+          themeColor,
+          isDark,
+          weather,
+        ),
         border: hasBottomBorder
             ? Border(
                 bottom: BorderSide(
@@ -162,6 +171,10 @@ class AppleAppBarFlexibleSpace extends StatelessWidget {
               )
             : null,
       ),
+      // 그릴 입자가 없으면 크기가 0이라, 채워 두지 않으면 색까지 함께 사라진다.
+      child: weather == null
+          ? null
+          : SizedBox.expand(child: WeatherParticlesOverlay(weather: weather)),
     );
   }
 }
@@ -256,6 +269,12 @@ class KnueTokens {
   static const Color captionDark = Color(0xFF8E8E93);
   static const Color captionLight = Color(0xFF6E6E73);
   static Color caption(bool isDark) => isDark ? captionDark : captionLight;
+
+  /// 화면 맨 위 머리글의 아래 모서리. 홈과 나머지 탭이 같은 모양이다.
+  /// 28이던 것을 줄였다 — 얇은 막대를 그만큼 깎으면 두꺼워 보인다.
+  static const BorderRadius headerRadius = BorderRadius.vertical(
+    bottom: Radius.circular(18),
+  );
 
   /// 표준 라운드.
   static const double radiusCard = 14;
@@ -910,11 +929,15 @@ class WeatherParticlesOverlay extends StatefulWidget {
   /// 테스트용(벚꽃 철 판정). 비우면 지금 시각.
   final DateTime? now;
 
+  /// 눈·비·바람 색. 흰 바탕에선 흰 눈이 안 보여서 따로 준다.
+  final Color color;
+
   const WeatherParticlesOverlay({
     super.key,
     required this.weather,
     this.burstNotifier,
     this.now,
+    this.color = Colors.white,
   });
 
   @override
@@ -1157,6 +1180,7 @@ class _WeatherParticlesOverlayState extends State<WeatherParticlesOverlay>
               windFactor: w?.windFactor ?? 0,
               burst: _activeBurst,
               petals: _petals,
+              color: widget.color,
             ),
             size: Size.infinite,
           ),
@@ -1177,6 +1201,7 @@ class _WeatherParticlePainter extends CustomPainter {
 
   /// 참이면 낙엽 자리에 벚꽃잎을 그린다.
   final bool petals;
+  final Color color;
 
   static const List<Color> _petalColors = [
     Color(0xFFFFCBDB), // 벚꽃 분홍
@@ -1207,6 +1232,7 @@ class _WeatherParticlePainter extends CustomPainter {
     this.windFactor = 0,
     this.burst,
     this.petals = false,
+    required this.color,
   });
 
   List<Color> get _leafColors => petals ? _petalColors : _autumnLeafColors;
@@ -1280,7 +1306,7 @@ class _WeatherParticlePainter extends CustomPainter {
         ..shader = LinearGradient(
           colors: [
             Colors.transparent,
-            Colors.white.withValues(alpha: baseAlpha * 0.36),
+            color.withValues(alpha: baseAlpha * 0.36),
             Colors.transparent,
           ],
           stops: const [0.0, 0.55, 1.0],
@@ -1291,7 +1317,7 @@ class _WeatherParticlePainter extends CustomPainter {
       slipPaint.shader = LinearGradient(
         colors: [
           Colors.transparent,
-          Colors.white.withValues(alpha: baseAlpha * 0.72),
+          color.withValues(alpha: baseAlpha * 0.72),
           Colors.transparent,
         ],
         stops: const [0.0, 0.62, 1.0],
@@ -1337,7 +1363,7 @@ class _WeatherParticlePainter extends CustomPainter {
             : isNear
             ? 1.3
             : 0.85
-        ..color = Colors.white.withValues(alpha: p.opacity * 0.52);
+        ..color = color.withValues(alpha: p.opacity * 0.52);
       canvas.drawLine(Offset(topX, topY), Offset(midX, midY), tailPaint);
 
       headPaint
@@ -1346,7 +1372,7 @@ class _WeatherParticlePainter extends CustomPainter {
             : isNear
             ? 1.65
             : 1.1
-        ..color = Colors.white.withValues(alpha: p.opacity);
+        ..color = color.withValues(alpha: p.opacity);
       canvas.drawLine(Offset(midX, midY), Offset(headX, headY), headPaint);
 
       // 근경 빗방울이 하단에 닿을 때 물방울 파문 (강우일수록 선명, 보슬비는 생략)
@@ -1357,7 +1383,7 @@ class _WeatherParticlePainter extends CustomPainter {
           1.0,
         );
         if (alpha > 0.01) {
-          splashPaint.color = Colors.white.withValues(alpha: alpha);
+          splashPaint.color = color.withValues(alpha: alpha);
           canvas.drawOval(
             Rect.fromCenter(
               center: Offset(headX, size.height - 3),
@@ -1367,7 +1393,7 @@ class _WeatherParticlePainter extends CustomPainter {
             splashPaint,
           );
           if (heavy || intensity == WeatherPrecipIntensity.heavy) {
-            mistDotPaint.color = Colors.white.withValues(alpha: alpha * 0.75);
+            mistDotPaint.color = color.withValues(alpha: alpha * 0.75);
             final bounceY = size.height - 4 - math.sin(s * math.pi) * 6.5;
             canvas.drawCircle(
               Offset(headX - 3 - s * 4, bounceY),
@@ -1533,10 +1559,10 @@ class _WeatherParticlePainter extends CustomPainter {
       final x = (rawX % spanX + spanX) % spanX - 12;
 
       if (p.layer == 0) {
-        fillPaint.color = Colors.white.withValues(alpha: p.opacity);
+        fillPaint.color = color.withValues(alpha: p.opacity);
         canvas.drawCircle(Offset(x, y), p.size, fillPaint);
         if (p.size > 2.4) {
-          haloPaint.color = Colors.white.withValues(alpha: p.opacity * 0.35);
+          haloPaint.color = color.withValues(alpha: p.opacity * 0.35);
           canvas.drawCircle(Offset(x, y), p.size + 1.1, haloPaint);
         }
       } else {
@@ -1566,7 +1592,7 @@ class _WeatherParticlePainter extends CustomPainter {
   ) {
     crystalPaint
       ..strokeWidth = 0.95
-      ..color = Colors.white.withValues(alpha: opacity);
+      ..color = color.withValues(alpha: opacity);
 
     canvas.save();
     canvas.translate(center.dx, center.dy);
@@ -1626,7 +1652,7 @@ class _WeatherParticlePainter extends CustomPainter {
           math.sin(t * math.pi * 2 + p.phase * 8) * 5.0;
       final fade = math.sin(t * math.pi).clamp(0.0, 1.0);
       if (fade <= 0.01) continue;
-      motePaint.color = Colors.white.withValues(alpha: p.opacity * fade);
+      motePaint.color = color.withValues(alpha: p.opacity * fade);
       canvas.drawCircle(Offset(x, y), p.size, motePaint);
     }
 
@@ -1752,7 +1778,7 @@ class _WeatherParticlePainter extends CustomPainter {
           final t = (age - i * 0.16).clamp(0.0, 1.0);
           if (t <= 0) continue;
           final a = (1.0 - t) * 0.42;
-          ripple.color = Colors.white.withValues(alpha: a);
+          ripple.color = color.withValues(alpha: a);
           canvas.drawOval(
             Rect.fromCenter(
               center: pos,
@@ -1767,7 +1793,7 @@ class _WeatherParticlePainter extends CustomPainter {
           final dir = (i - 1.5) * 0.55;
           final dx = dir * age * 28;
           final dy = -math.sin(age * math.pi) * 16 + age * 8;
-          drop.color = Colors.white.withValues(alpha: fade * 0.55);
+          drop.color = color.withValues(alpha: fade * 0.55);
           canvas.drawCircle(pos + Offset(dx, dy), 1.35, drop);
         }
         break;
@@ -1805,7 +1831,7 @@ class _WeatherParticlePainter extends CustomPainter {
         final airPuff = Paint()
           ..style = PaintingStyle.fill
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8)
-          ..color = Colors.white.withValues(alpha: fade * 0.18);
+          ..color = color.withValues(alpha: fade * 0.18);
         canvas.drawOval(
           Rect.fromCenter(
             center: pos + Offset(age * (28 + windFactor * 26), -age * 4),

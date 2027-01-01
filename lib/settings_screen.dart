@@ -307,9 +307,13 @@ class _SettingsPageState extends State<SettingsPage> {
               "설정",
               style: KnueTokens.appBarTitleStyle(currentColor),
             ),
-            flexibleSpace: AppleAppBarFlexibleSpace(
-              themeColor: currentColor,
-              isDark: isDark,
+            flexibleSpace: ValueListenableBuilder<KnueWeatherInfo?>(
+              valueListenable: currentWeatherNotifier,
+              builder: (context, weather, _) => AppleAppBarFlexibleSpace(
+                themeColor: currentColor,
+                isDark: isDark,
+                weather: weather,
+              ),
             ),
           ),
           SliverList(

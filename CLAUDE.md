@@ -757,7 +757,21 @@ Flutter를 올리면 `refresh_indicator.dart`의 `_kDragContainerExtentPercentag
   `greeting_text_test`가 빠진 것을 잡는다. 같은 글자로 거르는 곳(`_kVacationExcludedGreetings`·`pickGreeting`)도 `\n`까지 똑같이 적는다.
   원격 문구(`app_settings/home_greeting`)도 같은 규칙이다.
 - **벚꽃**: 3/25~4/14(`isCherryBlossomSeason`)엔 날씨 입자의 낙엽을 꽃잎으로 바꾸고, 바람 없는 맑은·흐린 날에도 7장만 날린다.
-  비·눈이 먼저다. 홈·식단·버스 머리글이 같은 오버레이라 세 곳 다 나온다.
+  비·눈이 먼저다. 홈·식단·버스·설정 머리글이 같은 오버레이라 네 곳 다 나온다(캠퍼스맵 상단은 눈·비만).
+
+## 탭 상단 — 둥근 모서리와 날씨 (2027-01-02)
+
+- 아래 모서리는 `KnueTokens.headerRadius`(18) 하나다. 홈·식단·버스·캠퍼스맵이 쓰고, `AppleAppBarFlexibleSpace`(설정·공지와 하위 화면)는 기본값이다.
+  홈의 28을 모든 탭에 쓰니 얇은 막대가 두꺼워 보여서 줄였다(사용자 요청). 높이는 어느 화면도 늘리지 않았다 — 모서리만 깎는다.
+- 눈·비는 홈·식단·버스·설정·캠퍼스맵에 나온다. `AppleAppBarFlexibleSpace`는 `weather`를 넘긴 곳만 나온다(지금은 설정 하나).
+  날씨는 **홈이 받아** `currentWeatherNotifier`에 넣는다 — 다른 탭은 따로 받지 않는다.
+  `WeatherParticlesOverlay`는 맑고 바람 없는 날 크기가 0이다 — 배경 `Container`의 자식으로 두면 배경까지 사라지므로 `SizedBox.expand`로 감싼다.
+- 캠퍼스맵 상단은 바탕색을 그대로 두고 눈·비만 그린다(사용자 결정). 바람까지 그리면 추운 철 내내 지도 위에서 쉬지 않고 돈다.
+  흰 판에 흰 눈이 안 보여서 밝은 모드에선 `WeatherParticlesOverlay.color`로 푸른 회색을 준다. 막대 뒤로 지나가는 것이 없어 흐림(`BackdropFilter`)은
+  뺐다 — 두면 눈이 오는 동안 매 프레임 다시 흐린다. 탭에 끼운 3D 지도는 어두운 모드에서도 바탕이 하늘색이다 — 막대와 같은 색이면 둥근 모서리가 묻힌다.
+- 식단 상단의 색과 눈·비는 `FlexibleSpaceBar` **밖**에 둔다. 안에 두면 위로 밀어 접을 때 같이 투명해진다. 접혔을 때 투명해진 식당 단추는
+  눌리지 않게 막는다(`IgnorePointer` — 예전엔 안 보이는 단추가 눌려 식당이 바뀌었다).
+- 새 탭·머리글을 만들면 `tab_header_test`에 더한다.
 
 ## 건물 층별 보기 (2026-12-18)
 

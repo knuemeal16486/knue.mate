@@ -836,7 +836,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       decoration: BoxDecoration(
         // 청람밥상 앱바와 같은 펄 공식 + 날씨 앰비언트(비, 바람, 눈 등) 미세 조색
         gradient: KnueWeatherAtmosphere.headerGradient(color, isDark, _weather),
-        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
+        borderRadius: KnueTokens.headerRadius,
       ),
       child: Listener(
         behavior: HitTestBehavior.translucent,

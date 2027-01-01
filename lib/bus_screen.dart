@@ -477,7 +477,8 @@ class _BusAppScreenState extends State<BusAppScreen>
             flexibleSpace: ValueListenableBuilder<KnueWeatherInfo?>(
               valueListenable: currentWeatherNotifier,
               builder: (context, weather, _) {
-                return ClipRect(
+                return ClipRRect(
+                  borderRadius: KnueTokens.headerRadius,
                   child: Listener(
                     behavior: HitTestBehavior.translucent,
                     onPointerDown: (e) =>
@@ -487,6 +488,7 @@ class _BusAppScreenState extends State<BusAppScreen>
                         Positioned.fill(
                           child: DecoratedBox(
                             decoration: BoxDecoration(
+                              borderRadius: KnueTokens.headerRadius,
                               gradient: KnueWeatherAtmosphere.headerGradient(
                                 color,
                                 isDark,
