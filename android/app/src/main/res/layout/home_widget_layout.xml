@@ -81,6 +81,21 @@
                 android:textColor="#999999"
                 android:includeFontPadding="false"
                 android:maxLines="1" />
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
+            <ImageView
+                android:id="@+id/meal_side_toggle"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
+                android:padding="6dp"
+                android:background="@drawable/widget_chip"
+                android:contentDescription="식당 바꾸기"
+                android:src="@drawable/ic_widget_swap"
+                android:visibility="gone" />
         </LinearLayout>
 
         <LinearLayout
@@ -94,6 +109,7 @@
                 android:id="@+id/meal_top"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:paddingEnd="28dp"
                 android:paddingBottom="8dp"
                 android:orientation="vertical">
 
@@ -134,14 +150,16 @@
 
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="0dp"
+                android:layout_weight="1"
                 android:orientation="horizontal">
 
                 <TextView
                     android:id="@+id/widget_menu"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="match_parent"
                     android:layout_weight="1"
+                    android:fontFamily="sans-serif-medium"
                     android:text="쌀밥\n돈육김치찌개\n계란말이"
                     android:textSize="@dimen/widget_text_body"
                     android:textColor="#000000"
@@ -150,6 +168,22 @@
                     android:gravity="top|start"
                     android:includeFontPadding="false"
                     android:ellipsize="end" />
+
+                <TextView
+                    android:id="@+id/widget_menu_col2"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:layout_marginStart="10dp"
+                    android:fontFamily="sans-serif-medium"
+                    android:textSize="@dimen/widget_text_body"
+                    android:textColor="#000000"
+                    android:lineSpacingExtra="3dp"
+                    android:letterSpacing="-0.02"
+                    android:gravity="top|start"
+                    android:includeFontPadding="false"
+                    android:ellipsize="end"
+                    android:visibility="gone" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>

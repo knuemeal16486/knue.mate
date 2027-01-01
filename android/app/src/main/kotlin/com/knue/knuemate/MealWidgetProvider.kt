@@ -7,9 +7,17 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.TextPaint
+import android.text.TextUtils
+import android.text.style.ForegroundColorSpan
+import android.text.style.RelativeSizeSpan
 import android.util.Log
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import es.antonborri.home_widget.HomeWidgetLaunchIntent
@@ -120,8 +128,8 @@ class MealWidgetProvider : HomeWidgetProvider() {
         }
 
         /** 다음에 글이 바뀌는 때: 오늘·내일 끼니가 끝난 1초 뒤, 또는 자정 중 가장 이른 것. */
-        fun nextSwitch(json: String, now: Calendar): Calendar? = try {
-            val meals = source(JSONObject(json), null)?.getJSONArray("meals")
+        fun nextSwitch(json: String, now: Calendar, want: String? = null): Calendar? = try {
+            val meals = source(JSONObject(json), want)?.getJSONArray("meals")
             val candidates = mutableListOf<Calendar>()
             for (offset in 0..1) {
                 val day = (now.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, offset) }
@@ -137,38 +145,166 @@ class MealWidgetProvider : HomeWidgetProvider() {
             null
         }
 
-        // 레이아웃(home_widget_layout.xml)과 맞춘 치수(dp, 글꼴 배율 1 기준).
-        // 에뮬레이터 화면을 재서 정한 값이다(2026-11-23, Pixel 9 Pro): 한국어 글꼴은
-        // 줄 높이가 글자 크기의 1.4배쯤이라 13sp 한 줄이 실제로 약 22dp를 먹는다.
-        // 작게 잡으면 마지막 줄이 말줄임표 없이 반쯤 잘려 보인다.
+        // iOS MealWidget.swift와 맞춘 적응형 글자 크기·줄 간격 규칙.
         private const val PADDING_DP = 14f * 2
         private const val HEADER_DP = 63f      // 큰 끼니(20sp) + 가로 막대 + 식당·날 + 아래 여백(좁은 위젯만)
-        private const val MENU_LINE_DP = 22f   // 13sp 한 줄 + lineSpacingExtra 3dp
+        private const val SIDE_WIDTH_DP = 96f  // 84dp + marginEnd 12dp
+        private const val MENU_SEP = " · "
+        private val MENU_FONT_SIZES = floatArrayOf(16f, 15f, 14f, 13f)
+        private const val MENU_MIN_GAP_DP = 3f
+        private const val COLUMN_GAP_DP = 10f  // widget_menu_col2의 marginStart
+        // 긴 메뉴는 한 줄에 들게 줄인다(iOS minimumScaleFactor). 줄이 바뀌면 마지막 메뉴가 밀려 사라진다.
+        private const val MENU_MIN_SCALE = 0.8f
 
-        /**
-         * 메뉴를 위젯 크기에 맞춘다.
-         *
-         * 한 줄에 하나씩 다 들어가면 그대로 두고, 안 들어가면 "쌀밥 · 김치찌개 · …"처럼
-         * 이어 써서 줄바꿈이 폭을 채우게 한다. 예전엔 늘 한 줄에 하나씩이라
-         * 2×2 위젯에서 메뉴가 4개까지만 보이고 나머지는 반쯤 잘려 나왔다.
-         *
-         * @return 표시할 글과 최대 줄 수(넘치면 말줄임표).
-         */
-        fun fitMenu(menu: String, heightDp: Float, fontScale: Float, headerOnTop: Boolean = true): Pair<String, Int> {
-            val lineDp = MENU_LINE_DP * fontScale
-            val room = heightDp - PADDING_DP - (if (headerOnTop) HEADER_DP * fontScale else 0f)
-            val capacity = (room / lineDp).toInt().coerceAtLeast(1)
-            val lines = menu.split("\n").map { it.trim() }.filter { it.isNotEmpty() }
-            if (lines.size <= capacity) return Pair(lines.joinToString("\n"), capacity)
-            // 줄은 메뉴 **사이**에서만 바뀌게 한다. 한국어는 글자마다 줄을 바꿀 수 있어
-            // "배추김/치"처럼 쪼개지므로, 메뉴 글자 사이에 보이지 않는 연결 문자
-            // (WORD JOINER, U+2060)를 넣고 빈칸은 붙임표 빈칸으로 바꾼다. 가운뎃점도
-            // 앞 메뉴에 붙여 줄 첫머리에 "·"가 오지 않게 한다.
-            val inline = lines.joinToString("\u00A0· ") { item ->
-                item.removePrefix("·").trim().replace(' ', '\u00A0')
-                    .toList().joinToString("\u2060")
+        data class MenuFit(
+            val sizeSp: Float,
+            val rows: Int,
+            val columns: List<List<String>>,
+            val columnWidthPx: Float,
+        )
+
+        // 한국어 글꼴의 줄 높이(에뮬레이터 실측, Pixel 9 Pro). 작게 잡으면 마지막 줄이 반쯤 잘린다.
+        private fun lineHeightDp(sizeSp: Float, fontScale: Float): Float =
+            sizeSp * fontScale * 1.47f
+
+        private fun menuPaint(context: Context, sizeSp: Float) = TextPaint(TextPaint.ANTI_ALIAS_FLAG).apply {
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            textSize = TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_SP, sizeSp, context.resources.displayMetrics,
+            )
+        }
+
+        private fun fitsWidth(paint: TextPaint, lines: List<String>, maxWidthPx: Float): Boolean =
+            lines.all { paint.measureText(it) * MENU_MIN_SCALE <= maxWidthPx }
+
+        private fun menuCapacity(heightDp: Float, sizeSp: Float, fontScale: Float): Int {
+            val lh = lineHeightDp(sizeSp, fontScale)
+            return ((heightDp + MENU_MIN_GAP_DP) / (lh + MENU_MIN_GAP_DP)).toInt().coerceAtLeast(1)
+        }
+
+        private fun isOverflow(cells: List<String>): Boolean {
+            val last = cells.lastOrNull() ?: return false
+            return last.endsWith("개") && (last.startsWith("외 ") || last.contains("${MENU_SEP}외 "))
+        }
+
+        private fun menuFlowLines(
+            items: List<String>,
+            rows: Int,
+            maxWidthPx: Float,
+            measure: (String) -> Float,
+        ): List<String> {
+            val r = rows.coerceAtLeast(1)
+            if (items.size <= r) return items.map { "· $it" }
+            val lines = mutableListOf<MutableList<String>>()
+            for (item in items) {
+                val last = lines.lastOrNull()
+                if (last != null && measure((last + item).joinToString(MENU_SEP)) <= maxWidthPx) {
+                    last.add(item)
+                } else {
+                    lines.add(mutableListOf(item))
+                }
             }
-            return Pair(inline, capacity)
+            if (lines.size <= r) return lines.map { it.joinToString(MENU_SEP) }
+            val kept = lines.take(r).toMutableList()
+            val last = kept.removeAt(kept.lastIndex)
+            var rest = items.size - kept.sumOf { it.size } - last.size
+            while (last.isNotEmpty() && measure((last + "외 ${rest}개").joinToString(MENU_SEP)) > maxWidthPx) {
+                last.removeAt(last.lastIndex)
+                rest += 1
+            }
+            return kept.map { it.joinToString(MENU_SEP) } + (last + "외 ${rest}개").joinToString(MENU_SEP)
+        }
+
+        private fun menuColumns(items: List<String>, rows: Int): List<List<String>> {
+            val r = rows.coerceAtLeast(1)
+            if (items.size <= r) return listOf(items)
+            if (items.size <= r * 2) {
+                val left = (items.size + 1) / 2
+                return listOf(items.take(left), items.drop(left))
+            }
+            val shown = r * 2 - 1
+            return listOf(items.take(r), items.subList(r, shown) + "외 ${items.size - shown}개")
+        }
+
+        private fun fitSmallMenu(
+            context: Context,
+            items: List<String>,
+            widthDp: Float,
+            heightDp: Float,
+            fontScale: Float,
+        ): MenuFit {
+            val dm = context.resources.displayMetrics
+            val roomH = (heightDp - PADDING_DP - HEADER_DP * fontScale).coerceAtLeast(24f)
+            val maxWidthPx = ((widthDp - PADDING_DP).coerceAtLeast(80f)) * dm.density
+            lateinit var fit: MenuFit
+            for (z in MENU_FONT_SIZES) {
+                val paint = menuPaint(context, z)
+                val rows = menuCapacity(roomH, z, fontScale)
+                val lines = menuFlowLines(items, rows, maxWidthPx) { s -> paint.measureText(s) + 4f }
+                fit = MenuFit(z, rows, listOf(lines), maxWidthPx)
+                if (!isOverflow(lines) && fitsWidth(paint, lines, maxWidthPx)) break
+            }
+            return fit
+        }
+
+        private fun fitMediumMenu(
+            context: Context,
+            items: List<String>,
+            widthDp: Float,
+            heightDp: Float,
+            fontScale: Float,
+        ): MenuFit {
+            val roomH = (heightDp - PADDING_DP).coerceAtLeast(24f)
+            val roomW = (widthDp - PADDING_DP - SIDE_WIDTH_DP).coerceAtLeast(80f)
+            val density = context.resources.displayMetrics.density
+            lateinit var fit: MenuFit
+            for (z in MENU_FONT_SIZES) {
+                val rows = menuCapacity(roomH, z, fontScale)
+                val cols = menuColumns(items, rows)
+                val colW = (if (cols.size > 1) (roomW - COLUMN_GAP_DP) / 2 else roomW) * density
+                fit = MenuFit(z, rows, cols, colW)
+                if (!isOverflow(cols.last()) && fitsWidth(menuPaint(context, z), cols.flatten(), colW)) break
+            }
+            return fit
+        }
+
+        private fun formatMenuColumn(
+            context: Context,
+            fit: MenuFit,
+            column: Int,
+            titleColor: Int,
+            mutedColor: Int,
+        ): CharSequence {
+            val sb = SpannableStringBuilder()
+            val paint = menuPaint(context, fit.sizeSp)
+            val maxPx = fit.columnWidthPx - 4f // 잰 폭과 그린 폭의 오차
+            fit.columns[column].forEachIndexed { lineIdx, full ->
+                if (lineIdx > 0) sb.append('\n')
+                val lineStart = sb.length
+                val line = TextUtils.ellipsize(full, paint, maxPx / MENU_MIN_SCALE, TextUtils.TruncateAt.END).toString()
+                val parts = line.split(MENU_SEP)
+                parts.forEachIndexed { i, part ->
+                    if (i > 0) {
+                        val s = sb.length
+                        sb.append(MENU_SEP)
+                        sb.setSpan(ForegroundColorSpan(mutedColor), s, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    }
+                    val start = sb.length
+                    sb.append(part)
+                    val isMore = part.startsWith("외 ") && part.endsWith("개") && i == parts.lastIndex
+                    sb.setSpan(
+                        ForegroundColorSpan(if (isMore) mutedColor else titleColor),
+                        start,
+                        sb.length,
+                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+                    )
+                }
+                val width = paint.measureText(line)
+                if (width > maxPx) {
+                    sb.setSpan(RelativeSizeSpan(maxPx / width), lineStart, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+            }
+            return sb
         }
 
         /** 큰 머리글로 쓸 끼니와 날. "오늘 점심" → ("점심", "오늘"). iOS mealHeaderParts와 같다. */
@@ -184,10 +320,9 @@ class MealWidgetProvider : HomeWidgetProvider() {
         fun isMessage(menu: String): Boolean =
             menu.split("\n").none { it.trim().startsWith("·") }
 
-        /** 메뉴 줄의 "· " 머리를 뗀다(막대가 대신한다). */
-        fun stripBullets(menu: String): String =
+        /** 메뉴 줄의 "· " 머리를 뗀다. */
+        fun menuItems(menu: String): List<String> =
             menu.split("\n").map { it.trim().removePrefix("·").trim() }.filter { it.isNotEmpty() }
-                .joinToString("\n")
     }
 
     // 사용자가 위젯 크기를 바꾸면 메뉴를 새 크기에 맞춰 다시 그린다.
@@ -250,23 +385,54 @@ class MealWidgetProvider : HomeWidgetProvider() {
                 colors.applyBar(views, if (wide) R.id.meal_side_line else R.id.meal_top_line, colors.accent, 255)
                 // 안내 문구(앱을 열어야 함·운영 안 함)면 흐리게 그대로.
                 val message = isMessage(menu)
-                // 세로 화면 기준 높이(MAX_HEIGHT). 값이 없으면 2×2 정도로 본다.
                 val heightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
                     .takeIf { it > 0 }?.toFloat() ?: 150f
-                val (menuText, maxLines) = fitMenu(
-                    if (message) menu else stripBullets(menu), heightDp,
-                    context.resources.configuration.fontScale, headerOnTop = !wide,
-                )
-                views.setTextViewText(R.id.widget_menu, menuText)
-                views.setInt(R.id.widget_menu, "setMaxLines", maxLines)
-                views.setTextColor(R.id.widget_menu, if (message) subColor else textColor)
+                val widthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
+                    .takeIf { it > 0 }?.toFloat() ?: (if (wide) 320f else 155f)
+                val fontScale = context.resources.configuration.fontScale
 
-                // 식당 바꾸기 버튼 — 식당이 둘 이상일 때만. 앱을 열지 않고 바꾼다.
+                if (message) {
+                    views.setViewVisibility(R.id.widget_menu_col2, View.GONE)
+                    views.setTextViewText(R.id.widget_menu, menu)
+                    views.setTextViewTextSize(R.id.widget_menu, TypedValue.COMPLEX_UNIT_SP, 13f)
+                    views.setInt(R.id.widget_menu, "setMaxLines", 6)
+                    views.setTextColor(R.id.widget_menu, subColor)
+                } else {
+                    val items = menuItems(menu)
+                    val fit = if (wide) {
+                        fitMediumMenu(context, items, widthDp, heightDp, fontScale)
+                    } else {
+                        fitSmallMenu(context, items, widthDp, heightDp, fontScale)
+                    }
+                    val twoColumns = fit.columns.size > 1
+
+                    views.setTextViewText(R.id.widget_menu, formatMenuColumn(context, fit, 0, textColor, colors.muted))
+                    views.setTextViewTextSize(R.id.widget_menu, TypedValue.COMPLEX_UNIT_SP, fit.sizeSp)
+                    views.setInt(R.id.widget_menu, "setMaxLines", fit.rows)
+
+                    if (twoColumns) {
+                        views.setViewVisibility(R.id.widget_menu_col2, View.VISIBLE)
+                        views.setTextViewText(R.id.widget_menu_col2, formatMenuColumn(context, fit, 1, textColor, colors.muted))
+                        views.setTextViewTextSize(R.id.widget_menu_col2, TypedValue.COMPLEX_UNIT_SP, fit.sizeSp)
+                        views.setInt(R.id.widget_menu_col2, "setMaxLines", fit.rows)
+                    } else {
+                        views.setViewVisibility(R.id.widget_menu_col2, View.GONE)
+                    }
+                }
+
+                // 식당 바꾸기 버튼 — 넓은 위젯은 왼쪽 칸 하단, 좁은 위젯은 오른쪽 위.
                 val canToggle = week != null && nextSource(week, null) != null
-                views.setViewVisibility(R.id.meal_toggle, if (canToggle) View.VISIBLE else View.GONE)
-                if (canToggle) {
+                val showTopToggle = canToggle && !wide
+                val showSideToggle = canToggle && wide
+                views.setViewVisibility(R.id.meal_toggle, if (showTopToggle) View.VISIBLE else View.GONE)
+                views.setViewVisibility(R.id.meal_side_toggle, if (showSideToggle) View.VISIBLE else View.GONE)
+                if (showTopToggle) {
                     views.setInt(R.id.meal_toggle, "setColorFilter", colors.muted)
                     views.setOnClickPendingIntent(R.id.meal_toggle, toggleIntent(context))
+                }
+                if (showSideToggle) {
+                    views.setInt(R.id.meal_side_toggle, "setColorFilter", colors.muted)
+                    views.setOnClickPendingIntent(R.id.meal_side_toggle, toggleIntent(context))
                 }
 
                 // 위젯을 누르면 앱이 knuemate://meal 로 열린다.
@@ -330,7 +496,7 @@ class MealWidgetProvider : HomeWidgetProvider() {
     /** 끼니가 끝나는 때(또는 자정)에 다시 그린다. 정확 알람이 아니라 권한이 필요 없다. */
     private fun scheduleNext(context: Context, widgetData: SharedPreferences) {
         val json = widgetData.getString(MEAL_WEEK_KEY, null) ?: return
-        val at = nextSwitch(json, Calendar.getInstance()) ?: return
+        val at = nextSwitch(json, Calendar.getInstance(), widgetData.getString(SOURCE_KEY, null)) ?: return
         try {
             (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager)
                 .set(AlarmManager.RTC, at.timeInMillis, tickIntent(context))

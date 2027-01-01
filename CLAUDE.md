@@ -639,7 +639,10 @@ cron-job.org가 수집과 같은 토큰으로 매시 23분에 `workflow_dispatch
   색 목록은 Swift·Kotlin에 따로 있어 일관성 테스트가 맞춰 본다). 앱이 공지 캐시를 바꿀
   때(`NoticeCache.save`)·즐겨찾기를 바꿀 때 `notice_rows_json`을 넣는다. **iOS
   위젯은 수집 파일(GitHub Pages)을 직접 받는다**(1시간, 지문이 바뀐 게시판만) —
-  비상 직접 모드(`notice_feed_direct`)면 받지 않는다. Android는 받지 않는다.
+  비상 직접 모드(`notice_feed_direct`)면 받지 않는다. Android 위젯도 같은 규칙으로 받는다(그릴 때, 15분에 한 번까지).
+  `notice_collected_at`은 **수집한 시각**이다(`noticeWidgetCollectedAt`) — 지금 시각을 넣으면 수집이 멈춰도 늦어짐 안내가 안 뜬다.
+- Android 식단 위젯은 한 `TextView`에 여러 줄을 넣으므로 긴 메뉴는 폭을 재서 줄여 넣는다(`formatMenuColumn`).
+  줄이 바뀌면 마지막 메뉴가 말없이 사라진다. 공지 위젯의 모자라는 줄은 `GONE`이 아니라 `INVISIBLE`로 자리를 지킨다.
 - **위젯은 학교 서버·Firestore에 요청하지 않는다.** 받는 곳은 `notice_feed_base`뿐.
 - 규칙이 세 곳에 있다: Dart(`lib/home_widgets.dart`, 테스트 있음)·Swift
   (`ios/MealWidget/`)·Kotlin(`BusWidgetProvider.kt`·`NoticeWidgetProvider.kt`).

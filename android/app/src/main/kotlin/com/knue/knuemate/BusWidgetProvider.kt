@@ -12,6 +12,8 @@ import android.os.Bundle
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
+import android.graphics.Typeface
 import android.util.Log
 import android.view.View
 import android.widget.RemoteViews
@@ -255,7 +257,8 @@ open class BusWidgetProvider : HomeWidgetProvider() {
         views.setTextViewText(LABEL_IDS[i], label)
         views.setTextColor(LABEL_IDS[i], colors.title)
         views.setTextViewTextSize(LABEL_IDS[i], android.util.TypedValue.COMPLEX_UNIT_SP, if (wide) 13f else 12f)
-        views.setInt(LABEL_IDS[i], "setMinWidth", if (wide) dpToPx(72) else 0)
+        views.setInt(LABEL_IDS[i], "setMinWidth", if (wide) dpToPx(68) else 0)
+        views.setInt(LABEL_IDS[i], "setMaxWidth", if (wide) dpToPx(80) else dpToPx(64))
     }
 
     private fun dpToPx(dp: Int): Int =
@@ -283,6 +286,10 @@ open class BusWidgetProvider : HomeWidgetProvider() {
             } else if (wide) {
                 val times = SpannableStringBuilder(next[0])
                 times.setSpan(
+                    StyleSpan(Typeface.BOLD),
+                    0, next[0].length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+                )
+                times.setSpan(
                     ForegroundColorSpan(if (hot) colors.highlight else colors.body),
                     0, next[0].length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
                 )
@@ -292,7 +299,14 @@ open class BusWidgetProvider : HomeWidgetProvider() {
                     times.setSpan(ForegroundColorSpan(colors.muted), from, times.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 }
                 views.setTextViewText(TIMES_IDS[i], times)
-                views.setTextViewText(ETA_IDS[i], etaText((minutesOf(next[0]) ?: nowMin) - nowMin))
+                val etaStr = etaText((minutesOf(next[0]) ?: nowMin) - nowMin)
+                if (hot) {
+                    val etaSpan = SpannableStringBuilder(etaStr)
+                    etaSpan.setSpan(StyleSpan(Typeface.BOLD), 0, etaSpan.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    views.setTextViewText(ETA_IDS[i], etaSpan)
+                } else {
+                    views.setTextViewText(ETA_IDS[i], etaStr)
+                }
                 views.setTextColor(ETA_IDS[i], if (hot) colors.highlight else colors.muted)
             } else {
                 views.setTextViewText(TIMES_IDS[i], "")
@@ -333,8 +347,11 @@ open class BusWidgetProvider : HomeWidgetProvider() {
         views.setTextColor(R.id.bus_next_more, colors.muted)
     }
 
-    private fun etaText(min: Int): String =
-        if (min >= 60) "${min / 60}시간 ${min % 60}분 뒤" else "${min}분 뒤"
+    private fun etaText(min: Int): String = when {
+        min <= 0 -> "곧"
+        min >= 60 -> "${min / 60}시간 ${min % 60}분 뒤"
+        else -> "${min}분 뒤"
+    }
 
     /** 다음 출발 분(그 분부터 지난 차) 또는 5분 뒤 중 이른 때. 남은 차가 없으면 내일 00:01. */
     private fun scheduleNext(

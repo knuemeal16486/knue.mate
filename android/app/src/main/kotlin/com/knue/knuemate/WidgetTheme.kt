@@ -63,15 +63,15 @@ data class WidgetColors(
             val onWallpaper = transparency >= ON_WALLPAPER_TRANSPARENCY
             return WidgetColors(
                 isDark = isDark,
-                background = Color.parseColor(if (isDark) "#1E1E1E" else "#FFFFFF"),
+                background = Color.parseColor(if (isDark) "#1F1F1F" else "#FFFFFF"),
                 alpha = ((1.0f - transparency) * 255).toInt().coerceIn(0, 255),
                 title = Color.parseColor(if (isDark) "#FFFFFF" else "#000000"),
-                body = Color.parseColor(if (isDark) "#BBBBBB" else "#555555"),
+                body = Color.parseColor(if (isDark) "#CCCCCC" else "#333333"),
                 muted = Color.parseColor(
                     when {
                         onWallpaper -> if (isDark) "#CCCCCC" else "#383838"
-                        isDark -> "#888888"
-                        else -> "#999999"
+                        isDark -> "#8E8E8E"
+                        else -> "#8C8C8C"
                     },
                 ),
                 // 앱 테마 색(lib/home_widgets.dart pushWidgetAccent). 없거나 틀리면 기본 파랑.

@@ -1,5 +1,7 @@
 package com.knue.knuemate
 
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver
@@ -28,6 +30,26 @@ class AlarmBootReceiver : ScheduledNotificationBootReceiver() {
             return
         }
         super.onReceive(context, intent)
+        refreshActiveWidgets(context)
+    }
+
+    private fun refreshActiveWidgets(context: Context) {
+        val manager = AppWidgetManager.getInstance(context)
+        val providers = arrayOf(
+            MealWidgetProvider::class.java,
+            BusWidgetProvider::class.java,
+            BusNextWidgetProvider::class.java,
+            NoticeWidgetProvider::class.java,
+        )
+        for (provider in providers) {
+            val ids = manager.getAppWidgetIds(ComponentName(context, provider))
+            if (ids.isEmpty()) continue
+            context.sendBroadcast(
+                Intent(context, provider)
+                    .setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE)
+                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids),
+            )
+        }
     }
 
     private fun dropPast(json: String, now: Long): String {

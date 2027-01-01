@@ -337,6 +337,9 @@ class NoticeFeed {
           worker(),
       ]);
 
+      // 저장보다 먼저 — NoticeCache.save가 위젯에 이 수집 시각을 넣는다.
+      await prefs.setString(_indexKey, body);
+      boards.value = index.boards;
       if (fresh.isNotEmpty) {
         // 받는 동안 다른 곳이 캐시를 바꿨을 수 있으니 다시 읽어 합친다.
         final merged = mergeNoticeCache(
@@ -347,8 +350,6 @@ class NoticeFeed {
         await NoticeCache.save(merged);
       }
       await prefs.setString(_hashesKey, jsonEncode(hashes));
-      await prefs.setString(_indexKey, body);
-      boards.value = index.boards;
       return _lastOk = fresh.length == todo.length;
     } catch (e) {
       debugPrint('공지 수집 파일 받기 실패: $e');

@@ -74,7 +74,7 @@
         <receiver 
             android:name=".MealWidgetProvider"
             android:exported="true"
-            android:label="KNUE 식단 위젯">
+            android:label="청람 밥상">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="es.antonborri.home_widget.UPDATE" /> 
@@ -86,7 +86,7 @@
         <receiver
             android:name=".BusWidgetProvider"
             android:exported="true"
-            android:label="버스 · 노선별">
+            android:label="학교 출발 버스 · 노선별">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -98,7 +98,7 @@
         <receiver
             android:name=".BusNextWidgetProvider"
             android:exported="true"
-            android:label="버스 · 곧 떠나는 차">
+            android:label="학교 출발 버스 · 곧 떠나는 차">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>

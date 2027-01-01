@@ -168,6 +168,16 @@ void main() {
     expect(kNoticeBoardColorCount, 8);
   });
 
+  test('공지 위젯 기준 시각은 수집한 때이고 뒤로 가지 않는다', () {
+    final old = DateTime.utc(2027, 1, 1, 9), recent = DateTime.utc(2027, 1, 1, 12);
+    expect(noticeWidgetCollectedAt(old), old);
+    expect(noticeWidgetCollectedAt(null), isNull);
+    expect(noticeWidgetCollectedAt(old, shown: recent), recent);
+    expect(noticeWidgetCollectedAt(recent, shown: old), recent);
+    expect(noticeWidgetCollectedAt(null, shown: old), old);
+    expect(noticeWidgetCollectedAt(recent, shown: old, direct: true), isNull);
+  });
+
   group('widgetAccentHex', () {
     test('보통 색은 그대로', () {
       final a = widgetAccentHex(const Color(0xFF2563EB));
@@ -253,7 +263,7 @@ void main() {
       if (call.method == 'saveWidgetData') {
         saved.add((call.arguments as Map)['id'] as String);
       }
-      return true;
+      return call.method == 'getWidgetData' ? null : true;
     });
     await NoticeCache.save([_n('학사공지', '2026-11-20', '새글')]);
     expect(saved, contains(kWidgetNoticeRowsKey));

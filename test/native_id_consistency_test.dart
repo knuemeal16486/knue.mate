@@ -442,6 +442,21 @@ void main() {
         expect(read('$iosDir/WidgetShared.swift'), contains('"$key"'));
         expect(read('$ktDir/WidgetTheme.kt'), contains('"$key"'));
       }
+      expect(read('$ktDir/NoticeWidgetProvider.kt'),
+          contains('"$kWidgetNoticeCollectedAtKey"'));
+    });
+
+    test('Android 위젯 팔레트·2열 메뉴·공지 머리글 구조가 iOS와 맞는다', () {
+      final themeKt = read('$ktDir/WidgetTheme.kt');
+      for (final hex in ['#1F1F1F', '#CCCCCC', '#333333', '#8E8E8E', '#8C8C8C']) {
+        expect(themeKt, contains(hex), reason: hex);
+      }
+      final mealXml = read('android/app/src/main/res/layout/home_widget_layout.xml');
+      expect(mealXml, contains('@+id/widget_menu_col2'));
+      expect(mealXml, contains('@+id/meal_side_toggle'));
+      // 긴 메뉴를 한 줄에 줄여 넣는 비율
+      expect(read('$iosDir/MealWidget.swift'), contains('.minimumScaleFactor(0.8)'));
+      expect(read('$ktDir/MealWidgetProvider.kt'), contains('MENU_MIN_SCALE = 0.8f'));
     });
   });
 }

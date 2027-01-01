@@ -23,17 +23,72 @@
         android:orientation="vertical"
         android:padding="@dimen/widget_padding">
 
-        <TextView
-            android:id="@+id/notice_header"
+        <!-- 낮은 위젯: 한 줄 머리글 -->
+        <LinearLayout
+            android:id="@+id/notice_top_compact"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:paddingBottom="6dp"
-            android:text="공지"
-            android:textSize="@dimen/widget_text_header_small"
-            android:textStyle="bold"
-            android:textColor="#000000"
-            android:includeFontPadding="false"
-            android:maxLines="1" />
+            android:gravity="bottom"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/notice_header"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="공지"
+                android:textSize="@dimen/widget_text_header_small"
+                android:textStyle="bold"
+                android:textColor="#000000"
+                android:includeFontPadding="false"
+                android:maxLines="1" />
+
+            <TextView
+                android:id="@+id/notice_status_compact"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:paddingStart="6dp"
+                android:gravity="end"
+                android:textSize="@dimen/widget_text_caption"
+                android:textColor="#8C8C8C"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:ellipsize="end" />
+        </LinearLayout>
+
+        <!-- 높은 위젯: 두 줄 큰 머리글 -->
+        <LinearLayout
+            android:id="@+id/notice_top_large"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingBottom="10dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/notice_header_large"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="공지"
+                android:textSize="@dimen/widget_text_header_large"
+                android:textStyle="bold"
+                android:textColor="#000000"
+                android:includeFontPadding="false"
+                android:maxLines="1" />
+
+            <TextView
+                android:id="@+id/notice_status_large"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="즐겨찾기 게시판"
+                android:textSize="@dimen/widget_text_sub"
+                android:textColor="#8C8C8C"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:ellipsize="end" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/notice_empty"
@@ -593,7 +648,6 @@
                 android:includeFontPadding="false"
                 android:maxLines="1" />
         </LinearLayout>
-
     </LinearLayout>
 
 </FrameLayout>

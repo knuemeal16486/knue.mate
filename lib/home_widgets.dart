@@ -27,7 +27,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'bus_timetable_data.dart';
 import 'constants.dart' show AppTab, PreferencesService, kIosMealWidgetKind;
-import 'notice_feed.dart' show NoticeFeedSettings;
+import 'notice_feed.dart'
+    show NoticeFeed, NoticeFeedSettings, feedScopeStatus;
 import 'notice_model.dart';
 import 'notice_service.dart' show NoticeCache, kDefaultFavoriteBoards;
 
@@ -36,6 +37,7 @@ const kWidgetNoticeRowsKey = 'notice_rows_json';
 const kWidgetNoticeBoardsKey = 'notice_boards_json';
 const kWidgetNoticeFeedBaseKey = 'notice_feed_base';
 const kWidgetNoticeDirectKey = 'notice_feed_direct';
+const kWidgetNoticeCollectedAtKey = 'notice_collected_at';
 
 /// 위젯 강조색(앱 테마 색). "#RRGGBB" 문자열 — Android·iOS 모두 문자열로 읽는다.
 const kWidgetAccentLightKey = 'accent_light';
@@ -270,6 +272,20 @@ Future<void> pushBusWidgetTimetable() async {
   }
 }
 
+/// 공지 위젯의 "기준" 시각 = 수집기가 마지막으로 모은 때. 순수 함수 — 테스트 대상.
+///
+/// Android 위젯은 수집 파일을 스스로도 받으므로, 이미 적힌 더 새 시각([shown])은
+/// 되돌리지 않는다. 비상 직접 모드는 수집 시각이 뜻이 없어 비운다.
+DateTime? noticeWidgetCollectedAt(
+  DateTime? collected, {
+  DateTime? shown,
+  bool direct = false,
+}) {
+  if (direct) return null;
+  if (collected == null || shown == null) return collected ?? shown;
+  return collected.isAfter(shown) ? collected : shown;
+}
+
 /// 공지 캐시에서 게시판별 최신 글을 골라 위젯 저장소에 넣는다.
 /// 백그라운드 작업에서도 부른다 — 화면(UI)에 기대지 않는다.
 Future<void> pushNoticeWidget() async {
@@ -281,7 +297,16 @@ Future<void> pushNoticeWidget() async {
     final cache = await NoticeCache.load() ?? const <Notice>[];
     final rows = noticeWidgetRows(cache, boards);
     await NoticeFeedSettings.loadCached();
+    await NoticeFeed.loadCachedIndex();
     await HomeWidget.setAppGroupId(_kAppGroupId);
+    final collectedAt = noticeWidgetCollectedAt(
+      feedScopeStatus(NoticeFeed.boards.value, boards.toSet()).oldest,
+      shown: DateTime.tryParse(
+        await HomeWidget.getWidgetData<String>(kWidgetNoticeCollectedAtKey) ??
+            '',
+      ),
+      direct: NoticeFeedSettings.direct,
+    );
     await HomeWidget.saveWidgetData<String>(
       kWidgetNoticeRowsKey,
       jsonEncode(rows.map((r) => r.toJson()).toList()),
@@ -297,6 +322,10 @@ Future<void> pushNoticeWidget() async {
     await HomeWidget.saveWidgetData<bool>(
       kWidgetNoticeDirectKey,
       NoticeFeedSettings.direct,
+    );
+    await HomeWidget.saveWidgetData<String>(
+      kWidgetNoticeCollectedAtKey,
+      collectedAt?.toUtc().toIso8601String(),
     );
     await HomeWidget.updateWidget(
       iOSName: kIosNoticeWidgetKind,
