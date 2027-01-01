@@ -327,10 +327,10 @@ function pageH(h){
   const m=rent(h),mx=Math.max(m||0,perMonth(DORM[0][1]),45);head(esc(nameH(h)),[h.a,h.y&&h.y+'년 준공',h.fl&&h.fl+'층',h.note].filter(Boolean).map(esc).join(' · '),1);
   const W=Math.max(...h.w),chip=(t,q,c)=>q?`<p class="ct">${t}</p><div class="tg ${c}">${q.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:'';
   $('body').innerHTML=`<h3>임대 문의 ${h.ph?`<span class="sm ok">${h.pc?'확인된 번호':'학생 제보 번호'}</span>`:''}</h3>${h.ph?h.ph.map((n,i)=>tel(n,h.ph.length>1?(i?'관리인 또는 비상 연락처':'집주인'):'')).join(''):'<p>앱에 등록된 연락처가 아직 없습니다.</p>'}
-  <h3>시세 <span class="su">${h.sr?esc(h.sr)+' · '+h.sd:h.s?'확인된 시세':''}</span></h3>${h.s?`<table class="pt"><thead><tr><th>방 구조</th><th>보증금</th><th>월세</th><th>관리비</th></tr></thead><tbody>${h.s.map(p=>`<tr><th>${p[0]||'구조 모름'}${p[5]?`<small>${esc(p[5])} 확인</small>`:p[4]>1?`<small>${p[4]}건 평균</small>`:''}</th><td>${p[1]}만</td><td>${p[2]?p[2]+'만':'전세'}</td><td>${p[3]!=null?p[3]+'만':'모름'}</td></tr>`).join('')}</tbody></table>`:h.j?'':'<p>앱에 모인 시세가 아직 없습니다.</p>'}${h.j?h.j.map(j=>`<div class="js"><b>전세 ${j[0]}만</b>${j[1]?esc(j[1]):''}</div>`).join(''):''}
+  <h3>시세 <span class="su">${h.sr?esc(h.sr)+' · '+h.sd:h.s?'확인된 시세':''}</span></h3>${h.s?`<table class="pt"><thead><tr><th>방 구조</th><th>보증금</th><th>월세</th><th>관리비</th></tr></thead><tbody>${h.s.map(p=>`<tr><th>${esc(p[0]||'구조 모름')}${p[5]?`<small>${esc(p[5])} 확인</small>`:p[4]>1?`<small>${esc(p[4])}건 평균</small>`:''}</th><td>${p[1]}만</td><td>${p[2]?p[2]+'만':'전세'}</td><td>${p[3]!=null?p[3]+'만':'모름'}</td></tr>`).join('')}</tbody></table>`:h.j?'':'<p>앱에 모인 시세가 아직 없습니다.</p>'}${h.j?h.j.map(j=>`<div class="js"><b>전세 ${j[0]}만</b>${j[1]?esc(j[1]):''}</div>`).join(''):''}
   ${chip('관리비에 포함',h.u,'')}${chip('좋은 점',h.g,'g')}${chip('아쉬운 점',h.x,'x')}${(h.rv||[]).map(t=>`<blockquote>${esc(t)}</blockquote>`).join('')}
   ${APP?'<button class="lk" data-open="1">앱에서 이 집 열기 (시세 제보, 후기, 비교)</button>':''}
-  <h3>걸어서</h3>${A.LM.map((n,i)=>`<div class="bar"><span>${n}</span><i class="me" style="width:${h.w[i]/W*100}%"></i><b>약 ${min(h.w[i])}분</b></div>`).join('')}
+  <h3>걸어서</h3>${A.LM.map((n,i)=>`<div class="bar"><span>${esc(n)}</span><i class="me" style="width:${h.w[i]/W*100}%"></i><b>약 ${min(h.w[i])}분</b></div>`).join('')}
   ${m?`<h3>한 달 주거비 견주기</h3><div class="bar"><span>이 집${many(h)?' 최저':''}</span><i class="me" style="width:${m/mx*100}%"></i><b>${m}만</b></div>${DORM.map(d=>`<div class="bar"><span>${d[0]}</span><i style="width:${perMonth(d[1])/mx*100}%"></i><b>${perMonth(d[1])}만</b></div>`).join('')}<p>월세에 앱에 적힌 관리비를 더한 값입니다. 관리비를 모르는 집은 월세만 셌습니다. 기숙사는 ${esc(TERM)} 관리비이고, 식비와 공과금은 뺐습니다.</p>`:''}
   <button class="lk" data-zone="${esc(h.z)}">${esc(h.z)} 구역 모두 보기</button>
   <details><summary>직거래 계약 전 확인할 7가지</summary><ol>${TIP.map(t=>`<li>${t}</li>`).join('')}</ol></details>${CR()}`}
@@ -348,7 +348,7 @@ function paint(){
   for(const b of $('seg').children)b.setAttribute('aria-pressed',b.dataset.m===mode);$('qx').hidden=!$('q').value;
   if(way&&!way.pick)pageW();
   else if($('q').value.trim()&&!sel)search();
-  else if(sel)isH(sel)?pageH(sel):sel.pl?(head(esc(sel.n),'',1),$('body').innerHTML=APP?'<p>길찾기를 누르면 걸어서 가는 길과 걸리는 시간을 보여 줍니다.</p>':''):isF(sel)?(head(esc(sel.n),FK[sel.k][2]+' · '+open(sel),1),$('body').innerHTML=(sel.in?`<button class="lk" data-go="${sel.in.n}">${esc(sel.in.n)} 층별 안내 보기</button>`:'')+HN()):pageB(sel);
+  else if(sel)isH(sel)?pageH(sel):sel.pl?(head(esc(sel.n),'',1),$('body').innerHTML=APP?'<p>길찾기를 누르면 걸어서 가는 길과 걸리는 시간을 보여 줍니다.</p>':''):isF(sel)?(head(esc(sel.n),FK[sel.k][2]+' · '+open(sel),1),$('body').innerHTML=(sel.in?`<button class="lk" data-go="${esc(sel.in.n)}">${esc(sel.in.n)} 층별 안내 보기</button>`:'')+HN()):pageB(sel);
   else if(mode==='h')listH();
   else if(mode==='f'){head('편의시설 '+A.F.length+'곳','');$('body').innerHTML=A.F.map((f,i)=>rowF(f,i)).join('')+HN()}
   else{head('건물 '+A.B.length+'곳','');$('body').innerHTML=Object.keys(KC).map(k=>{const q=A.B.filter(b=>b.k===k);return q.length?`<h3>${({'강의':'강의동','학생':'학생회관','부속':'부속 시설','문화':'공연과 전시'})[k]||k}</h3>`+q.map(rowB).join(''):''}).join('')}
