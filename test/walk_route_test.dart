@@ -84,6 +84,10 @@ void main() {
     final back = net.route([const Offset(440, -524)], [const Offset(536, -598)])!;
     expect(back.points.any((p) => (p - const Offset(466.7, -569.3)).distance < 1), isTrue);
     expect(back.meters, inInclusiveRange(120, 170));
+    // 다정관 앞 차도에서 퇴계관 옆을 돌아 그 길로 이어진다
+    final front = net.route([const Offset(515.9, -434)], [const Offset(466.7, -569.3)])!;
+    expect(front.points.any((p) => (p - const Offset(464.0, -517.2)).distance < 2), isTrue);
+    expect(front.meters, lessThan(210));
     // 쪽문 길과 후문 길 끝에서 삼거리까지
     const meet = Offset(342.9, -1176.4);
     expect(net.route([const Offset(531.1, -682.7)], [meet])!.meters, lessThan(700));
