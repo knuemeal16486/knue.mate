@@ -107,7 +107,7 @@ flutter_native_splash:
 flutter_launcher_icons:
   android: "launcher_icon"
   ios: true
-  image_path: "assets/icons/knue_icon.png" # C드라이브 파일을 프로젝트 폴더로 옮겨야 합니다.
+  image_path: "assets/icons/knue_icon_anniversary.png" # 2027년 1월만. 평소엔 knue_icon.png
   min_sdk_android: 21
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

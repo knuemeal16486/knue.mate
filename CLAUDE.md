@@ -44,7 +44,9 @@ Android 리소스 축소: `android.r8.optimizedResourceShrinking=true`(gradle.pr
 `christmas`(KNUE 진초록·Mate 빨강·금별) · `anniversary`(KNUE 초콜릿색·Mate는 분홍 크림 얹은 케이크 무늬 + 불 켠 숫자 1 초 + 색종이, 2027-01-02에 다시 그림) · `spring`(개강, 원래 로고 + 꽃잎 조금) ·
 `halloween`(Mate 주황→보라·KNUE 검정 + 박쥐) · `halloween_night`(짙은 보라 바탕·주황 Mate·달과 박쥐). 스승의 날·추석은 아직 고르는 중.
 만든 도구는 저장소에 없다(그림을 코드로 그려 합성) — 1주년 것만 `~/Work/40_KNUE_Mate/1주년_시안/만드는_코드`에 있고, 나머지를 고치려면 이 PNG를 바탕으로 다시 만든다.
-pubspec 에셋 목록에 없어 앱 안에는 안 들어간다. **지금 앱 아이콘은 원래 로고(`knue_icon.png`)다.**
+pubspec 에셋 목록에 없어 앱 안에는 안 들어간다. **2027년 1월에 나가는 버전의 앱 아이콘은 `anniversary`다**(사용자 결정 — 1월 안에만).
+되돌릴 땐 이 문장을 넣은 커밋(`git log --oneline -- test/app_icon_test.dart`)을 `git revert`한다 — `knue_icon.png`로 다시 만들면 파일 6개가 예전과 달라진다.
+1월 25일부터 `app_icon_test`가 깨져서 잊지 않게 한다(그때 만드는 버전은 심사를 거쳐 2월에 나간다).
 **아이콘은 날짜에 맞춰 저절로 바꿀 수 없다**: iOS는 사용자가 고를 때만 바꿀 수 있고(바꿀 때마다 시스템 알림 창), Android activity-alias는 런처에 따라
 홈 아이콘이 빠지거나 앱이 닫힐 수 있다. 그래서 그 달에 나가는 업데이트로 바꾸고 다음 업데이트로 되돌린다.
 
