@@ -25,7 +25,7 @@ flutter build apk --debug    # 실제로 빌드되는지
   `flutter build appbundle --release --dart-define=MAP3D_URL=https://knue-mate-map3d.pages.dev/map3d/2/`
 - [ ] Codemagic 빌드 인자에도 같은 `--dart-define`이 있다. 빌드 전 단계에 위 확인 명령을 넣는다.
 - [ ] **출시용 빌드**를 실제 폰에 깔아 확인한다(디버그 빌드로는 안 드러난다):
-  - 캠퍼스맵의 3D 버튼을 누르면 새 지도가 열리고, 뒤로가기로 돌아온다
+  - 지도 탭을 열면 새 3D 지도가 바로 나온다. 검색창 왼쪽 단추로 닫으면 기존 지도가, 3D 버튼을 누르면 다시 새 지도가 나온다
   - 버스 시간표에서 몇 분 뒤 차에 알람을 걸면 그 시각에 울린다(앱을 끈 채로)
   - 이전 버전 위에 덮어 깔았을 때 지난 알람이 한꺼번에 울리지 않는다
 

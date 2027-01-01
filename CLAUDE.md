@@ -827,7 +827,8 @@ Flutter를 올리면 `refresh_indicator.dart`의 `_kDragContainerExtentPercentag
 `facilityStatus`가 지금 시각으로 영업 중·곧 닫음(30분 안)·닫힘·24시간을 낸다. 목록 칩·"지금 연 곳" 필터·시설 상세가 쓴다.
 `MapFacility.detail` 글자는 그 구조에서 만들어진다 — 시간을 고칠 땐 `hours`만 고친다(`test/facility_data_test.dart`의 글자도).
 방학 값(`vacation`)이 있으면 방학에 그 값을 쓴다: 겨울은 날짜 규칙(`isWinterVacation`), 여름은 기기에 저장된 학사일정
-(`isVacationOn`). 새 요청은 없다. **공휴일은 모른다** — 주말 휴무 시설이 공휴일에 "영업 중"으로 뜬다.
+(`isVacationOn`). 새 요청은 없다. **공휴일은 일요일과 같다고 본다**
+(`isKoreanHoliday`, `lib/korean_holidays.dart`). 공휴일이거나 방학 시간을 모르는 방학이면 평소와 다를 수 있다고 알린다(`facilityUnusualDay`).
 ⚠️ 13곳의 값은 예전 글자를 그대로 옮긴 것이고 출처를 모른다(기숙사 식당 07:00~19:00 등). 사용자가 실제 시간(학기/방학)을 확인해 주기로 했다.
 그래서 목록 위·상세에 `kFacilityHoursCaveat`("아직 확인 중이에요")를 띄운다 — 확인되면 문구를 되돌린다.
 시간을 모르는 시설에는 칩을 붙이지 않는다.
