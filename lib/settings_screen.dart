@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'constants.dart';
+import 'features/guide/feature_guide_screen.dart';
 import 'firebase_sync_service.dart';
 import 'meal_widget.dart' show clearMealWidgetSourceOverride;
 import 'tab_edit_screen.dart';
@@ -323,6 +324,22 @@ class _SettingsPageState extends State<SettingsPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    _buildInsetGroup(isDark, [
+                      _buildGroupedRow(
+                        context: context,
+                        icon: Icons.explore_rounded,
+                        title: "모든 기능 톺아보기",
+                        subtitle: "기능마다 쓰는 법과 숨은 재미",
+                        iconColor: KnueTokens.inkAt(4, isDark),
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (c) => const FeatureGuideScreen(),
+                          ),
+                        ),
+                      ),
+                    ]),
+                    const SizedBox(height: 20),
                     const KnueSectionHeader(title: "맞춤 설정"),
                     _buildInsetGroup(isDark, [
                       _buildGroupedRow(

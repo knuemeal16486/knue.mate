@@ -922,12 +922,24 @@ Firestore 구독, 런 탭 타이머는 다른 탭으로 가면 같이 끝난다.
 ## 설정 탭 (2026-11-25)
 
 `lib/settings_screen.dart`(예전엔 4천 줄짜리 meal_screen.dart 안에 있었다). 첫 화면은 목록 위주 —
-하단 탭 순서·공지 알림·**홈 위젯**(별도 화면)·앱 테마·테마 색·앱 정보.
+모든 기능 톺아보기(맨 위, 아래 절)·하단 탭 순서·공지 알림·**홈 위젯**(별도 화면)·앱 테마·테마 색·앱 정보.
 
 - **설정 초기화는 설정 키만 지운다**(`PreferencesService.resetSettings`, 키 목록 `kSettingKeys`). 예전 `clearAll`은
   `prefs.clear()`라 **개인 일정·D-day·식단/공지 캐시·학교 요청 간격(PersistentThrottle)·알림 기록**까지 지웠다.
   누르면 확인 창을 먼저 띄운다. 설정 키를 새로 만들면 `kSettingKeys`에 넣는다(`test/settings_test.dart`).
 - "위젯에 테스트 데이터 넣기"(`testBasicWidgetFunction`)는 관리자 메뉴(버전 7번 탭)에만 있다.
+
+## 모든 기능 톺아보기 (2027-01-02)
+
+설정 맨 위의 줄. 숨은 재미와 기능마다 쓰는 법을 한 화면에서 펼쳐 보고 찾는다. 글은 `lib/features/guide/feature_guide.dart`의
+`kFeatureGuide` 하나이고 화면(`feature_guide_screen.dart`)은 그것을 그리기만 한다. 요청·저장 없음.
+
+- **기능을 더하거나 단추 이름을 바꾸면 이 글도 고친다.** 작은따옴표(`'…'`) 안은 화면에 실제로 있는 글자다 — `feature_guide_test`가 코드에서
+  찾아 없으면 깨진다. 학생이 입력하는 말은 큰따옴표(`“…”`)에 쓴다.
+- 기기마다 다른 것은 `only`로 가른다: `GuideOnly.android`·`ios`, 새 3D 지도가 있어야 되는 것은 `map3d`. **아이폰 화면에는 '안드로이드'라는 말을
+  쓰지 않는다**(App Store 심사 지침 2.3.10 — 테스트가 잡는다).
+- 찾기는 띄어쓰기를 가리지 않고, 붙여 쓴 두 낱말(“버스알람”)과 알람·알림을 같게 본다(`searchGuide`).
+- 관리자·개발자 기능(들어가는 법 포함)은 적지 않는다.
 
 ## 사용 통계 (2026-11-15)
 
