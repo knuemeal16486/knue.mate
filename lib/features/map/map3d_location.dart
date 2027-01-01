@@ -8,7 +8,7 @@ import '../../housing_model.dart' show lonLatToHousingWorld;
 
 /// 3D 캠퍼스맵으로 만든 땅(앱 지도 좌표, 동·남쪽이 +). 학교, 원룸촌, 서호아파트,
 /// 정문 쪽 월탄1리와 후문 쪽 탑연삼거리까지다. 이 안에 있을 때만 내 위치를 보여 준다.
-const Rect2 kMap3dArea = (left: -570, top: -1181, right: 1231, bottom: 670);
+const Rect2 kMap3dArea = (left: -570, top: -1240, right: 1231, bottom: 670);
 typedef Rect2 = ({double left, double top, double right, double bottom});
 
 /// 이보다 오차가 크면 점을 찍지 않는다. 건물 하나를 가리키지 못한다.

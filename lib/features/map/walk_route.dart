@@ -13,8 +13,9 @@ import 'dart:ui' show Offset;
 const List<List<Offset>> kWalkLinks = [
   // 청운길 쪽 샛길 끝 ↔ 월탄3길 끝
   [Offset(202.2, -60.6), Offset(192.9, -40.6)],
-  // 대학본부 쪽 샛길 끝 ↔ 자연빌·가온빌 사이 골목 ↔ 월탄3길. 샛길과 골목 사이는 계단이다(사용자 확인)
-  [Offset(147.5, 86.7), Offset(142, 98), Offset(101, 98), Offset(106, 123)],
+  // 대학본부 쪽 샛길 ↔ 나무 계단(곧다, 사용자 확인) ↔ 자연빌·가온빌 사이 골목 ↔ 월탄3길.
+  // 계단 자리는 3D 지도의 STAIR(assets/map3d/index.html)와 같다
+  [Offset(177.2, 101.8), Offset(170, 96.2), Offset(141.9, 96.1), Offset(101, 98), Offset(106, 123)],
   // 월탄1길 ↔ 교원빌라 골목
   [
     Offset(-20.6, -15.5), Offset(-18.2, -1.4), Offset(-23.8, 7.8), Offset(-39.2, 14), //

@@ -104,7 +104,7 @@ void main() {
     });
 
     test('경계에서는 깜빡이지 않게 나갈 때 30m를 봐준다', () {
-      const lon = 127.3580, edge = 36.6092 + 1181 / 111320; // 북쪽 끝
+      const lon = 127.3580, edge = 36.6092 + 1240 / 111320; // 북쪽 끝
       const out20 = edge + 20 / 111320, out40 = edge + 40 / 111320;
       expect(map3dPlace(lon, out20, 10), Map3dPlace.outside);
       expect(map3dPlace(lon, out20, 10, wasInside: true), Map3dPlace.inside);

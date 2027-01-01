@@ -77,6 +77,19 @@ void main() {
     }
   });
 
+  test('손으로 넣은 길: 다감관 뒤 길과 후문·쪽문 길이 만나는 곳', () {
+    // fetch_osm_roads.js를 다시 돌리면 사라진다. 그때 여기서 걸린다.
+    final net = _campus();
+    // 퇴계관 앞에서 큰길로 : 다감관을 뚫지 않고 뒤로 돈다
+    final back = net.route([const Offset(440, -524)], [const Offset(536, -598)])!;
+    expect(back.points.any((p) => (p - const Offset(466.7, -569.3)).distance < 1), isTrue);
+    expect(back.meters, inInclusiveRange(120, 170));
+    // 쪽문 길과 후문 길 끝에서 삼거리까지
+    const meet = Offset(342.9, -1176.4);
+    expect(net.route([const Offset(531.1, -682.7)], [meet])!.meters, lessThan(700));
+    expect(net.route([const Offset(193.7, -678.6)], [meet])!.meters, lessThan(700));
+  });
+
   test('실제 캠퍼스: 주요 장소끼리 모두 이어지고 터무니없이 돌아가지 않는다', () {
     final net = _campus();
     expect(net.connected, greaterThan(0.9));
