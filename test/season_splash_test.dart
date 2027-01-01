@@ -1,9 +1,9 @@
 import 'dart:io';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:knue_mate/anniversary.dart';
 import 'package:knue_mate/features/splash/season_splash.dart';
 
 void main() {
@@ -46,53 +46,59 @@ void main() {
   test('성탄절·개강일만 다른 글씨를 쓴다', () {
     expect(splashSpecialOf(DateTime(2026, 12, 23)), isNull);
     expect(splashSpecialOf(DateTime(2026, 12, 24)), SplashSpecial.christmas);
-    expect(splashSpecialOf(DateTime(2026, 12, 25, 23)), SplashSpecial.christmas);
+    expect(
+      splashSpecialOf(DateTime(2026, 12, 25, 23)),
+      SplashSpecial.christmas,
+    );
     expect(splashSpecialOf(DateTime(2026, 12, 26)), isNull);
     expect(splashSpecialOf(DateTime(2027, 3, 1)), isNull);
     expect(splashSpecialOf(DateTime(2027, 3, 2)), SplashSpecial.welcome);
     expect(splashSpecialOf(DateTime(2027, 3, 3)), isNull);
   });
 
-  test('1주년은 원격 설정의 시작일부터 일주일, 성탄절보다 먼저다', () {
-    final c = AnniversaryConfig(
-      enabled: true,
-      startAt: DateTime(2026, 12, 21),
-      endAt: DateTime(2027, 1, 20),
+  test('1주년은 2027년 1월에만 나온다', () {
+    expect(splashSpecialOf(DateTime(2026, 12, 31, 23, 59)), isNull);
+    expect(splashSpecialOf(DateTime(2027, 1, 1)), SplashSpecial.anniversary);
+    expect(
+      splashSpecialOf(DateTime(2027, 1, 31, 23, 59)),
+      SplashSpecial.anniversary,
     );
-    SplashSpecial? at(DateTime d) => splashSpecialOf(d, anniversary: c);
-    expect(at(DateTime(2026, 12, 20, 23)), isNull);
-    expect(at(DateTime(2026, 12, 21)), SplashSpecial.anniversary);
-    expect(at(DateTime(2026, 12, 25)), SplashSpecial.anniversary);
-    expect(at(DateTime(2026, 12, 28)), isNull);
-
-    final off = AnniversaryConfig(startAt: c.startAt, endAt: c.endAt);
-    expect(splashSpecialOf(DateTime(2026, 12, 21), anniversary: off), isNull);
-
-    // 이듬해에 같은 설정을 다시 써도 "1st"는 안 나온다.
-    final next = AnniversaryConfig(
-      enabled: true,
-      startAt: DateTime(2027, 12, 21),
-      endAt: DateTime(2028, 1, 20),
-    );
-    expect(splashSpecialOf(DateTime(2027, 12, 21), anniversary: next), isNull);
+    expect(splashSpecialOf(DateTime(2027, 2, 1)), isNull);
+    // 글씨가 "1st"라 이듬해 1월엔 나오면 안 된다.
+    expect(splashSpecialOf(DateTime(2028, 1, 15)), isNull);
   });
+
+  /// 애니메이션 WebP의 장마다 보여 줄 시간(ms)과 반복 횟수.
+  (List<int>, int?) readWebp(String path) {
+    final bytes = File(path).readAsBytesSync();
+    final data = ByteData.sublistView(bytes);
+    final durations = <int>[];
+    int? loops;
+    // RIFF 머리(12바이트) 뒤로 '이름 4 + 길이 4 + 내용(짝수로 맞춤)'이 이어진다.
+    for (var p = 12; p + 8 <= bytes.length;) {
+      final tag = String.fromCharCodes(bytes, p, p + 4);
+      final size = data.getUint32(p + 4, Endian.little);
+      if (tag == 'ANMF') {
+        durations.add(data.getUint32(p + 20, Endian.little) & 0xFFFFFF);
+      }
+      if (tag == 'ANIM') loops = data.getUint16(p + 12, Endian.little);
+      p += 8 + size + (size & 1);
+    }
+    return (durations, loops);
+  }
 
   test('애셋의 프레임 수가 코드와 같고 한 번만 재생된다', () {
     for (final (path, count) in assets) {
-      final bytes = File(path).readAsBytesSync();
-      final data = ByteData.sublistView(bytes);
-      var frames = 0;
-      int? loops;
-      // RIFF 머리(12바이트) 뒤로 '이름 4 + 길이 4 + 내용(짝수로 맞춤)'이 이어진다.
-      for (var p = 12; p + 8 <= bytes.length;) {
-        final tag = String.fromCharCodes(bytes, p, p + 4);
-        final size = data.getUint32(p + 4, Endian.little);
-        if (tag == 'ANMF') frames++;
-        if (tag == 'ANIM') loops = data.getUint16(p + 12, Endian.little);
-        p += 8 + size + (size & 1);
-      }
-      expect(frames, count, reason: path);
+      final (durations, loops) = readWebp(path);
+      expect(durations, hasLength(count), reason: path);
       expect(loops, 1, reason: path);
+    }
+  });
+
+  // 33ms로 적으면 화면 갱신(33.3ms)을 아슬아슬하게 놓쳐 50ms로 늘어난다.
+  test('1주년 그림은 25ms로 적어 실제로 33ms마다 넘어간다', () {
+    for (final (path, _) in assets.where((a) => a.$1.contains('anniv'))) {
+      expect(readWebp(path).$1.toSet(), {25}, reason: path);
     }
   });
 
@@ -103,6 +109,51 @@ void main() {
     ),
     home: const Text('홈'),
   );
+
+  // 이 그림만 투명하지 않다. 시작 화면 바탕색만 바꾸면 로고 둘레에 네모가 보인다.
+  testWidgets('1주년 그림에 칠한 바탕이 시작 화면 바탕과 같다', (tester) async {
+    for (final brightness in Brightness.values) {
+      await tester.pumpWidget(
+        MaterialApp(
+          key: ValueKey(brightness),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(platformBrightness: brightness),
+            child: SeasonSplash(now: DateTime(2027, 1, 15), child: child!),
+          ),
+          home: const SizedBox(),
+        ),
+      );
+      final cover = tester
+          .widget<ColoredBox>(
+            find
+                .ancestor(
+                  of: find.byType(Image),
+                  matching: find.byType(ColoredBox),
+                )
+                .first,
+          )
+          .color
+          .toARGB32();
+      final path = splashAssetOf(
+        SplashSeason.winter,
+        isDark: brightness == Brightness.dark,
+        special: SplashSpecial.anniversary,
+      );
+      final corner = (await tester.runAsync(() async {
+        final codec = await ui.instantiateImageCodec(
+          File(path).readAsBytesSync(),
+        );
+        final frame = await codec.getNextFrame();
+        return (await frame.image.toByteData())!.buffer.asUint8List(0, 4);
+      }))!;
+      for (final (i, shift) in [16, 8, 0].indexed) {
+        expect(corner[i], closeTo((cover >> shift) & 0xFF, 2), reason: path);
+      }
+      expect(corner[3], 255, reason: path);
+    }
+  });
 
   testWidgets('누르면 바로 걷힌다', (tester) async {
     await tester.pumpWidget(app());
@@ -116,12 +167,54 @@ void main() {
     expect(find.text('홈'), findsOneWidget);
   });
 
+  // 느린 폰에서 밑의 홈 화면까지 매번 같이 그리면 그림이 끝나기 전에 제한 시간이 온다.
+  testWidgets('덮인 동안 밑의 화면은 그리지 않고, 걷히기 시작하면 그린다', (tester) async {
+    final under = _CountPaint();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SeasonSplash(
+          now: DateTime(2026, 11, 20),
+          child: CustomPaint(painter: under),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    expect(under.count, 0);
+    await tester.tapAt(const Offset(20, 20));
+    await tester.pump();
+    expect(under.count, greaterThan(0));
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('아무 일이 없어도 제한 시간이 지나면 걷힌다', (tester) async {
     await tester.pumpWidget(app());
-    await tester.pump(const Duration(seconds: 4));
+    await tester.pump(const Duration(seconds: 5));
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump();
     expect(find.byType(Image), findsNothing);
+  });
+
+  // 가장 느린 조건(코어 하나, 그래픽 가속 없음)에서도 한 장에 70ms면 넘어갔다. 그래도 끝까지 다 보여 준다.
+  testWidgets('제한 시간은 느린 화면에서 그림이 끝나는 것보다 길다', (tester) async {
+    for (final now in [DateTime(2027, 1, 15), DateTime(2026, 12, 24)]) {
+      final frames = splashFrameCountOf(splashSpecialOf(now));
+      await tester.pumpWidget(
+        MaterialApp(
+          key: ValueKey(now),
+          builder: (context, child) => SeasonSplash(now: now, child: child!),
+          home: const SizedBox(),
+        ),
+      );
+      // 먼저 걷혔다면 사라지는 데 걸리는 시간(0.22초)까지 지나 있게 둔다.
+      await tester.pump(Duration(milliseconds: frames * 70 + 250));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump();
+      expect(find.byType(Image), findsOneWidget, reason: '$frames장');
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump();
+      expect(find.byType(Image), findsNothing, reason: '$frames장');
+    }
   });
 
   testWidgets('동작 줄이기가 켜져 있으면 나오지 않는다', (tester) async {
@@ -129,4 +222,14 @@ void main() {
     expect(find.byType(Image), findsNothing);
     expect(find.text('홈'), findsOneWidget);
   });
+}
+
+class _CountPaint extends CustomPainter {
+  int count = 0;
+
+  @override
+  void paint(Canvas canvas, Size size) => count++;
+
+  @override
+  bool shouldRepaint(_CountPaint old) => false;
 }

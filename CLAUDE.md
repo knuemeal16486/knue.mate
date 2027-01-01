@@ -29,18 +29,24 @@ Android 리소스 축소: `android.r8.optimizedResourceShrinking=true`(gradle.pr
 그 밑에 계절 이름(Spring·Summer·Autumn·Winter)을 먹색으로 이어 쓴다(사용자 결정, 2026-12-15).
 `MaterialApp.builder`에서 홈 위에 덮으므로 앱 로딩은 밑에서 그대로 진행된다. 여름 = 기존 로고 색.
 애니메이션은 `assets/splash/splash_{계절}_{light|dark}.webp`(53프레임 × 33ms, 1회 재생 —
-프레임 수가 바뀌면 `splashFrameCountOf`도). 특별한 날(`splashSpecialOf`)엔 계절 이름 대신 다른 글씨(61프레임)를 쓴다:
-성탄절(12/24~25) `Merry Christmas`, 3/2 `Welcome`, 1주년 `1st Anniversary`. **1주년 날짜는 코드에 없다** —
-홈 1주년 카드와 같은 `app_settings/anniversary`의 `startAt`부터 7일(받은 다음 실행부터 보인다). 계절 이름 글씨체는 Satisfy(Apache 2.0, 그림으로만 들어감). 프레임 길이는
-33ms를 지킨다 — Flutter는 다음 화면 갱신까지 기다려서 20ms로 두면 60Hz에서 33ms로 늘어난다.
+프레임 수가 바뀌면 `splashFrameCountOf`도). 특별한 날(`splashSpecialOf`)엔 계절 이름 대신 다른 글씨를 쓴다:
+성탄절(12/24~25) `Merry Christmas`·3/2 `Welcome`(61프레임), 1주년 `1st Anniversary`(86프레임 — 케이크가 떨어지고 촛불이 켜진다).
+**1주년은 2027년 1월 한 달만**이고 날짜는 코드에 있다(사용자 결정, 2027-01-02 — 2월 1일부터 저절로 겨울 그림). 홈 1주년 카드만 여전히
+`app_settings/anniversary`를 따른다. 계절 이름 글씨체는 Satisfy(Apache 2.0, 그림으로만 들어감).
+**프레임 길이는 그림에 적은 값보다 길게 나온다** — Flutter가 다음 화면 갱신까지 기다려서, 60Hz에서 33ms로 적은 칸은 33~50ms(가운데 값 47ms),
+25ms로 적은 칸은 33ms로 나왔다(에뮬레이터에서 잼, 2027-01-02). 그래서 1주년 그림만 25ms로 적었다. 나머지는 아직 33ms라 만든 속도보다 느리게
+써진다(고치려면 `webpmux -duration 25`로 시간만 바꾼다). 느린 폰에선 덮개 밑의 홈까지 매 장 같이 그리느라 86장 중 36장만 나오고 걷혔다(코어 1개·그래픽
+가속 없는 에뮬레이터). 그래서 덮인 동안 밑은 불러오기만 하고 그리지 않으며(`Visibility.maintain`), 무조건 걷는 시간은 `650 + 70 × 프레임 수`ms다.
+1주년 그림만 투명이 아니라 시작 화면 바탕색이 칠해져 있다 — 바탕색을 바꾸면 그림도 다시 만든다(`season_splash_test`가 잡는다).
 네이티브 스플래시는 바탕색만 깐다(`splash_blank.png`). 로고를 넣으면 로고가 두 번 나온다.
 
 **이벤트 앱 아이콘**(2026-12-27, 사용자가 고름, 1024px, `assets/icons/knue_icon_<이벤트>.png`): 기존 로고는 그대로 두고 글씨 색·작은 장식만 바꿨다.
-`christmas`(KNUE 진초록·Mate 빨강·금별) · `anniversary`(원래 색 + 색종이 + K에 생일 모자) · `spring`(개강, 원래 로고 + 꽃잎 조금) ·
+`christmas`(KNUE 진초록·Mate 빨강·금별) · `anniversary`(KNUE 초콜릿색·Mate는 분홍 크림 얹은 케이크 무늬 + 불 켠 숫자 1 초 + 색종이, 2027-01-02에 다시 그림) · `spring`(개강, 원래 로고 + 꽃잎 조금) ·
 `halloween`(Mate 주황→보라·KNUE 검정 + 박쥐) · `halloween_night`(짙은 보라 바탕·주황 Mate·달과 박쥐). 스승의 날·추석은 아직 고르는 중.
-만든 도구는 저장소에 없다(그림을 코드로 그려 합성) — 고치려면 이 PNG를 바탕으로 다시 만든다. **아직 어디에도 안 쓴다**(pubspec 에셋 목록에도 없어 앱에
-안 들어간다). 쓰는 방법은 아직 안 정했다: 12월 초 업데이트로 아이콘을 바꾸고 1월에 되돌리기, 또는 설정의 "앱 아이콘 고르기"
-(iOS 대체 아이콘은 바꿀 때마다 시스템 알림 창이 뜨고, Android activity-alias는 런처에 따라 홈 아이콘이 빠지거나 앱이 닫힐 수 있다).
+만든 도구는 저장소에 없다(그림을 코드로 그려 합성) — 1주년 것만 `~/Work/40_KNUE_Mate/1주년_시안/만드는_코드`에 있고, 나머지를 고치려면 이 PNG를 바탕으로 다시 만든다.
+pubspec 에셋 목록에 없어 앱 안에는 안 들어간다. **지금 앱 아이콘은 원래 로고(`knue_icon.png`)다.**
+**아이콘은 날짜에 맞춰 저절로 바꿀 수 없다**: iOS는 사용자가 고를 때만 바꿀 수 있고(바꿀 때마다 시스템 알림 창), Android activity-alias는 런처에 따라
+홈 아이콘이 빠지거나 앱이 닫힐 수 있다. 그래서 그 달에 나가는 업데이트로 바꾸고 다음 업데이트로 되돌린다.
 
 `flutter clean` 뒤 처음 빌드는 느리다. 플러그인을 추가하면 Gradle이 옛 상태를
 들고 있어 "cannot find symbol"이 나는데, `flutter clean && flutter pub get`이면
@@ -1157,7 +1163,7 @@ google_fonts 예외("NotoSansKR-ExtraBold was not found")로 **실패가 찍히�
 - 체육관/제2체육관 경계는 두 이름표의 중간에 생겨 실제 칸막이 자리와 다르다
   (체육관 910㎡ / 제2체육관 2202㎡, 실제로는 본관이 더 크다).
 - 앱 용량 41MB(2026-12-15 이전 실측). 밀도별 스플래시 로고 약 10MB를 투명 그림으로 바꾸고
-  계절·특별한 날 애니메이션 2.2MB를 넣었다 — 새 용량은 아직 안 쟀다.
+  계절·특별한 날 애니메이션 2.8MB(그중 1주년 두 장이 0.9MB)를 넣었다 — 새 용량은 아직 안 쟀다.
 
 ## 사람 손질 데이터
 
