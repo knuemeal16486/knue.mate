@@ -36,6 +36,7 @@ import 'schedule_model.dart';
 import 'staff_contacts_screen.dart';
 import 'native_ad_card.dart';
 import 'ui_utils.dart';
+import 'features/home/greeting_text.dart';
 import 'features/home/home_hero_tile.dart';
 import 'features/refresh/ink_refresh.dart';
 import 'features/timetable/next_class_card.dart';
@@ -952,7 +953,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   ],
                 ),
                 const SizedBox(height: 4),
-                Text(
+                GreetingText(
                   _remoteGreeting ?? _greeting,
                   style: TextStyle(
                     fontSize: 24,

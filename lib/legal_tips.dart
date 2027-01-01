@@ -8,6 +8,8 @@
 /// 먼저 들어와야 할 숫자·낱말에만 쓴다.
 library;
 
+import 'package:flutter/widgets.dart' show StringCharacters;
+
 /// 내용을 마지막으로 확인한 달. 화면 맨 위 안내문에 그대로 나온다.
 const String kLegalTipsAsOf = '2026년 10월';
 
@@ -1000,10 +1002,18 @@ const String _joiner = '‍';
 /// Flutter는 한글을 글자마다 끊을 수 있다고 봐서, 줄 끝에 한 글자만 남기고
 /// 낱말을 쪼갠다. 낱말 안의 글자 사이마다 이음 문자를 끼워 띄어쓰기에서만
 /// 줄이 바뀌게 한다. 화면에 그릴 때만 쓰고, 검색·복사에는 원문을 쓴다.
-String keepKoreanWords(String text) => text.replaceAllMapped(
-      RegExp(r'(\S)(?=\S)'),
-      (m) => '${m[1]}$_joiner',
-    );
+String keepKoreanWords(String text) {
+  final out = StringBuffer();
+  var afterSpace = true;
+  // 코드 단위로 돌면 그림 글자(🎄, ❄️)가 쪼개진다.
+  for (final c in text.characters) {
+    final space = c.trim().isEmpty;
+    if (!space && !afterSpace) out.write(_joiner);
+    out.write(c);
+    afterSpace = space;
+  }
+  return out.toString();
+}
 
 /// 화면에 그릴 조각. [parseLegalEmphasis]에 낱말 붙이기를 더한 것으로,
 /// 굵은 조각과 보통 조각이 띄어쓰기 없이 맞닿은 곳("**갑구**: …")도 붙인다.

@@ -80,7 +80,7 @@ void main() {
           reason: '시험 기간에도 평소 문구가 섞여야 한다');
       final summer = seen(AcademicPhase.summerVacation);
       expect(summer.intersection(kGreetings['summer_vacation']!.toSet()), isNotEmpty);
-      expect(summer, isNot(contains('오늘 1교시도 파이팅이에요')));
+      expect(summer, isNot(contains('오늘 1교시도\n파이팅이에요')));
     });
 
     test('isWinterVacation 경계 날짜가 정확하다', () {
@@ -95,12 +95,14 @@ void main() {
 
     test('겨울방학 중엔 학기·등하교 전용 문구를 빼고 겨울방학 문구를 섞는다', () {
       const forbidden = [
-        '오늘 1교시도 파이팅이에요',
+        '오늘 1교시도\n파이팅이에요',
         '등굣길 발걸음 가볍게!',
         '오후 수업도 집중력 발휘!',
-        '하굣길 발걸음 조심히 가세요',
-        '청람광장 벤치에서 커피 한 잔 어때요?',
+        '하굣길 발걸음\n조심히 가세요',
+        '청람광장 벤치에서\n커피 한 잔 어때요?',
       ];
+      // 문구의 줄바꿈 표시만 고쳐도 아래 비교가 빈 검사가 되므로 먼저 확인한다.
+      expect(kGreetings.values.expand((pool) => pool), containsAll(forbidden));
       final picked = <String>{};
       for (final hour in const [8, 12, 15, 20]) {
         for (var seed = 0; seed < 60; seed++) {

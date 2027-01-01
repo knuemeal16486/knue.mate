@@ -746,6 +746,10 @@ Flutter를 올리면 `refresh_indicator.dart`의 `_kDragContainerExtentPercentag
 - **인사말**(`pickGreeting`)은 학사 시기(`AcademicPhase`)를 본다. `academicPhaseOf`(academic_calendar.dart)가 **기기에
   저장된 학사일정**의 이름(개강·중간/기말고사·종강·하계방학)으로 고르고 새 요청은 하지 않는다. 개강·종강 당일은 그 문구만,
   시험 기간은 절반. 이름이 안 맞으면 조용히 평소 문구가 나온다. ⚠️ 실제 학교 일정의 이름으로는 아직 확인하지 못했다.
+- **인사말 줄바꿈**(2027-01-01, `lib/features/home/greeting_text.dart`): 한 줄에 안 들어가면 문장부호 뒤나 문구에 `\n`을 넣어 둔
+  자리에서만 줄을 바꾼다(들어가면 한 줄이라 `\n`은 띄어쓰기로 보인다). 문장부호 없는 긴 문구를 새로 넣으면 `\n`도 넣는다 —
+  `greeting_text_test`가 빠진 것을 잡는다. 같은 글자로 거르는 곳(`_kVacationExcludedGreetings`·`pickGreeting`)도 `\n`까지 똑같이 적는다.
+  원격 문구(`app_settings/home_greeting`)도 같은 규칙이다.
 - **벚꽃**: 3/25~4/14(`isCherryBlossomSeason`)엔 날씨 입자의 낙엽을 꽃잎으로 바꾸고, 바람 없는 맑은·흐린 날에도 7장만 날린다.
   비·눈이 먼저다. 홈·식단·버스 머리글이 같은 오버레이라 세 곳 다 나온다.
 

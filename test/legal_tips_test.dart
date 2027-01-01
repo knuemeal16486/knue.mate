@@ -134,6 +134,11 @@ void main() {
       expect(keepKoreanWords(''), '');
     });
 
+    test('그림 글자를 쪼개지 않는다', () {
+      expect(keepKoreanWords('성탄 🎄'), '성$j탄 🎄');
+      expect(keepKoreanWords('조심! ❄️'), '조$j심$j! ❄️');
+    });
+
     test('이음 문자를 빼면 원문이다', () {
       for (final t in kLegalTips) {
         expect(keepKoreanWords(t.title).replaceAll(j, ''), t.title);
