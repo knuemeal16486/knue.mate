@@ -295,13 +295,24 @@ class MealWeekGrid extends StatelessWidget {
               for (final t in types)
                 Expanded(
                   child: Center(
-                    child: Text(
-                      t.label,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                        color: body,
-                      ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          t.icon,
+                          size: 13.5,
+                          color: muted,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          t.label,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            color: body,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),

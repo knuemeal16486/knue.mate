@@ -1559,7 +1559,22 @@ class _WeeklyMealPageState extends State<WeeklyMealPage>
                       Padding(
                         padding: const EdgeInsets.only(right: 8),
                         child: ChoiceChip(
-                          label: Text(label),
+                          label: type == null
+                              ? Text(label)
+                              : Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      type.icon,
+                                      size: 14,
+                                      color: _filterType == type
+                                          ? accentFg
+                                          : KnueTokens.caption(isDark),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(label),
+                                  ],
+                                ),
                           selected: _filterType == type,
                           showCheckmark: false,
                           onSelected: (_) {
