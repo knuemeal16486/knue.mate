@@ -1159,6 +1159,17 @@ const Map<String, GuideTour> kFeatureTours = {
       absent: "'무지개 모드'가 켜져 있으면 색을 고를 수 없어요.",
     ),
   ], done: "휴대폰 밝기를 따라가게 하려면 '시스템'을 고르세요."),
+  '오로라 배경': GuideTour(TourFrom.settings, [
+    TourStep(
+      Spot.key('tour-aurora'),
+      '여기를 눌러 보세요. 누른 자리에서 빛이 퍼져요. 홈, 식단, 버스에서도 그래요.',
+    ),
+    TourStep(
+      Spot.text('배경 자세히 보기'),
+      "'배경 자세히 보기'를 켜면 카드 뒤로도 빛이 비쳐요. 진하기는 '배경 강도'로 골라요.",
+      move: TourMove.look,
+    ),
+  ], done: "빛이 없는 게 좋으면 '오로라 블리드'를 끄세요."),
   // 켤 때 광고가 나올 수 있어 보기만 한다.
   '무지개 모드': GuideTour(TourFrom.settings, [
     TourStep(
