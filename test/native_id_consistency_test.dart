@@ -232,6 +232,46 @@ void main() {
     });
   });
 
+  // 광고 카드는 네이티브가 그린다. 예전엔 흰색으로 굳어 있어 어두운 화면에서 혼자
+  // 하얬고, 아이폰은 제목까지 흰 글자라 안 보였다(2027-01-02).
+  group('광고 카드가 앱의 밝기를 따른다', () {
+    String read(String path) => File(path).readAsStringSync();
+    const res = 'android/app/src/main/res';
+
+    test('Dart가 넘기는 값을 iOS·Android가 같은 이름으로 읽는다', () {
+      expect(read('lib/native_ad_card.dart'), contains("customOptions: {'dark': "));
+      expect(
+        read('android/app/src/main/kotlin/com/knue/knuemate/NativeAdFactoryImpl.kt'),
+        contains('customOptions?.get("dark")'),
+      );
+      expect(
+        read('ios/Runner/NativeAdFactoryImpl.swift'),
+        contains('customOptions?["dark"]'),
+      );
+    });
+
+    test('Android 색마다 밝은 값과 어두운 값이 있다', () {
+      Set<String> names(String dir) => RegExp(
+        r'<color name="(\w+)"',
+      ).allMatches(read('$res/$dir/colors.xml')).map((m) => m.group(1)!).toSet();
+
+      expect(names('values-night'), names('values'));
+      for (final f in [
+        'layout/native_ad_layout',
+        'layout/native_ad_layout_compact',
+        'drawable/native_ad_card_bg',
+        'drawable/native_ad_icon_bg',
+        'drawable/native_ad_cta_bg',
+      ]) {
+        expect(
+          read('$res/$f.xml'),
+          isNot(contains('"#')),
+          reason: '$f에 직접 적은 색은 어두운 화면에서 안 바뀐다',
+        );
+      }
+    });
+  });
+
   group('공지·버스 위젯 식별자·키 일관성', () {
     String read(String p) => File(p).readAsStringSync();
     const iosDir = 'ios/MealWidget';

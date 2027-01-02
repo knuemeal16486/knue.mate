@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 네이티브 광고 카드의 어두운 화면 색. 앱 카드(KnueTokens.surfaceDark·hairlineDark)와
+     맞췄다. 기기 설정이 아니라 앱에서 고른 밝기를 따른다(NativeAdFactoryImpl). -->
+<resources>
+    <color name="knue_ad_card">#1C1C1E</color>
+    <color name="knue_ad_border">#2C2C2E</color>
+    <color name="knue_ad_badge_bg">#2C2C2E</color>
+    <color name="knue_ad_icon_bg">#2C2C2E</color>
+    <color name="knue_ad_headline">#FFFFFF</color>
+    <color name="knue_ad_muted_text">#9CA3AF</color>
+    <color name="knue_ad_brand_blue">#8AB0FF</color>
+    <color name="knue_ad_brand_blue_10pct">#332563EB</color>
+</resources>

@@ -237,8 +237,13 @@ class KnueNativeAdCard extends StatelessWidget {
 
     // 2. Firebase 미초기화 시 — Firestore는 못 쓰지만 AdMob은 Firebase와
     //    무관하니 그쪽부터 시도한다.
+    final dark = Theme.of(context).brightness == Brightness.dark;
     if (Firebase.apps.isEmpty) {
-      return KnueAdmobNativeAd(isCompact: isCompact, placement: placement);
+      return KnueAdmobNativeAd(
+        isCompact: isCompact,
+        placement: placement,
+        dark: dark,
+      );
     }
 
     // 3. Firestore 'sponsors' 컬렉션 실시간 구독
@@ -299,7 +304,11 @@ class KnueNativeAdCard extends StatelessWidget {
 
         // 제휴 스폰서가 없거나 기간 만료 시 — AdMob으로 먼저 채워보고,
         // 그것도 안 되면 기본 안내 카드.
-        return KnueAdmobNativeAd(isCompact: isCompact, placement: placement);
+        return KnueAdmobNativeAd(
+          isCompact: isCompact,
+          placement: placement,
+          dark: dark,
+        );
       },
     );
   }
@@ -729,14 +738,17 @@ final NativeAdPool<NativeAd> _nativeAdPool = NativeAdPool((ad) => ad.dispose());
 class KnueAdmobNativeAd extends StatefulWidget {
   final bool isCompact;
 
-  /// 광고 자리('home'·'meal'·'bus'·'settings'). 크기와 함께 캐시 열쇠가 된다.
+  /// 광고 자리('home'·'meal'·'bus'·'settings'). 크기·밝기와 함께 캐시 열쇠가 된다.
   final String placement;
 
-  const KnueAdmobNativeAd({
-    super.key,
+  /// 네이티브 카드는 한 번 그리면 색이 안 바뀐다. 그래서 밝기가 바뀌면 새로 받는다(key).
+  final bool dark;
+
+  KnueAdmobNativeAd({
     required this.isCompact,
     required this.placement,
-  });
+    required this.dark,
+  }) : super(key: ValueKey(dark));
 
   @override
   State<KnueAdmobNativeAd> createState() =>
@@ -748,7 +760,8 @@ class _KnueAdmobNativeAdState extends State<KnueAdmobNativeAd>
   NativeAd? _ad;
   DateTime? _loadedAt;
 
-  String get _poolKey => '${widget.placement}/${widget.isCompact}';
+  String get _poolKey =>
+      '${widget.placement}/${widget.isCompact}/${widget.dark}';
 
   // bus_screen.dart처럼 ListView 안에 놓이면 스크롤에 화면 밖으로 나갔다
   // 들어올 때마다 State가 파괴·재생성되어 이미 로드된 광고를 또 요청하게
@@ -782,6 +795,7 @@ class _KnueAdmobNativeAdState extends State<KnueAdmobNativeAd>
     NativeAd(
       adUnitId: adUnitId,
       factoryId: AdService.nativeAdFactoryId(widget.isCompact),
+      customOptions: {'dark': widget.dark},
       request: const AdRequest(),
       listener: NativeAdListener(
         onAdLoaded: (ad) {

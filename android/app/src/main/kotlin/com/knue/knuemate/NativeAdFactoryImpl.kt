@@ -1,5 +1,7 @@
 package com.knue.knuemate
 
+import android.content.res.Configuration
+import android.view.ContextThemeWrapper
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.Button
@@ -30,8 +32,21 @@ class NativeAdFactoryImpl(
         nativeAd: NativeAd,
         customOptions: MutableMap<String, Any>?,
     ): NativeAdView {
+        // 기기 설정이 아니라 앱에서 고른 밝기를 따른다 — values-night의 색이 골라진다.
+        val night = Configuration().apply {
+            fontScale = 0f // 0이어야 기기의 글자 크기를 그대로 둔다
+            uiMode =
+                if (customOptions?.get("dark") == true) {
+                    Configuration.UI_MODE_NIGHT_YES
+                } else {
+                    Configuration.UI_MODE_NIGHT_NO
+                }
+        }
+        val themed =
+            ContextThemeWrapper(layoutInflater.context, R.style.NormalTheme)
+                .apply { applyOverrideConfiguration(night) }
         val adView =
-            layoutInflater.inflate(layoutResId, null) as NativeAdView
+            layoutInflater.cloneInContext(themed).inflate(layoutResId, null) as NativeAdView
 
         val mediaView = adView.findViewById<View>(R.id.ad_media)
         if (mediaView != null) {

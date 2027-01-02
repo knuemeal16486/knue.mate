@@ -19,8 +19,30 @@ class NativeAdFactoryImpl: NSObject, FLTNativeAdFactory {
     // 이 파일 안에서만 두 번씩 반복 타이핑되던 색을 상수로 뽑았다
     // (android/.../native_ad_layout*.xml 쪽 knue_ad_muted_text / knue_ad_brand_blue와
     // 같은 색이지만, Swift와 Kotlin/XML이 색을 공유할 방법은 없어 값만 맞춰둔다).
-    private static let mutedTextColor = UIColor(red: 0.42, green: 0.45, blue: 0.5, alpha: 1)
-    private static let brandBlue = UIColor(red: 0.145, green: 0.388, blue: 0.922, alpha: 1)
+    // 밝은 화면·어두운 화면 값이 짝이다(Android는 values·values-night).
+    private static let cardColor = adaptive(0xFFFFFF, 0x1C1C1E)
+    private static let borderColor = adaptive(0xE5E7EB, 0x2C2C2E)
+    private static let badgeColor = adaptive(0xF3F4F6, 0x2C2C2E)
+    private static let iconColor = adaptive(0xEEF2FF, 0x2C2C2E)
+    private static let headlineColor = adaptive(0x000000, 0xFFFFFF)
+    private static let mutedTextColor = adaptive(0x6B7280, 0x9CA3AF)
+    private static let brandBlue = adaptive(0x2563EB, 0x8AB0FF)
+    private static let ctaColor = adaptive(0x2563EB, 0x2563EB, 0.1, 0.2)
+
+    private static func rgb(_ hex: Int, _ alpha: CGFloat) -> UIColor {
+        let red = CGFloat((hex >> 16) & 0xFF) / 255
+        let green = CGFloat((hex >> 8) & 0xFF) / 255
+        let blue = CGFloat(hex & 0xFF) / 255
+        return UIColor(red: red, green: green, blue: blue, alpha: alpha)
+    }
+
+    private static func adaptive(
+        _ light: Int, _ dark: Int, _ lightAlpha: CGFloat = 1, _ darkAlpha: CGFloat = 1
+    ) -> UIColor {
+        let lightColor = rgb(light, lightAlpha)
+        let darkColor = rgb(dark, darkAlpha)
+        return UIColor { $0.userInterfaceStyle == .dark ? darkColor : lightColor }
+    }
 
     private let isCompact: Bool
 
@@ -32,7 +54,14 @@ class NativeAdFactoryImpl: NSObject, FLTNativeAdFactory {
         _ nativeAd: NativeAd,
         customOptions: [AnyHashable: Any]? = nil
     ) -> NativeAdView? {
-        return isCompact ? buildCompact(nativeAd) : buildFull(nativeAd)
+        let adView = isCompact ? buildCompact(nativeAd) : buildFull(nativeAd)
+        // 기기 설정이 아니라 앱에서 고른 밝기를 따른다.
+        let style: UIUserInterfaceStyle = customOptions?["dark"] as? Bool == true ? .dark : .light
+        adView.overrideUserInterfaceStyle = style
+        // 테두리는 CGColor라 밝기를 스스로 못 따른다.
+        let traits = UITraitCollection(userInterfaceStyle: style)
+        adView.layer.borderColor = Self.borderColor.resolvedColor(with: traits).cgColor
+        return adView
     }
 
     // MARK: - 전체 크기 (홈 탭)
@@ -149,10 +178,9 @@ class NativeAdFactoryImpl: NSObject, FLTNativeAdFactory {
 
     private func baseAdView() -> NativeAdView {
         let adView = NativeAdView()
-        adView.backgroundColor = .white
+        adView.backgroundColor = Self.cardColor
         adView.layer.cornerRadius = 18
         adView.layer.borderWidth = 0.8
-        adView.layer.borderColor = UIColor(white: 0.9, alpha: 1).cgColor
         adView.clipsToBounds = true
         return adView
     }
@@ -162,7 +190,7 @@ class NativeAdFactoryImpl: NSObject, FLTNativeAdFactory {
         badge.text = "  AD  "
         badge.font = .boldSystemFont(ofSize: fontSize)
         badge.textColor = Self.mutedTextColor
-        badge.backgroundColor = UIColor(white: 0.95, alpha: 1)
+        badge.backgroundColor = Self.badgeColor
         badge.layer.cornerRadius = 4
         badge.clipsToBounds = true
         return badge
@@ -173,13 +201,14 @@ class NativeAdFactoryImpl: NSObject, FLTNativeAdFactory {
         iconView.contentMode = .scaleAspectFill
         iconView.clipsToBounds = true
         iconView.layer.cornerRadius = size >= 36 ? 10 : 8
-        iconView.backgroundColor = UIColor(red: 0.93, green: 0.95, blue: 1.0, alpha: 1)
+        iconView.backgroundColor = Self.iconColor
         return iconView
     }
 
     private func headlineLabel(size: CGFloat) -> UILabel {
         let label = UILabel()
         label.font = .boldSystemFont(ofSize: size)
+        label.textColor = Self.headlineColor
         label.numberOfLines = 1
         return label
     }
@@ -196,7 +225,7 @@ class NativeAdFactoryImpl: NSObject, FLTNativeAdFactory {
         let button = UIButton(type: .system)
         button.titleLabel?.font = .boldSystemFont(ofSize: fontSize)
         button.setTitleColor(Self.brandBlue, for: .normal)
-        button.backgroundColor = Self.brandBlue.withAlphaComponent(0.1)
+        button.backgroundColor = Self.ctaColor
         button.layer.cornerRadius = 10
         button.contentEdgeInsets = UIEdgeInsets(top: 6, left: 10, bottom: 6, right: 10)
         // 이 뷰가 직접 터치를 먹으면 SDK가 탭을 못 받는다. 반드시 꺼야 한다.
