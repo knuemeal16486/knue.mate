@@ -570,12 +570,12 @@ void main() {
     host().start(
       item,
       test: const GuideTour(TourFrom.specialSplash, [
-        TourStep(Spot.key('splash'), '성탄절'),
+        TourStep(Spot.key('splash'), '할로윈'),
       ]),
     );
     await wait(tester);
     final splash = tester.widget<SeasonSplash>(find.byType(SeasonSplash));
-    expect(splash.now!.month, 12);
+    expect(splash.now!.month, 10);
     host().stop();
     await wait(tester, 6000); // 틀던 시작 화면이 걷힌다
   });

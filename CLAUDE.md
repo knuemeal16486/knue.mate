@@ -30,13 +30,16 @@ Android 리소스 축소: `android.r8.optimizedResourceShrinking=true`(gradle.pr
 `MaterialApp.builder`에서 홈 위에 덮으므로 앱 로딩은 밑에서 그대로 진행된다. 여름 = 기존 로고 색.
 애니메이션은 `assets/splash/splash_{계절}_{light|dark}.webp`(53프레임 × 33ms, 1회 재생 —
 프레임 수가 바뀌면 `splashFrameCountOf`도). 특별한 날(`splashSpecialOf`)엔 계절 이름 대신 다른 글씨를 쓴다:
-성탄절(12/24~25) `Merry Christmas`·3/2 `Welcome`(61프레임), 1주년 `1st Anniversary`(86프레임 — 케이크가 떨어지고 촛불이 켜진다).
+할로윈(10/31) `Happy Halloween`·성탄절(12/24~25) `Merry Christmas`·3/2 `Welcome`(61프레임), 1주년 `1st Anniversary`(86프레임 — 케이크가 떨어지고 촛불이 켜진다).
 **1주년은 2027년 1월 한 달만**이고 날짜는 코드에 있다(사용자 결정, 2027-01-02 — 2월 1일부터 저절로 겨울 그림). 홈 1주년 카드만 여전히
 `app_settings/anniversary`를 따른다. 계절 이름 글씨체는 Satisfy(Apache 2.0, 그림으로만 들어감).
 **프레임 길이는 그림에 적은 값보다 길게 나온다** — Flutter가 다음 화면 갱신까지 기다려서, 60Hz에서 33ms로 적은 칸은 33~50ms(가운데 값 47ms),
-25ms로 적은 칸은 33ms로 나왔다(에뮬레이터에서 잼, 2027-01-02). 그래서 1주년 그림만 25ms로 적었다. 나머지는 아직 33ms라 만든 속도보다 느리게
+25ms로 적은 칸은 33ms로 나왔다(에뮬레이터에서 잼, 2027-01-02). 그래서 1주년·할로윈 그림만 25ms로 적었다. 나머지는 아직 33ms라 만든 속도보다 느리게
 써진다(고치려면 `webpmux -duration 25`로 시간만 바꾼다). 느린 폰에선 덮개 밑의 홈까지 매 장 같이 그리느라 86장 중 36장만 나오고 걷혔다(코어 1개·그래픽
-가속 없는 에뮬레이터). 그래서 덮인 동안 밑은 불러오기만 하고 그리지 않으며(`Visibility.maintain`), 무조건 걷는 시간은 `650 + 70 × 프레임 수`ms다.
+가속 없는 에뮬레이터). 그래서 덮인 동안 밑은 불러오기만 하고 그리지 않으며(`Visibility.maintain`), 무조건 걷는 시간은 `머무는 시간 + 400 + 70 × 프레임 수`ms다(머무는 시간 = 글씨를 다 쓴 뒤 250ms, 할로윈만 1300ms).
+**할로윈의 박쥐·달은 그림이 아니라 앱이 그린다**(`halloween_bats.dart`, 사용자 요청 "박쥐가 퍼덕퍼덕 날아다니게" — 로고 상자 밖까지 날아야 해서).
+자리는 순수 함수 `batPoseAt`이고 길목 표(`_bats`)로 정한다. 글씨가 다 써진 뒤엔 글자 앞을 막지 않는다(`halloween_bats_test`). 시작 화면은
+`SPLASH_DAY=2027-10-31 flutter test test/splash_preview.dart`로 에뮬레이터 없이 그려 볼 수 있다(→ build/splash_preview/).
 1주년 그림만 투명이 아니라 시작 화면 바탕색이 칠해져 있다 — 바탕색을 바꾸면 그림도 다시 만든다(`season_splash_test`가 잡는다).
 네이티브 스플래시는 바탕색만 깐다(`splash_blank.png`). 로고를 넣으면 로고가 두 번 나온다.
 

@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:knue_mate/features/splash/halloween_bats.dart';
 import 'package:knue_mate/features/splash/season_splash.dart';
 
 void main() {
@@ -43,7 +44,14 @@ void main() {
     }
   });
 
-  test('성탄절·개강일만 다른 글씨를 쓴다', () {
+  test('할로윈·성탄절·개강일만 다른 글씨를 쓴다', () {
+    expect(splashSpecialOf(DateTime(2027, 10, 30, 23, 59)), isNull);
+    expect(splashSpecialOf(DateTime(2027, 10, 31)), SplashSpecial.halloween);
+    expect(
+      splashSpecialOf(DateTime(2031, 10, 31, 23, 59)),
+      SplashSpecial.halloween,
+    );
+    expect(splashSpecialOf(DateTime(2027, 11, 1)), isNull);
     expect(splashSpecialOf(DateTime(2026, 12, 23)), isNull);
     expect(splashSpecialOf(DateTime(2026, 12, 24)), SplashSpecial.christmas);
     expect(
@@ -96,8 +104,9 @@ void main() {
   });
 
   // 33ms로 적으면 화면 갱신(33.3ms)을 아슬아슬하게 놓쳐 50ms로 늘어난다.
-  test('1주년 그림은 25ms로 적어 실제로 33ms마다 넘어간다', () {
-    for (final (path, _) in assets.where((a) => a.$1.contains('anniv'))) {
+  test('1주년·할로윈 그림은 25ms로 적어 실제로 33ms마다 넘어간다', () {
+    final made = RegExp('anniversary|halloween');
+    for (final (path, _) in assets.where((a) => made.hasMatch(a.$1))) {
       expect(readWebp(path).$1.toSet(), {25}, reason: path);
     }
   });
@@ -196,7 +205,11 @@ void main() {
 
   // 가장 느린 조건(코어 하나, 그래픽 가속 없음)에서도 한 장에 70ms면 넘어갔다. 그래도 끝까지 다 보여 준다.
   testWidgets('제한 시간은 느린 화면에서 그림이 끝나는 것보다 길다', (tester) async {
-    for (final now in [DateTime(2027, 1, 15), DateTime(2026, 12, 24)]) {
+    for (final (now, hold) in [
+      (DateTime(2027, 1, 15), 250),
+      (DateTime(2026, 12, 24), 250),
+      (DateTime(2027, 10, 31), 1300), // 박쥐를 조금 더 본다
+    ]) {
       final frames = splashFrameCountOf(splashSpecialOf(now));
       await tester.pumpWidget(
         MaterialApp(
@@ -206,7 +219,7 @@ void main() {
         ),
       );
       // 먼저 걷혔다면 사라지는 데 걸리는 시간(0.22초)까지 지나 있게 둔다.
-      await tester.pump(Duration(milliseconds: frames * 70 + 250));
+      await tester.pump(Duration(milliseconds: frames * 70 + hold));
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pump();
       expect(find.byType(Image), findsOneWidget, reason: '$frames장');
@@ -215,6 +228,28 @@ void main() {
       await tester.pump();
       expect(find.byType(Image), findsNothing, reason: '$frames장');
     }
+  });
+
+  testWidgets('박쥐는 할로윈에만 날고, 걷힐 때까지 퍼덕인다', (tester) async {
+    Future<void> open(DateTime now) => tester.pumpWidget(
+      MaterialApp(
+        key: ValueKey(now),
+        builder: (context, child) => SeasonSplash(now: now, child: child!),
+        home: const SizedBox(),
+      ),
+    );
+    for (final now in [DateTime(2027, 10, 30), DateTime(2026, 12, 25)]) {
+      await open(now);
+      expect(find.byType(HalloweenBats), findsNothing, reason: '$now');
+    }
+    await open(DateTime(2027, 10, 31));
+    expect(find.byType(HalloweenBats), findsOneWidget);
+    // 그림을 못 읽는 시험에서도 화면이 살아 움직이는지: 다음 장을 계속 청한다.
+    await tester.pump(const Duration(seconds: 2));
+    expect(tester.binding.hasScheduledFrame, isTrue);
+    await tester.tapAt(const Offset(20, 20));
+    await tester.pumpAndSettle();
+    expect(find.byType(HalloweenBats), findsNothing);
   });
 
   testWidgets('동작 줄이기가 켜져 있으면 나오지 않는다', (tester) async {

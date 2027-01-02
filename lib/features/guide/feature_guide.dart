@@ -81,7 +81,7 @@ const List<GuideSection> kFeatureGuide = [
     ),
     GuideItem(
       '특별한 날 시작 화면',
-      '성탄절엔 Merry Christmas, 3월 2일엔 Welcome이 써져요. 앱이 한 살이 된 2027년 1월엔 로고 위로 생일 케이크가 떨어져요.',
+      '할로윈(10월 31일)엔 박쥐가 온 화면을 날아다녀요. 성탄절엔 Merry Christmas, 3월 2일엔 Welcome이 써져요. 앱이 한 살이 된 2027년 1월엔 로고 위로 생일 케이크가 떨어져요.',
     ),
     GuideItem(
       '화면 위쪽에 내리는 날씨',

@@ -226,6 +226,7 @@ class GuideTourHostState extends State<GuideTourHost>
       case TourFrom.specialSplash:
         unawaited(
           _playSplash(nav, [
+            DateTime(2027, 10, 31),
             DateTime(2026, 12, 25),
             DateTime(2027, 3, 2),
             DateTime(2027),

@@ -18,9 +18,10 @@ const Map<String, GuideTour> kFeatureTours = {
     TourStep(Spot.key('splash'), '마지막은 겨울이에요. 톡 누르면 끝나요.'),
   ]),
 
-  // 성탄절 · 3월 2일 · 2027년 1월 순서.
+  // 할로윈 · 성탄절 · 3월 2일 · 2027년 1월 순서.
   '특별한 날 시작 화면': GuideTour(TourFrom.specialSplash, [
-    TourStep(Spot.key('splash'), '성탄절 시작 화면이에요. 톡 누르면 개강 날로 넘어가요.'),
+    TourStep(Spot.key('splash'), '할로윈엔 박쥐가 날아다녀요. 톡 누르면 성탄절로 넘어가요.'),
+    TourStep(Spot.key('splash'), '성탄절이에요. 톡 누르면 개강 날로 넘어가요.'),
     TourStep(Spot.key('splash'), '개강 날이에요. 톡 누르면 1주년 화면으로 넘어가요.'),
     TourStep(Spot.key('splash'), '1주년 케이크가 떨어져요. 다 보고 톡 누르면 끝나요.'),
   ]),
