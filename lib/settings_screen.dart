@@ -1294,6 +1294,7 @@ class _AuroraSettingsCard extends StatelessWidget {
             children: [
               // 실시간 인터랙티브 미리보기 — 터치 파문·강도·반투명 카드를 즉시 확인.
               ClipRRect(
+                key: const ValueKey('tour-aurora'),
                 borderRadius: BorderRadius.circular(12),
                 child: Container(
                   height: 88,
@@ -1347,39 +1348,41 @@ class _AuroraSettingsCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 14),
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          "오로라 블리드",
-                          style: TextStyle(
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w700,
+              MergeSemantics(
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            "오로라 블리드",
+                            style: TextStyle(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          "홈·식단·버스 배경에 테마색과 날씨빛을 은은하게 번지게 해요",
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: KnueTokens.caption(isDark),
+                          const SizedBox(height: 2),
+                          Text(
+                            "홈·식단·버스 배경에 테마색과 날씨빛을 은은하게 번지게 해요",
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: KnueTokens.caption(isDark),
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Switch.adaptive(
-                    value: enabled,
-                    onChanged: (v) {
-                      KnueHaptics.selection();
-                      PreferencesService.saveAuroraBgEnabled(v);
-                    },
-                  ),
-                ],
+                    const SizedBox(width: 8),
+                    Switch.adaptive(
+                      value: enabled,
+                      onChanged: (v) {
+                        KnueHaptics.selection();
+                        PreferencesService.saveAuroraBgEnabled(v);
+                      },
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 12),
               Divider(height: 0.5, color: KnueTokens.hairline(isDark)),
@@ -1429,55 +1432,63 @@ class _AuroraSettingsCard extends StatelessWidget {
                           ),
                         ],
                       ),
-                      Slider.adaptive(
-                        value: intensity,
-                        min: 0.30,
-                        max: 1.60,
-                        divisions: 26,
-                        activeColor: accentFg,
-                        onChanged: (v) {
-                          auroraBgIntensity.value = v;
-                        },
-                        onChangeEnd: (v) {
-                          PreferencesService.saveAuroraBgIntensity(v);
-                        },
+                      MergeSemantics(
+                        child: Semantics(
+                          label: '배경 강도',
+                          child: Slider.adaptive(
+                            value: intensity,
+                            min: 0.30,
+                            max: 1.60,
+                            divisions: 26,
+                            semanticFormatterCallback: (v) => '${(v * 100).round()}%',
+                            activeColor: accentFg,
+                            onChanged: (v) {
+                              auroraBgIntensity.value = v;
+                            },
+                            onChangeEnd: (v) {
+                              PreferencesService.saveAuroraBgIntensity(v);
+                            },
+                          ),
+                        ),
                       ),
                       const SizedBox(height: 4),
                       Divider(height: 0.5, color: KnueTokens.hairline(isDark)),
                       const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text(
-                                  "배경 자세히 보기",
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
+                      MergeSemantics(
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    "배경 자세히 보기",
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  "카드를 반투명하게 해 뒤쪽 오로라와 터치 파문이 비치게 해요",
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: KnueTokens.caption(isDark),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    "카드를 반투명하게 해 뒤쪽 오로라와 터치 파문이 비치게 해요",
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: KnueTokens.caption(isDark),
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          Switch.adaptive(
-                            value: peek,
-                            onChanged: (v) {
-                              KnueHaptics.selection();
-                              PreferencesService.saveAuroraPeekCards(v);
-                            },
-                          ),
-                        ],
+                            const SizedBox(width: 8),
+                            Switch.adaptive(
+                              value: peek,
+                              onChanged: (v) {
+                                KnueHaptics.selection();
+                                PreferencesService.saveAuroraPeekCards(v);
+                              },
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),

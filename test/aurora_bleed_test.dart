@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knue_mate/constants.dart';
+import 'package:knue_mate/settings_screen.dart';
 import 'package:knue_mate/ui_utils.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -101,6 +102,140 @@ void main() {
       const Color(0xFF4F46E5),
     );
     expect(auroraWeatherTint(null, accent, false), isNot(accent));
+  });
+
+  test('배경 불빛은 얼마나 내려도 한 번에 뛰지 않고 되돌아온다', () {
+    expect(auroraSway(0, 130), 0);
+    expect(auroraSway(100, 130), 100);
+    for (var x = -300.0; x < 1000; x++) {
+      final at = auroraSway(x, 130);
+      expect(at, inInclusiveRange(0, 130));
+      expect((auroraSway(x + 1, 130) - at).abs(), lessThan(1.01), reason: '$x');
+    }
+  });
+
+  testWidgets('머리글이 먼저 접히는 화면에서도 배경이 이어서 움직인다', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AuroraBleedShell(
+            child: NestedScrollView(
+              headerSliverBuilder: (_, _) => const [
+                SliverAppBar(expandedHeight: 240, pinned: true),
+              ],
+              body: ListView(children: const [SizedBox(height: 4000)]),
+            ),
+          ),
+        ),
+      ),
+    );
+    double at() =>
+        (tester.widget<CustomPaint>(_auroraPaint()).painter as dynamic)
+            .scrollOffset;
+    final finger = await tester.startGesture(const Offset(400, 500));
+    var last = at();
+    for (var i = 0; i < 20; i++) {
+      await finger.moveBy(const Offset(0, -20));
+      await tester.pump();
+      expect((at() - last).abs(), lessThan(30), reason: '$i번째');
+      last = at();
+    }
+    expect(last, greaterThan(300));
+    await finger.up();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('천천히 끌면 손가락 빛이 파문과 함께 스러진다(밝은 채 꺼지지 않는다)', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(body: AuroraBleedShell(child: SizedBox.expand())),
+      ),
+    );
+    dynamic painter() =>
+        tester.widget<CustomPaint>(_auroraPaint()).painter;
+    final finger = await tester.startGesture(const Offset(200, 300));
+    await tester.pump();
+    final born = painter().lastPointerAt;
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
+    await finger.moveBy(const Offset(5, 0));
+    await tester.pump(const Duration(milliseconds: 20));
+    expect(painter().pointerPos.dx, 205);
+    expect(painter().lastPointerAt, born);
+    await finger.up();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('배경 설정을 바꿔도 보던 자리가 그대로다', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AuroraBleedShell(
+            child: ListView(children: const [SizedBox(height: 4000)]),
+          ),
+        ),
+      ),
+    );
+    await tester.drag(find.byType(ListView), const Offset(0, -300));
+    await tester.pumpAndSettle();
+    double at() => tester
+        .state<ScrollableState>(find.byType(Scrollable))
+        .position
+        .pixels;
+    final before = at();
+    expect(before, greaterThan(200));
+    auroraPeekCards.value = true;
+    await tester.pump();
+    expect(at(), before, reason: '배경 자세히 보기를 켬');
+    auroraBgEnabled.value = false;
+    await tester.pump();
+    expect(at(), before, reason: '오로라를 끔');
+  });
+
+  testWidgets('동작 줄이기를 켜면 화면을 내려도 배경이 움직이지 않는다', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: Scaffold(
+            body: AuroraBleedShell(
+              child: ListView(children: const [SizedBox(height: 4000)]),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.drag(find.byType(ListView), const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expect(
+      (tester.widget<CustomPaint>(_auroraPaint()).painter as dynamic)
+          .scrollOffset,
+      0,
+    );
+  });
+
+  testWidgets('화면 읽기가 배경 설정의 이름과 값을 읽는다', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final semantics = tester.ensureSemantics();
+    tester.view
+      ..physicalSize = const Size(390, 6000)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const MaterialApp(home: SettingsPage()));
+    await tester.pump();
+    for (final name in ['오로라 블리드', '배경 자세히 보기']) {
+      final node = tester.getSemantics(find.text(name));
+      expect(node.label, startsWith(name));
+      expect(node, isSemantics(hasToggledState: true), reason: name);
+    }
+    // 합쳐진 값은 getSemanticsData에만 있다.
+    final slider = tester
+        .getSemantics(find.byType(Slider))
+        .getSemanticsData();
+    expect(slider.label, '배경 강도');
+    expect(slider.value, '100%');
+    semantics.dispose();
   });
 
   testWidgets('AuroraBleedShell은 터치 파문 후 정지하고 끄기/반투명 모드를 반영한다', (tester) async {

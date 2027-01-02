@@ -2526,6 +2526,11 @@ Color effectiveAuroraAccent(Color seed, bool isDark) {
   return seed;
 }
 
+/// 0에서 [span]까지 갔다가 되돌아온다. 나머지(%)만 쓰면 끝에서 처음으로 한 번에 뛰어
+/// 배경이 번쩍인다. 순수 함수 — 테스트 대상.
+double auroraSway(double x, double span) =>
+    span - (x % (2 * span) - span).abs();
+
 /// 날씨별 오로라 보조색. 순수 함수 — 테스트 대상.
 Color auroraWeatherTint(
   KnueWeatherInfo? weather,
@@ -2618,8 +2623,8 @@ class _AuroraBleedShellState extends State<AuroraBleedShell>
     final now = DateTime.now();
     if (isMove && _blooms.isNotEmpty) {
       if ((_blooms.last.position - localPos).distance < 68) {
+        // 시각은 새로 적지 않는다. 적으면 파문이 끝날 때 밝은 채로 툭 꺼진다.
         _pointerPos = localPos;
-        _lastPointerAt = now;
         return;
       }
     }
@@ -2636,11 +2641,12 @@ class _AuroraBleedShellState extends State<AuroraBleedShell>
   }
 
   bool _onScrollNotification(ScrollNotification notification) {
-    if (notification.metrics.axis == Axis.vertical) {
-      final px = notification.metrics.pixels;
-      if ((px - _scrollOffset.value).abs() >= 1.0) {
-        _scrollOffset.value = px < 0 ? 0.0 : px;
-      }
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return false;
+    // 머리글과 본문이 따로 움직이는 화면(식단)에서는 둘의 위치가 다르다. 위치를 그대로
+    // 쓰면 바뀌는 순간 배경이 뛰므로 움직인 만큼만 더한다.
+    if (notification is ScrollUpdateNotification &&
+        notification.metrics.axis == Axis.vertical) {
+      _scrollOffset.value += notification.scrollDelta ?? 0;
     }
     return false;
   }
@@ -2663,14 +2669,15 @@ class _AuroraBleedShellState extends State<AuroraBleedShell>
           isDark,
         );
 
-        final themedChild = peek
-            ? Theme(
-                data: baseTheme.copyWith(
+        // 늘 Theme으로 감싼다. 켰을 때만 감싸면 본문이 새로 만들어져 보던 자리를 잃는다.
+        final themedChild = Theme(
+          data: peek
+              ? baseTheme.copyWith(
                   cardColor: KnueTokens.cardSurface(isDark, peek: true),
-                ),
-                child: child!,
-              )
-            : child!;
+                )
+              : baseTheme,
+          child: child!,
+        );
 
         return AuroraScope(
           peekCards: peek,
@@ -2776,12 +2783,14 @@ class _AuroraBleedPainter extends CustomPainter {
         ],
         stops: const [0.0, 0.55, 1.0],
       ).createShader(rect);
-    canvas.drawRect(_area(size), paint);
+    canvas.drawRect(rect, paint);
   }
 
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
+    // 불빛마다 제 크기만 칠하고 밖으로 나가는 것은 여기서 자른다.
+    canvas.clipRect(_area(size));
     final w = size.width;
     final h = size.height;
     final scrollShift = scrollOffset * 0.26;
@@ -2809,7 +2818,7 @@ class _AuroraBleedPainter extends CustomPainter {
       size,
       center: Offset(
         w * 0.22 + math.sin(orbit) * 28,
-        h * 0.26 - (scrollShift % 130) + math.cos(orbit * 0.85) * 18,
+        h * 0.26 - auroraSway(scrollShift, 130) + math.cos(orbit * 0.85) * 18,
       ),
       radius: w * 0.66,
       color: accent,
@@ -2820,7 +2829,7 @@ class _AuroraBleedPainter extends CustomPainter {
       size,
       center: Offset(
         w * 0.84 + math.cos(orbit * 0.9) * 24,
-        h * 0.56 + (scrollShift * 0.3 % 90) - 45 + math.sin(orbit * 0.7) * 22,
+        h * 0.56 + auroraSway(scrollShift * 0.3, 90) - 45 + math.sin(orbit * 0.7) * 22,
       ),
       radius: w * 0.60,
       color: weatherTint,
@@ -2876,7 +2885,7 @@ class _AuroraBleedPainter extends CustomPainter {
           ],
           stops: const [0.0, 0.5, 1.0],
         ).createShader(rect);
-      canvas.drawRect(_area(size), paint);
+      canvas.drawRect(rect, paint);
     }
   }
 
