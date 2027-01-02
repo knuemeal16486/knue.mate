@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'bus_any_stop.dart';
 import 'bus_service.dart';
+import 'bus_static_db.dart';
 import 'bus_stop_screen.dart';
 import 'nearby_stop.dart';
 import 'ui_utils.dart';
@@ -88,6 +89,7 @@ class FavoriteStopsSectionState extends State<FavoriteStopsSection> with Widgets
   List<BusStopRef> _stops = const [];
   // 도착 목록과 받은 시각. 그릴 때 지난 시간을 빼서 요약을 만든다.
   final Map<String, (DateTime, List<StopArrival>)> _summary = {};
+  BusStaticDb? _db; // 어느 쪽 정류장인지 적는 데 쓴다.
 
   @override
   void initState() {
@@ -118,6 +120,12 @@ class FavoriteStopsSectionState extends State<FavoriteStopsSection> with Widgets
       _stops = stops;
       _summary.removeWhere((id, _) => !stops.any((s) => s.nodeId == id));
     });
+    if (stops.isNotEmpty && _db == null) {
+      // 이름과 도착 시간은 이걸 기다리지 않는다.
+      BusStaticDb.load().then((db) {
+        if (mounted) setState(() => _db = db);
+      });
+    }
     for (final s in stops.take(kFavoriteSummaryCount)) {
       try {
         final (at, list) = await _service.arrivalsFor(s, force: force);
@@ -170,20 +178,20 @@ class FavoriteStopsSectionState extends State<FavoriteStopsSection> with Widgets
                             spacing: 8,
                             runSpacing: 2,
                             children: [
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Flexible(
-                                    child: Text(
-                                      s.name,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-                                    ),
+                                  Text(
+                                    s.name,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
                                   ),
-                                  if (s.nodeNo != null) ...[
-                                    const SizedBox(width: 6),
-                                    Text(s.nodeNo!, style: TextStyle(fontSize: 12, color: caption)),
-                                  ],
+                                  if (stopSideLabel(s, _db).isNotEmpty)
+                                    Text(
+                                      stopSideLabel(s, _db),
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(fontSize: 12, color: caption),
+                                    ),
                                 ],
                               ),
                               if (summaryOf(s.nodeId).isNotEmpty)

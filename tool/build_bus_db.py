@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
-"""청주 노선별 노드 CSV(공공데이터포털, CP949) → 앱용 정적 버스 DB(JSON).
+"""청주 버스 CSV 두 개(공공데이터포털, CP949) → 앱용 정적 버스 DB(JSON).
 
 사용:
-  python3 tool/build_bus_db.py "<노선별 노드 현황 CSV>" [--out assets/bus/cheongju_db.json]
+  python3 tool/build_bus_db.py "<노선별 노드 현황 CSV>" "<버스정보시스템 CSV>" [--out assets/bus/cheongju_db.json]
 
 결과 형식(schema 1):
   routes: [{id, no, label, seq}]   seq = 정류장 인덱스 목록(CSV 순번 순서)
-  stops:  [{id, name, lat, lon, routes}]   routes = routes 인덱스 목록
+  stops:  [{id, name, no?, lat, lon, routes}]   no = 표지판의 정류장 번호, routes = routes 인덱스 목록
 
 주의:
-- CSV에는 노선 방향(upDownCd)과 정류소 번호가 없다. 노선 하나의 순번은
+- 노선별 노드 CSV에는 정류장 말고 도로 지점(교차로·건물 표지)이 절반 가까이 섞여 있다.
+  정류장 ID는 12자, 도로 지점은 13자다(공식 노선 10개의 정류장 848칸과 순서까지 같다 —
+  test/bus_static_db_test.dart가 고정한다). 도로 지점을 넣으면 검색에서 버스가 안 서는 곳이 나온다.
+- 번호는 버스정보시스템 CSV에서 좌표가 같은 것으로 붙인다(이름은 바뀐 곳이 있다). 몇 곳은 못 찾는다.
+- CSV에는 노선 방향(upDownCd)이 없다. 노선 하나의 순번은
   양방향이 이어진 한 줄이라 방향은 여기서 나누지 않는다(방향은 API 또는 스냅샷).
 - 결정적이다: 같은 입력이면 같은 출력(정렬 고정, 공백 없는 JSON).
 """
@@ -32,6 +36,8 @@ HEADER_LAT = "위도(Y좌표)"
 BBOX = (127.0, 127.9, 36.2, 37.0)
 CITY_CODE = 33010
 AS_OF = "2026-11-18"
+STOP_ID_LEN = 12
+SAME_SPOT = 0.00001  # 약 1m
 
 
 def normalize_route_no(raw):
@@ -43,7 +49,25 @@ def normalize_route_no(raw):
     return m.group(1), m.group(2)
 
 
-def build(csv_path):
+def load_numbers(csv_path):
+    """버스정보시스템 CSV → [(번호, 이름, 경도, 위도)]."""
+    with open(csv_path, encoding="cp949", newline="") as f:
+        return [
+            (r["서비스ID"].strip(), r["정류소명"].strip(), float(r["좌표(X)"]), float(r["좌표(Y)"]))
+            for r in csv.DictReader(f)
+        ]
+
+
+def number_of(stop, numbers):
+    """같은 자리의 번호. 한 자리에 둘이면 이름이 같은 것, 그래도 못 가리면 None."""
+    near = [n for n in numbers if abs(n[2] - stop["lon"]) < SAME_SPOT and abs(n[3] - stop["lat"]) < SAME_SPOT]
+    if len(near) > 1:
+        near = [n for n in near if n[1] == stop["name"]]
+    return near[0][0] if len(near) == 1 else None
+
+
+def build(csv_path, numbers_path):
+    numbers = load_numbers(numbers_path)
     routes = OrderedDict()  # routeId → dict
     stops = OrderedDict()   # nodeId → dict
     with open(csv_path, encoding="cp949", newline="") as f:
@@ -51,6 +75,8 @@ def build(csv_path):
             rid = row[HEADER_ROUTE].strip()
             no, _variant = normalize_route_no(row[HEADER_NO])  # 단축 등은 label에 원문 그대로
             nid = row[HEADER_NODE].strip()
+            if len(nid) != STOP_ID_LEN:
+                continue
             name = row[HEADER_NAME].strip()
             lon = float(row[HEADER_LON])
             lat = float(row[HEADER_LAT])
@@ -65,7 +91,9 @@ def build(csv_path):
             routes[rid]["rows"].append((seq, nid))
 
             if nid not in stops:
-                stops[nid] = {"id": nid, "name": name, "lat": lat, "lon": lon, "routes": []}
+                stop = {"id": nid, "name": name, "lat": lat, "lon": lon, "routes": []}
+                no = number_of(stop, numbers)
+                stops[nid] = {"id": nid, "name": name, **({"no": no} if no else {}), "lat": lat, "lon": lon, "routes": []}
             elif stops[nid]["name"] != name:
                 raise ValueError(f"같은 정류장 ID에 다른 이름: {nid} {stops[nid]['name']} / {name}")
 
@@ -117,15 +145,17 @@ def self_check(db):
 def main(argv):
     ap = argparse.ArgumentParser()
     ap.add_argument("csv_path")
+    ap.add_argument("numbers_path")
     ap.add_argument("--out", default="assets/bus/cheongju_db.json")
     args = ap.parse_args(argv)
 
-    db = build(args.csv_path)
+    db = build(args.csv_path, args.numbers_path)
     self_check(db)
     text = json.dumps(db, ensure_ascii=False, separators=(",", ":"))
     with open(args.out, "w", encoding="utf-8", newline="\n") as f:
         f.write(text)
-    print(f"노선 {len(db['routes'])}개 · 정류장 {len(db['stops'])}개 · {len(text.encode('utf-8'))} bytes → {args.out}")
+    numbered = sum("no" in s for s in db["stops"])
+    print(f"노선 {len(db['routes'])}개 · 정류장 {len(db['stops'])}개(번호 {numbered}개) · {len(text.encode('utf-8'))} bytes → {args.out}")
 
 
 if __name__ == "__main__":

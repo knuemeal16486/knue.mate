@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knue_mate/bus_any_stop.dart';
 import 'package:knue_mate/bus_favorite_stops.dart';
+import 'package:knue_mate/bus_static_db.dart';
 import 'package:knue_mate/constants.dart';
 import 'package:knue_mate/nearby_stop.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -30,6 +31,11 @@ class _Svc extends NearbyStopService {
 }
 
 void main() {
+  // 위젯 테스트 안에서는 큰 에셋이 읽히지 않아 먼저 읽어 둔다.
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    await BusStaticDb.load();
+  });
   setUp(() => SharedPreferences.setMockInitialValues({}));
   summaryTests();
 
@@ -68,6 +74,18 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: Scaffold(body: FavoriteStopsSection(isDark: false, service: svc))));
     await tester.pumpAndSettle();
     expect(find.text('오송역'), findsOneWidget);
+    expect(find.text('511 3분 · 747 11분'), findsOneWidget);
+  });
+
+  testWidgets('즐겨찾기 줄에 어느 쪽 정류장인지 적힌다', (tester) async {
+    await FavoriteStops.toggle(const BusStopRef(
+      nodeId: 'CJB274000277',
+      name: '탑연삼거리',
+      sources: [(cityCode: 33010, nodeId: 'CJB274000277')],
+    ));
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: FavoriteStopsSection(isDark: false, service: _Svc()))));
+    await tester.pumpAndSettle();
+    expect(find.text('궁평3리 방면'), findsOneWidget);
     expect(find.text('511 3분 · 747 11분'), findsOneWidget);
   });
 }

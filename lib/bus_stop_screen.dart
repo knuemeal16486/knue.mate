@@ -9,6 +9,7 @@ import 'bus_any_stop.dart';
 import 'bus_favorite_stops.dart';
 import 'bus_route_live_screen.dart';
 import 'bus_service.dart';
+import 'bus_static_db.dart';
 import 'nearby_stop.dart';
 import 'ui_utils.dart';
 
@@ -125,6 +126,7 @@ class _BusStopScreenState extends State<BusStopScreen> with WidgetsBindingObserv
   bool _routeOpen = false;
   Timer? _timer;
   bool _fav = false;
+  BusStaticDb? _db; // 어느 쪽 정류장인지 적는 데 쓴다.
 
   @override
   void initState() {
@@ -133,6 +135,9 @@ class _BusStopScreenState extends State<BusStopScreen> with WidgetsBindingObserv
     _service = widget.service ?? NearbyStopService(apiKey: BusService.apiKey, routeApiKey: busRouteApiKey());
     FavoriteStops.contains(widget.stop.nodeId).then((v) {
       if (mounted) setState(() => _fav = v);
+    });
+    BusStaticDb.load().then((db) {
+      if (mounted) setState(() => _db = db);
     });
     final p = widget.preview;
     if (p != null) {
@@ -180,7 +185,7 @@ class _BusStopScreenState extends State<BusStopScreen> with WidgetsBindingObserv
 
   Future<void> _load({bool force = false}) async {
     if (_busy) return;
-    _busy = true;
+    setState(() => _busy = true); // 돌아온 사이 지나간 차는 새로 받기 전에 뺀다.
     _lastAttempt = DateTime.now(); // 실패해도 20초 간격을 지킨다.
     String? error;
     try {
@@ -237,11 +242,12 @@ class _BusStopScreenState extends State<BusStopScreen> with WidgetsBindingObserv
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final caption = KnueTokens.caption(isDark);
-    final rows = stopBoardRows(_routes, _arrivals);
     final at = _fetchedAt;
     final elapsed = at == null ? Duration.zero : DateTime.now().difference(at);
+    final live = at == null ? null : liveArrivals(_arrivals, elapsed);
+    final rows = stopBoardRows(_routes, live ?? const []);
     final city = widget.stop.cityCode == kSejongCityCode ? '세종' : '청주';
-    final no = widget.stop.nodeNo;
+    final side = stopSideLabel(widget.stop, _db);
     return Scaffold(
       backgroundColor: KnueTokens.bg(isDark),
       appBar: AppBar(
@@ -261,7 +267,10 @@ class _BusStopScreenState extends State<BusStopScreen> with WidgetsBindingObserv
           children: [
             Text(widget.stop.name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
             Text(
-              [if (no != null) '정류장 번호 $no', city].join(' · '),
+              [
+                if (side.isNotEmpty) side == widget.stop.nodeNo ? '정류장 번호 $side' : side,
+                city,
+              ].join(' · '),
               style: TextStyle(fontSize: 12, color: caption),
             ),
           ],
@@ -278,7 +287,7 @@ class _BusStopScreenState extends State<BusStopScreen> with WidgetsBindingObserv
                 padding: const EdgeInsets.only(bottom: 12),
                 child: Text(_error!, style: TextStyle(fontSize: 13, color: KnueTokens.warm(isDark))),
               ),
-            if (rows.isEmpty && at == null && _error == null)
+            if (rows.isEmpty && live == null && _error == null)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 24),
                 child: Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))),
@@ -293,7 +302,7 @@ class _BusStopScreenState extends State<BusStopScreen> with WidgetsBindingObserv
                   children: [
                     for (final r in rows)
                       StopArrivalRow(
-                        routeNo: r.routeNo,
+                        routeNo: r.route?.title ?? r.routeNo,
                         isAppRoute: kAppBusRoutes.contains(r.routeNo),
                         arrival: r.arrival,
                         elapsed: elapsed,

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'bus_any_stop.dart';
 import 'bus_route_live_screen.dart';
 import 'bus_service.dart';
+import 'bus_static_db.dart';
 import 'bus_stop_screen.dart';
 import 'nearby_stop.dart';
 import 'ui_utils.dart';
@@ -28,6 +29,7 @@ class _BusStopSearchScreenState extends State<BusStopSearchScreen> {
   bool _busy = false;
   bool _searched = false;
   String? _error;
+  BusStaticDb? _db; // 어느 쪽 정류장인지 적는 데 쓴다.
 
   @override
   void initState() {
@@ -35,6 +37,9 @@ class _BusStopSearchScreenState extends State<BusStopSearchScreen> {
     _ownsService = widget.service == null;
     _service = widget.service ??
         NearbyStopService(apiKey: BusService.apiKey, routeApiKey: busRouteApiKey());
+    BusStaticDb.load().then((db) {
+      if (mounted) setState(() => _db = db);
+    });
   }
 
   @override
@@ -120,10 +125,10 @@ class _BusStopSearchScreenState extends State<BusStopSearchScreen> {
                     for (final r in _routes)
                       ListTile(
                         leading: const Icon(Icons.directions_bus_rounded),
-                        title: Text(r.routeNo),
-                        subtitle: Text(
-                          [if (r.startName != null) r.startName!, if (r.endName != null) r.endName!].join(' ↔ '),
-                        ),
+                        title: Text(r.title),
+                        subtitle: r.startName == null && r.endName == null
+                            ? null
+                            : Text([r.startName, r.endName].nonNulls.join(' ↔ ')),
                         onTap: () => _push(BusRouteLiveScreen(route: r, service: widget.service)),
                       ),
                     for (final s in _stops)
@@ -131,7 +136,7 @@ class _BusStopSearchScreenState extends State<BusStopSearchScreen> {
                         leading: const Icon(Icons.place_outlined),
                         title: Text(s.name),
                         subtitle: Text([
-                          if (s.nodeNo != null) s.nodeNo!,
+                          if (stopSideLabel(s, _db).isNotEmpty) stopSideLabel(s, _db),
                           s.cityCode == kSejongCityCode ? '세종' : '청주',
                         ].join(' · ')),
                         onTap: () => _push(BusStopScreen(stop: s, service: widget.service)),

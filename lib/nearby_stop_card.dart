@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 
+import 'bus_any_stop.dart';
 import 'bus_model.dart';
 import 'bus_service.dart';
 import 'bus_stop_screen.dart';
@@ -21,7 +22,11 @@ class NearbyStopCard extends StatefulWidget {
   @visibleForTesting
   final (List<NearbyStop>, List<StopArrival>)? preview;
 
-  const NearbyStopCard({super.key, required this.isDark, this.preview});
+  /// [preview]를 받은 시각(안 주면 지금).
+  @visibleForTesting
+  final DateTime? previewAt;
+
+  const NearbyStopCard({super.key, required this.isDark, this.preview, this.previewAt});
 
   @override
   State<NearbyStopCard> createState() => NearbyStopCardState();
@@ -48,6 +53,7 @@ class NearbyStopCardState extends State<NearbyStopCard> with WidgetsBindingObser
   String? _selectedId = _lastSelectedId;
   List<StopArrival> _arrivals = const [];
   DateTime? _fetchedAt;
+  String? _error; // 마지막으로 받으려다 실패한 까닭. 지난 값이 묵었을 때만 보인다.
   bool _busy = false;
   bool _expanded = false;
   Timer? _timer;
@@ -68,7 +74,7 @@ class NearbyStopCardState extends State<NearbyStopCard> with WidgetsBindingObser
       _stops = preview.$1;
       _selectedId = preview.$1.isEmpty ? null : preview.$1.first.nodeId;
       _arrivals = preview.$2;
-      _fetchedAt = DateTime.now();
+      _fetchedAt = widget.previewAt ?? DateTime.now();
       _state = _NearbyState.ready;
       return;
     }
@@ -90,6 +96,7 @@ class NearbyStopCardState extends State<NearbyStopCard> with WidgetsBindingObser
       // 설정에서 권한·위치를 켜고 돌아왔을 수 있다.
       _locateAndLoad(askPermission: false);
       _startTimer();
+      setState(() {}); // 그사이 지나간 차는 새로 받기 전에 뺀다.
     } else if (state == AppLifecycleState.paused) {
       _timer?.cancel();
     }
@@ -176,7 +183,8 @@ class NearbyStopCardState extends State<NearbyStopCard> with WidgetsBindingObser
       await _loadArrivals(force: force, guard: false);
     } catch (e) {
       debugPrint('NearbyStopCard: $e');
-      if (_stops.isEmpty) _set(_NearbyState.error);
+      _error = busLookupErrorText(e);
+      _set(_stops.isEmpty ? _NearbyState.error : _state);
     } finally {
       _busy = false;
     }
@@ -195,12 +203,14 @@ class NearbyStopCardState extends State<NearbyStopCard> with WidgetsBindingObser
       setState(() {
         _arrivals = list;
         _fetchedAt = at;
+        _error = null;
         _state = _NearbyState.ready;
       });
     } catch (e) {
       debugPrint('NearbyStopCard arrivals: $e');
-      // 지난 값이 있으면 그대로 둔다.
-      if (_fetchedAt == null) _set(_NearbyState.error);
+      _error = busLookupErrorText(e);
+      // 지난 값이 있으면 그대로 둔다 — 묵어도 ready라야 타이머가 계속 다시 받는다.
+      _set(_fetchedAt == null ? _NearbyState.error : _state);
     } finally {
       if (guard) _busy = false;
     }
@@ -321,7 +331,9 @@ class NearbyStopCardState extends State<NearbyStopCard> with WidgetsBindingObser
     final stop = _selected!;
     final primary = Theme.of(context).colorScheme.primary;
     final elapsed = _fetchedAt == null ? Duration.zero : DateTime.now().difference(_fetchedAt!);
-    final shown = _expanded ? _arrivals : _arrivals.take(_collapsedCount).toList();
+    final live = liveArrivals(_arrivals, elapsed);
+    final arrivals = live ?? const <StopArrival>[];
+    final shown = _expanded ? arrivals : arrivals.take(_collapsedCount).toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -394,12 +406,14 @@ class NearbyStopCardState extends State<NearbyStopCard> with WidgetsBindingObser
         ],
         const SizedBox(height: 10),
 
-        if (_fetchedAt == null)
+        if (_fetchedAt == null || (live == null && _error == null))
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 10),
             child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
           )
-        else if (_arrivals.isEmpty)
+        else if (live == null)
+          _message(isDark, Icons.wifi_off_rounded, _error!, action: ('다시 시도', () => refresh()))
+        else if (live.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Text('지금 이 정류장으로 오는 버스 정보가 없어요.',
@@ -415,12 +429,12 @@ class NearbyStopCardState extends State<NearbyStopCard> with WidgetsBindingObser
               isDark: isDark,
             ),
 
-        if (_arrivals.length > _collapsedCount)
+        if (arrivals.length > _collapsedCount)
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton(
               onPressed: () => setState(() => _expanded = !_expanded),
-              child: Text(_expanded ? '접기' : '${_arrivals.length - _collapsedCount}대 더 보기'),
+              child: Text(_expanded ? '접기' : '${arrivals.length - _collapsedCount}대 더 보기'),
             ),
           ),
 

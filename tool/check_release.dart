@@ -24,7 +24,7 @@ List<String> releaseProblems({
   return [
     if (empty('BUS_API_KEY')) '.env의 BUS_API_KEY가 비어 있다. 버스 도착 정보가 안 나온다.',
     if (empty('BUS_ROUTE_API_KEY'))
-      '.env의 BUS_ROUTE_API_KEY가 비어 있다. 노선 화면과 버스 번호 검색이 안 된다.',
+      '.env의 BUS_ROUTE_API_KEY가 비어 있다. 세종 버스의 노선 화면이 안 열린다(청주는 앱에 든 자료로 나온다).',
     for (final k in ['GEMINI_API_KEY', 'VWORLD_API_KEY'])
       if (!empty(k)) '.env의 $k를 비운다. 앱은 안 쓰는데 앱 파일 안에 그대로 담긴다.',
     if (!RegExp(r'^https://.+/map3d/\d+/$').hasMatch(map3dUrl))

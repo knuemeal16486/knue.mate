@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'bus_route_snapshot.dart';
+import 'korean_holidays.dart';
 
 /// 실시간 차량 혼잡도(1~4)를 [BusSummary.congestion]/[CongestionIndicator]가 쓰는
 /// 문자열 등급으로 변환한다. 값이 없으면(API 미제공) null을 반환해 호출부가
@@ -1099,6 +1100,33 @@ bool isTodaysTimetable({
 }) {
   if (route == '913') return true;
   return viewingHoliday == (now.weekday >= DateTime.saturday);
+}
+
+/// 시간표 탭에서 맞춘 알람이 울릴 날 — 보고 있는 시간표가 다음에 다니는 날. null은 오늘.
+/// 평일 공휴일은 휴일 시간표 날로 본다. 순수 함수 — 테스트 대상.
+DateTime? busAlarmDay({
+  required String route,
+  required bool viewingHoliday,
+  required DateTime now,
+}) {
+  bool isHoliday(DateTime d) => d.weekday >= DateTime.saturday || isKoreanHoliday(d);
+  if (isTodaysTimetable(route: route, viewingHoliday: viewingHoliday, now: now) ||
+      (viewingHoliday && isHoliday(now))) {
+    return null;
+  }
+  var day = DateTime(now.year, now.month, now.day + 1);
+  while (isHoliday(day) != viewingHoliday) {
+    day = DateTime(day.year, day.month, day.day + 1);
+  }
+  return day;
+}
+
+/// 알람 확인 문구 앞에 붙는 날 — 오늘이면 없고, "내일 ", 그 뒤는 "토요일 ".
+/// 순수 함수 — 테스트 대상.
+String busAlarmDayLabel(DateTime at, DateTime now) {
+  if (DateUtils.isSameDay(at, now)) return '';
+  if (DateUtils.isSameDay(at, DateTime(now.year, now.month, now.day + 1))) return '내일 ';
+  return '${'월화수목금토일'[at.weekday - 1]}요일 ';
 }
 
 // ── 정류장 표시 이름 (2026-11-12) ─────────────────────────────────────

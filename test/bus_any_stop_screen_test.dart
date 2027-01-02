@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:knue_mate/bus_any_stop.dart';
 import 'package:knue_mate/bus_favorite_stops.dart';
+import 'package:knue_mate/bus_static_db.dart';
 import 'package:knue_mate/bus_stop_search_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:knue_mate/bus_model.dart';
@@ -55,9 +58,38 @@ class _StubService extends NearbyStopService {
       (DateTime.now(), <BusLocation>[]);
 }
 
+/// 25분 전에 받은 값만 준다 — 그 뒤로 새로 받지 못한 것과 같다.
+class _OldService extends NearbyStopService {
+  final List<BusRouteRef> routes;
+  _OldService(this.routes) : super(apiKey: 'x');
+  @override
+  Future<List<BusRouteRef>> stopRoutes(BusStopRef stop) async => routes;
+  @override
+  Future<(DateTime, List<StopArrival>)> arrivalsFor(BusStopRef stop, {bool force = false}) async =>
+      (DateTime.now().subtract(const Duration(minutes: 25)), const [_arr511]);
+}
+
+/// 정류장 목록(60곳)은 기기에서 바로, 차 위치는 서버에서 늦게 온다.
+class _SlowVehicleService extends NearbyStopService {
+  _SlowVehicleService() : super(apiKey: 'x');
+  @override
+  Future<List<RouteStop>> routeStops(BusRouteRef route) async => [for (var i = 1; i <= 60; i++) _rs('s$i', i, 0)];
+  @override
+  Future<(DateTime, List<BusLocation>)> routeVehicles(BusRouteRef route, {bool force = false}) async {
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    return (DateTime.now(), <BusLocation>[]);
+  }
+}
+
 Widget _wrap(Widget w) => MaterialApp(home: w);
 
 void main() {
+  // 위젯 테스트 안에서는 큰 에셋이 읽히지 않아 먼저 읽어 둔다.
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    await BusStaticDb.load();
+  });
+
   group('BusStopScreen', () {
     testWidgets('preview: 도착 줄 뒤에 도착 없는 노선, 배지 색', (tester) async {
       await tester.pumpWidget(_wrap(const BusStopScreen(
@@ -144,6 +176,22 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
+    testWidgets('묵은 도착 정보는 곧 도착으로도, 오는 버스 없음으로도 보이지 않는다', (tester) async {
+      await tester.pumpWidget(_wrap(BusStopScreen(stop: _stop, service: _OldService(const [_r511]))));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('곧 도착'), findsNothing);
+      expect(find.text('도착 정보 없음'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+
+      await tester.pumpWidget(_wrap(BusStopScreen(stop: _stop, service: _OldService(const []))));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('곧 도착'), findsNothing);
+      expect(find.text('지금 이 정류장으로 오는 버스 정보가 없어요.'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    });
+
     testWidgets('한도 오류 문구', (tester) async {
       await tester.pumpWidget(_wrap(BusStopScreen(stop: _stop, service: _FailService())));
       await tester.pump();
@@ -192,6 +240,18 @@ void main() {
       expect(find.text('다시 시도'), findsOneWidget);
     });
 
+    testWidgets('차 위치가 늦게 와도 보던 정류장까지 내려가 있다', (tester) async {
+      await tester.pumpWidget(_wrap(BusRouteLiveScreen(
+        route: _r511,
+        focusNodeId: 's40',
+        service: _SlowVehicleService(),
+      )));
+      await tester.pump(); // 정류장 목록은 바로 온다
+      await tester.pump(const Duration(milliseconds: 400)); // 차 위치까지 온다
+      await tester.pump();
+      expect(find.byKey(const Key('focus-stop')), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
   });
 
   group('검색·즐겨찾기', () {
@@ -208,6 +268,24 @@ void main() {
       expect(svc.stopCalls, 1);
       expect(svc.routeCalls, 1);
       expect(find.text('511'), findsWidgets);
+    });
+
+    testWidgets('이름이 같은 정류장은 검색 줄에도 정류장 화면 제목에도 어느 쪽인지 적힌다', (tester) async {
+      final svc = NearbyStopService(
+        apiKey: 'x',
+        client: MockClient((_) async =>
+            http.Response('{"response":{"header":{"resultCode":"00"},"body":{"items":""}}}', 200)),
+      );
+      await tester.pumpWidget(_wrap(BusStopSearchScreen(service: svc)));
+      await tester.enterText(find.byType(TextField), '탑연삼거리');
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pumpAndSettle();
+      expect(find.text('월곡초등학교 방면 · 청주'), findsOneWidget);
+      await tester.tap(find.text('궁평3리 방면 · 청주'));
+      await tester.pumpAndSettle();
+      expect(find.byType(BusStopScreen), findsOneWidget);
+      expect(find.text('궁평3리 방면 · 청주'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
     });
 
     testWidgets('결과 없음 문구', (tester) async {

@@ -27,6 +27,7 @@ import 'package:http/http.dart' as http;
 
 import 'bus_any_stop.dart';
 import 'bus_model.dart';
+import 'bus_route_snapshot.dart';
 import 'bus_static_db.dart';
 import 'offline_cache.dart';
 
@@ -280,6 +281,17 @@ String formatArrivalIn(int arrivalSeconds, Duration elapsed) {
   return '${(left / 60).floor()}분 후';
 }
 
+/// 받은 뒤 [elapsed]가 지났을 때 아직 보여도 되는 도착. 지나간 차는 뺀다. null이면 묵어서
+/// 지금은 모른다는 뜻이다(빈 목록 = 오는 버스 없음과 다르다). 순수 함수 — 테스트 대상.
+List<StopArrival>? liveArrivals(List<StopArrival> list, Duration elapsed) {
+  if (elapsed > kBusSnapshotMaxAge) return null;
+  final live = [
+    for (final a in list)
+      if (a.arrivalSeconds - elapsed.inSeconds >= -60) a, // 예정보다 조금 늦는 차는 남긴다.
+  ];
+  return live.isEmpty && list.isNotEmpty ? null : live;
+}
+
 /// 거리 표시("120m", "1.2km"). 순수 함수 — 테스트 대상.
 String formatStopDistance(double meters) {
   if (meters < 1000) return '${(meters / 10).round() * 10}m';
@@ -522,7 +534,7 @@ class NearbyStopService {
     ];
   }
 
-  /// 노선이 지나는 정류장 전부(양방향, 7일 캐시).
+  /// 노선이 지나는 정류장 전부(양방향, 7일 캐시). 못 받으면 청주 노선은 앱에 든 자료를 준다.
   Future<List<RouteStop>> routeStops(BusRouteRef route) async {
     final key = 'bus_route_stops_${route.cityCode}_${route.routeId}';
     final hit = await JsonCache.load(key, maxAge: kBusLookupCacheAge);
@@ -530,11 +542,20 @@ class NearbyStopService {
     if (hit is List && hit.isNotEmpty) {
       items = [for (final e in hit) if (e is Map) e.cast<String, dynamic>()];
     } else {
-      items = tagoItems(await _get('BusRouteInfoInqireService/getRouteAcctoThrghSttnList', {
-        'cityCode': '${route.cityCode}',
-        'routeId': route.routeId,
-        'numOfRows': '300',
-      }));
+      try {
+        items = tagoItems(await _get('BusRouteInfoInqireService/getRouteAcctoThrghSttnList', {
+          'cityCode': '${route.cityCode}',
+          'routeId': route.routeId,
+          'numOfRows': '300',
+        }));
+      } catch (_) {
+        // 노선정보는 승인을 따로 받는 서비스라 키가 없을 수 있다. 청주 노선은 앱에 든 자료로 보여 준다.
+        final own = kRouteStopsSnapshot[route.routeId] ??
+            (await _loadDb())?.stopsOfRoute(route.routeId) ??
+            const <RouteStop>[];
+        if (own.isEmpty) rethrow;
+        return own;
+      }
       if (items.isNotEmpty) await JsonCache.save(key, items);
     }
     return [for (final e in items) RouteStop.fromJson(e)];

@@ -134,6 +134,17 @@ void main() {
       expect(formatArrivalIn(72, const Duration(seconds: 20)), '곧 도착');
       expect(formatArrivalIn(30, const Duration(seconds: 60)), '곧 도착');
     });
+    test('지나간 차는 빠지고, 묵은 목록은 오는 버스 없음이 아니라 모름이다', () {
+      StopArrival a(int sec) =>
+          StopArrival(routeNo: '513', routeType: null, stopsAway: 1, arrivalSeconds: sec, lowFloor: false);
+      List<int>? left(List<int> secs, Duration elapsed) =>
+          liveArrivals([for (final s in secs) a(s)], elapsed)?.map((x) => x.arrivalSeconds).toList();
+      expect(left([240, 540], const Duration(minutes: 25)), isNull);
+      expect(left([30, 540], const Duration(seconds: 60)), [30, 540]); // 조금 늦는 차
+      expect(left([30, 540], const Duration(seconds: 120)), [540]);
+      expect(left([30], const Duration(seconds: 120)), isNull);
+      expect(left([], const Duration(seconds: 20)), isEmpty);
+    });
     test('거리', () {
       expect(formatStopDistance(24), '20m');
       expect(formatStopDistance(126), '130m');

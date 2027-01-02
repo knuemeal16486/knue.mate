@@ -1215,12 +1215,21 @@ google_fonts 예외("NotoSansKR-ExtraBold was not found")로 **실패가 찍히�
   글자마다 부르지 않는다. 노선 정류장 목록·정류장 경유 노선은 `JsonCache` 7일. 일부 도시가 실패한 부분 결과는 캐시하지 않는다.
 - **청주 정적 DB**(`assets/bus/cheongju_db.json`, `lib/bus_static_db.dart`): 청주 정류장 이름 검색·정류장 경유 노선·노선 번호 검색은
   호출 없이 여기서 읽는다(세종·정류장 번호 검색·방향 목록·도착·차 위치는 여전히 API). 만들기:
-  `python3 tool/build_bus_db.py "<노선별 노드 CSV>" --out assets/bus/cheongju_db.json`(CSV는 CP949, 방향·정류소 번호 없음).
+  `python3 tool/build_bus_db.py "<노선별 노드 현황 CSV>" "<버스정보시스템 CSV>" --out assets/bus/cheongju_db.json`(둘 다 CP949, 방향 없음).
   노선이 바뀌면 CSV를 받아 다시 만든다. 에셋이 없으면 전부 API로 간다.
-- 즐겨찾기 `bus_favorite_stops`(기기에만)는 `kSettingKeys`에 넣지 않는다 — 설정 초기화에도 남는다. 앞 3개만 도착 요약을 받는다.
+  노선별 노드 CSV에는 **정류장이 아닌 도로 지점이 섞여 있다**(4,431곳 중 1,967곳 — 교차로·건물 표지). 정류장 ID는 12자, 도로 지점은
+  13자라 글자 수로 거른다(2027-01-02 — 그 전엔 버스가 안 서는 곳이 검색에 나왔다). 거르면 공식 노선 10개의 정류장 순서와 똑같다
+  (`bus_static_db_test`). 정류장 번호는 둘째 CSV에서 좌표가 같은 것으로 붙인다(2,464곳 중 2,459곳).
+- 즐겨찾기 `bus_favorite_stops`(기기에만)는 `kSettingKeys`에 넣지 않는다 — 설정 초기화에도 남는다. 앞 3개만 도착 요약을 받고,
+  실시간 탭이 보이는 동안 1분마다 다시 받는다(하루 호출 한도를 모두가 나눠 쓴다 — 더 자주 묻지 않는다).
+- 정류장 이름 곁의 글자는 `stopSideLabel` 하나로 적는다: 사용자가 정한 이름, 청주 자료의 다음 정류장(`~ 방면`·`종점`), 번호 순이고
+  이름과 방면이 모두 같으면 번호도 붙인다. 번호가 같은 노선은 `BusRouteRef.title`의 '단축'과 양 끝 정류장으로 가른다.
+- 받은 도착 정보는 `liveArrivals`로 걸러서 보인다 — 지나간 차는 빼고, 5분이 넘으면 '모름'이다('오는 버스 없음'이 아니다).
+- 시간표 탭에서 맞춘 알람은 보고 있는 시간표가 다음에 다니는 날에 울린다(`busAlarmDay`).
 - 노선정보는 서비스가 따로라 키도 따로다: `NearbyStopService.routeApiKey`(`busRouteApiKey()` = `BUS_ROUTE_API_KEY`, 없으면 `BUS_API_KEY`).
-- **0단계 결과**: 노선정보(BusRouteInfoInqireService)는 `BUS_API_KEY`로 403/30 — 노선정보가 승인된 계정의 키를
-  `BUS_ROUTE_API_KEY`로 넣어야 노선 화면·노선 검색이 된다(2026-12-13 확인). 출시 전 Codemagic .env에도.
+- **0단계 결과**: 노선정보(BusRouteInfoInqireService)는 `BUS_API_KEY`로 403/30(2026-12-13 확인) — 노선정보가 승인된 계정의 키가
+  `BUS_ROUTE_API_KEY`로 따로 있어야 한다. **없어도 청주 노선은 된다**(2027-01-02): `routeStops`가 못 받으면 스냅샷, 그다음 정적 DB의
+  정류장 순서를 준다(정적 DB에는 방향이 없어 가는 길과 오는 길이 한 줄로 나온다). 키가 꼭 필요한 건 세종 노선뿐이다.
 - 이 기능에서 건드리지 않는 파일: `bus_card.dart`·`bus_service.dart`·`bus_model.dart`·`bus_route_data.dart`·
   `bus_route_snapshot.dart`·`bus_timetable_data.dart`, 위젯·알람 코드.
 

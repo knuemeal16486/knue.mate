@@ -145,6 +145,7 @@ class _BusRouteLiveScreenState extends State<BusRouteLiveScreen> with WidgetsBin
         _loaded = true;
         _error = error;
       });
+      _scrollToFocus(); // 목록은 차 위치까지 받은 뒤에야 그려져서, 위에서 부른 것은 움직일 목록이 없었다.
     }
   }
 
@@ -177,7 +178,7 @@ class _BusRouteLiveScreenState extends State<BusRouteLiveScreen> with WidgetsBin
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('${r.routeNo}번', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+            Text('${r.title}${r.variant == null ? '번' : ''}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
             if (ends.isNotEmpty) Text(ends, style: TextStyle(fontSize: 12, color: caption)),
           ],
         ),

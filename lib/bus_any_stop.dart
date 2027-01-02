@@ -102,6 +102,9 @@ class BusRouteRef {
   final String? startName;
   final String? endName;
 
+  /// 번호가 같은 노선을 가르는 말("단축"). 청주 자료에만 있다.
+  final String? variant;
+
   const BusRouteRef({
     required this.routeId,
     required this.routeNo,
@@ -109,7 +112,11 @@ class BusRouteRef {
     this.routeType,
     this.startName,
     this.endName,
+    this.variant,
   });
+
+  /// 화면에 적는 번호 — "747", "747 단축".
+  String get title => variant == null ? routeNo : '$routeNo $variant';
 }
 
 double? _d(dynamic v) => v is num ? v.toDouble() : double.tryParse('$v');
