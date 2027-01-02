@@ -42,7 +42,9 @@ Android 리소스 축소: `android.r8.optimizedResourceShrinking=true`(gradle.pr
 `SPLASH_DAY=2027-10-31 flutter test test/splash_preview.dart`로 에뮬레이터 없이 그려 볼 수 있다(→ build/splash_preview/).
 할로윈 글씨를 만든 코드는 `~/Work/40_KNUE_Mate/할로윈_시안/만드는_코드`(읽어보기.txt)에 있다. 밝은 그림은 뒤로 나는 박쥐가 비치지 않게 글씨를 불투명하게 구웠다.
 한 번만 도는 그림은 `ImageCache`에 남아 있으면 다시 틀 때 마지막 장만 나온다 — 그래서 걷힐 때 `evict`한다(`_forget`).
-아이폰의 '동작 줄이기'는 `reduceMotion`으로만 와서 `ObeyReduceMotion`(knue_motion.dart, `MaterialApp.builder`)이 `disableAnimations`로 옮긴다.
+**기기의 '동작 줄이기'는 따르지 않는다**(사용자 결정, 2027-01-02 — 켠 폰에서 M자·눈·자동차가 안 나와 고장으로 보였다). 끄는 곳은 둘이고 둘 다 있어야 한다(knue_motion.dart):
+`IgnoreReduceMotion`(`MaterialApp.builder`)은 `MediaQuery.disableAnimationsOf`를 늘 거짓으로, `KnueBinding`(`main`)은 Flutter가 움직임을 20배 빨리 끝내는 것을 막는다.
+3D 지도 페이지도 `prefers-reduced-motion`을 안 본다. 다만 자동차·버스는 가벼운 화질(`tier` 2 — 느린 폰은 저절로 내려가고 14일 기억한다)이나 90초 동안 안 만졌을 때는 여전히 쉰다. 위젯마다 남아 있는 `disableAnimationsOf` 갈래는 앱에서는 안 쓰인다 — 다시 따르게 하려면 이 둘을 뗀다.
 1주년 그림만 투명이 아니라 시작 화면 바탕색이 칠해져 있다 — 바탕색을 바꾸면 그림도 다시 만든다(`season_splash_test`가 잡는다).
 네이티브 스플래시는 바탕색만 깐다(`splash_blank.png`). 로고를 넣으면 로고가 두 번 나온다.
 
@@ -769,7 +771,7 @@ cron-job.org가 수집과 같은 토큰으로 매시 23분에 `workflow_dispatch
 거리(`inkPullProgress`)를 그 기준에 맞춰 뒀다 — Android는 화면 높이의 1/4, iPhone은 그 2/3다(Flutter 3.41.2 소스).
 Flutter를 올리면 `refresh_indicator.dart`의 `_kDragContainerExtentPercentage`·`_kDragSizeFactorLimit`을 다시 본다.
 글씨는 `assets/refresh/ink_m.webp` 한 장(흰 모양 30칸, 18KB)에 코드로 색을 입힌다: 홈은 머리글 글씨 색, 식단은 계절 색.
-'동작 줄이기'면 기본 동그라미가 나온다. 버스·공지 등 나머지 화면은 아직 기본 동그라미다.
+버스·공지 등 나머지 화면은 아직 기본 동그라미다.
 
 ## 홈 인사말·벚꽃 (2026-12-15)
 
@@ -809,7 +811,6 @@ Flutter를 올리면 `refresh_indicator.dart`의 `_kDragContainerExtentPercentag
 - 불빛 자리는 `auroraSway`로 갔다가 되돌아온다 — 나머지(`%`)를 쓰면 500px마다 배경이 번쩍였다. 스크롤은 위치가 아니라 **움직인 만큼**을 더한다 —
   식단은 머리글과 본문이 따로 움직여서 위치를 쓰면 넘어가는 순간 뛴다.
 - 본문은 설정이 무엇이든 늘 `Theme`으로 감싼다. 켰을 때만 감싸면 설정을 바꿀 때 식단 탭이 새로 만들어져 보던 자리를 잃는다.
-- '동작 줄이기'면 움직임도 파문도 없다.
 - 카드 없이 바탕에 바로 쓰는 작은 제목(`KnueSectionHeader`)은 밝은 화면에서 캡션 색보다 진하다 — 캡션 색은 불빛 한가운데서 대비가 3.4까지 떨어졌다.
   지금은 기본 강도에서 4.5 이상이다(검은 테마만 3.9, `aurora_bleed_test`).
 
@@ -989,10 +990,10 @@ Firestore 구독, 런 탭 타이머는 다른 탭으로 가면 같이 끝난다.
 - **묶음을 누르면 그 안의 기능을 차례로 다 해본다**(`startAll`, 사용자 결정: "이스터에그 누르면 13개 다 실행됨. 건너뛰기 가능"). 읽기만 할 사람은
   오른쪽 화살표로 펼치고, 펼친 줄의 '해보기'는 그것 하나만 한다. 묶음째 할 때 '건너뛰기'는 다음 **기능**으로 간다(하나만 할 때는 다음 걸음).
   해보기가 없는 것은 설명 카드로 나온다. 마치면 읽을 만큼(`readingTime`) 있다가 저절로 넘어가는데, 화면을 만졌거나 자판·권한 창이 떠 있거나
-  '동작 줄이기'·화면 읽기를 켰으면 기다린다. 묶음이 끝나면 다음 묶음은 단추를 눌러야 시작한다.
+  화면 읽기를 켰으면 기다린다. 묶음이 끝나면 다음 묶음은 단추를 눌러야 시작한다.
 - **움직임은 잔잔한 수면파다**(사용자 결정: "손가락 말고 수면파 같은 느낌", 이어서 "동심원이 너무 과하다. 눈아프게"). 손 그림을 넣지 않는다.
   물방울이 떨어져 흐린 고리가 한 번 번지고 1초쯤 쉰다. 고리는 한 번에 둘까지, 반지름 64 안팎이고 명암을 세게 주지 않는다. 밀기는 옅은 물살을
-  남기며 미끄러지고, 벌리기는 물방울 둘이다. '동작 줄이기'면 멈춘 한 장.
+  남기며 미끄러지고, 벌리기는 물방울 둘이다.
 - **단추를 바꾸면 해보기도 고친다.** 누를 곳은 보이는 글자(`Spot.text`)·툴팁(`tip`)·그림(`icon`)으로 찾고, 그럴 것이 없을 때만 그 위젯에
   `ValueKey('tour-…')`를 단다. 3D 지도 안은 `web`(CSS 선택자나 단추 글자)이다. 코드에서 사라진 이름은 `guide_tour_test`가 잡는다.
 - 누를 곳이 0.7초 안 보이고 뒤 걸음의 것이 보이면 건너뛴다. 때에 따라 없는 것은 `absent`에 까닭을 적는다(건너뛰지 않고 그 까닭을 보인다).

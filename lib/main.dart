@@ -160,7 +160,7 @@ Widget brokenPart(FlutterErrorDetails details) {
 }
 
 void main() async {
-  WidgetsFlutterBinding.ensureInitialized();
+  KnueBinding();
   DayWatch.start();
 
   ErrorWidget.builder = brokenPart;
@@ -684,7 +684,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
               ),
               themeMode: mode,
               // 홈 화면은 밑에서 먼저 뜨고, 그 위에 계절 로고가 한 번 써진 뒤 걷힌다.
-              builder: (context, child) => ObeyReduceMotion(
+              builder: (context, child) => IgnoreReduceMotion(
                 child: SeasonSplash(
                   child: GuideTourHost(
                     key: GuideTourHost.hostKey,

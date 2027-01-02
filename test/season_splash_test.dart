@@ -274,28 +274,31 @@ void main() {
     expect(cache.liveImageCount, 0);
   });
 
-  // 아이폰의 '동작 줄이기'는 disableAnimations가 아니라 reduceMotion으로만 온다.
-  testWidgets("아이폰의 '동작 줄이기'에서도 나오지 않는다", (tester) async {
+  // 사용자 결정(2027-01-02): 기기에서 '동작 줄이기'를 켜도 다 움직인다.
+  testWidgets("기기의 '동작 줄이기'를 켜도 나온다", (tester) async {
     tester.platformDispatcher.accessibilityFeaturesTestValue =
-        const FakeAccessibilityFeatures(reduceMotion: true);
+        const FakeAccessibilityFeatures(
+          disableAnimations: true,
+          reduceMotion: true,
+        );
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     await tester.pumpWidget(
       MaterialApp(
-        builder: (context, child) => ObeyReduceMotion(
+        builder: (context, child) => IgnoreReduceMotion(
           child: SeasonSplash(now: DateTime(2027, 7), child: child!),
         ),
         home: const Text('홈'),
       ),
     );
-    expect(find.byType(Image), findsNothing);
+    expect(find.byType(Image), findsOneWidget);
     expect(
-      MediaQuery.disableAnimationsOf(tester.element(find.text('홈'))),
-      isTrue,
+      MediaQuery.disableAnimationsOf(
+        tester.element(find.text('홈', skipOffstage: false)),
+      ),
+      isFalse,
     );
-    expect(
-      File('lib/main.dart').readAsStringSync(),
-      contains('ObeyReduceMotion('),
-    );
+    await tester.tap(find.byType(Image));
+    await tester.pumpAndSettle();
   });
 
   // 글씨가 비치면 뒤로 나는 박쥐가 글자 안에 보인다.

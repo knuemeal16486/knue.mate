@@ -9,7 +9,7 @@ import 'package:smooth_sheets/smooth_sheets.dart';
 ///
 /// 5개 애니메이션 패키지의 역할을 명확히 분리해 앱 전체에서 일관되고 절제된
 /// 스프링 물리·시트·전환·숫자 롤링 경험을 제공한다.
-/// 모든 위젯은 시스템 '동작 줄이기(MediaQuery.disableAnimationsOf)'를 자동 존중한다.
+/// 위젯마다 `MediaQuery.disableAnimationsOf`를 보지만, 앱 전체로는 [IgnoreReduceMotion]이 꺼 둔다.
 class KnueMotion {
   KnueMotion._();
 
@@ -23,26 +23,26 @@ class KnueMotion {
   static const Motion bouncy = CupertinoMotion.bouncy();
 }
 
-/// 아이폰의 '동작 줄이기'도 [MediaQuery.disableAnimationsOf]로 읽히게 한다.
+/// 기기의 '동작 줄이기'를 따르지 않는 바인딩 (사용자 결정, 2027-01-02).
 ///
-/// iOS는 `reduceMotion`만 켜고 Flutter는 그것을 `disableAnimations`에 넣지 않는다.
-/// shortcut: 앱을 켠 뒤에 바꾼 설정은 다음에 켤 때 따른다. 바로 따라야 하면 WidgetsBindingObserver를 붙인다.
-class ObeyReduceMotion extends StatelessWidget {
+/// 이것이 없으면 그 설정을 켠 기기에서 [AnimationController]가 20배 빨리 끝나
+/// 움직임이 안 보인다. [IgnoreReduceMotion]과 같이 쓴다.
+class KnueBinding extends WidgetsFlutterBinding {
+  @override
+  bool get disableAnimations => false;
+}
+
+/// 기기의 '동작 줄이기'를 켜도 아래 화면들이 그대로 움직이게 한다.
+class IgnoreReduceMotion extends StatelessWidget {
   final Widget child;
 
-  const ObeyReduceMotion({super.key, required this.child});
+  const IgnoreReduceMotion({super.key, required this.child});
 
   @override
-  Widget build(BuildContext context) {
-    final features = View.of(context).platformDispatcher.accessibilityFeatures;
-    final data = MediaQuery.of(context);
-    return MediaQuery(
-      data: data.copyWith(
-        disableAnimations: data.disableAnimations || features.reduceMotion,
-      ),
-      child: child,
-    );
-  }
+  Widget build(BuildContext context) => MediaQuery(
+    data: MediaQuery.of(context).copyWith(disableAnimations: false),
+    child: child,
+  );
 }
 
 /// `motor` 스프링 물리로 크기(scale)를 부드럽게 보간하는 위젯.
