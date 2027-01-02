@@ -104,6 +104,26 @@ void main() {
     expect(auroraWeatherTint(null, accent, false), isNot(accent));
   });
 
+  // 카드 없이 바탕에 바로 쓰는 제목이라, 불빛 한가운데 놓이면 흐려 보였다.
+  testWidgets('작은 회색 제목은 불빛 한가운데서도 읽힌다(밝은 화면)', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: KnueSectionHeader(title: '오늘의 식단')),
+    );
+    final ink = tester.widget<Text>(find.text('오늘의 식단')).style!.color!;
+    // 검은 테마는 불빛도 검어서 기준을 못 채운다(3.9).
+    for (final c in kColorPalette.where((c) => c != const Color(0xFF000000))) {
+      final glow = Color.alphaBlend(
+        effectiveAuroraAccent(c, false).withValues(alpha: 0.21), // 불빛 0.18 + 위쪽 물들임
+        KnueTokens.bgLight,
+      );
+      expect(
+        (glow.computeLuminance() + 0.05) / (ink.computeLuminance() + 0.05),
+        greaterThanOrEqualTo(4.5),
+        reason: '$c',
+      );
+    }
+  });
+
   test('배경 불빛은 얼마나 내려도 한 번에 뛰지 않고 되돌아온다', () {
     expect(auroraSway(0, 130), 0);
     expect(auroraSway(100, 130), 100);

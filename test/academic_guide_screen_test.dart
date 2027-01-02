@@ -35,15 +35,16 @@ void main() {
   Future<void> pumpScreen(
     WidgetTester tester, {
     bool profile = true,
+    bool transfer = false,
     DateTime? now,
   }) async {
     SharedPreferences.setMockInitialValues({
       if (profile)
         kAcademicProfileKey: jsonEncode(
-          const AcademicProfile(
+          AcademicProfile(
             admissionYear: 2026,
             deptId: 'korean',
-            transfer: false,
+            transfer: transfer,
           ).toJson(),
         ),
     });
@@ -307,6 +308,66 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     final saved = await AcademicRepository.readInput();
     expect(saved.taken, {'211-101'});
+  });
+
+  // 적은 학점과 체크한 학점은 더해진다 — 둘 다 부르는 화면이 그 말을 안 해서 같은 과목이 두 번 세어졌다.
+  testWidgets('체크나 학점을 넣으라는 곳마다 같은 과목은 한쪽에만 넣으라고 적는다', (tester) async {
+    await pumpScreen(tester);
+    await openSection(tester, '졸업요건');
+    final list = find.descendant(
+      of: find.byType(ListView),
+      matching: find.byType(Scrollable),
+    );
+    final row = find.byKey(const ValueKey('open-courses'));
+    final warning = find.descendant(
+      of: row,
+      matching: find.textContaining('학점으로 넣은 과목은 체크하지 마세요'),
+    );
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
+    expect(warning, findsOneWidget);
+    expect(find.text('이수한 학점 (포털 성적표의 영역별 합계)'), findsOneWidget);
+
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('take:211-101')));
+    await tester.scrollUntilVisible(
+      find.textContaining('학점으로 이미 넣은 과목은 체크하지 마세요'),
+      300,
+      scrollable: find.descendant(
+        of: find.byKey(const PageStorageKey('semester-1-2')),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(warning, findsOneWidget);
+    expect(find.text('이수한 학점 (포털 성적표의 영역별 합계)'), findsNothing);
+    expect(find.text('직접 넣는 학점 (체크한 과목은 빼고)'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('open-plan')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.textContaining('학점으로 이미 넣은 과목은 체크하지 마세요'),
+      400,
+      scrollable: list.first,
+    );
+  });
+
+  testWidgets('편입생에게 어느 해 교육과정인지 학과 사무실에 확인하라고 알린다', (tester) async {
+    final note = find.textContaining('어느 해 교육과정을 따르는지 학과 사무실에 확인하세요');
+    await pumpScreen(tester);
+    await openSection(tester, '졸업요건');
+    expect(note, findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+    await pumpScreen(tester, transfer: true);
+    await openSection(tester, '졸업요건');
+    expect(note, findsOneWidget);
+    await openSection(tester, '찾아보기');
+    await scrollTo(tester, find.text('편입생이라면'));
+    expect(note, findsOneWidget);
+    expect(find.textContaining('계산은 같아요'), findsNothing);
   });
 
   testWidgets('plan screen lays out remaining semesters', (tester) async {

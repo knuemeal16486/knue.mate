@@ -227,7 +227,7 @@ AssistantReply _remaining(AssistantContext c) {
     return AssistantReply(
       lines: [
         '${c.who}은 졸업까지 ${p.totalRequired}학점 이상이 필요해요.',
-        '아직 이수한 학점을 넣지 않았어요. 졸업요건 칸에 포털 성적표의 영역별 합계를 넣으면 남은 학점을 알려 드릴게요.',
+        '아직 이수한 학점을 넣지 않았어요. 졸업요건 칸에 포털 성적표의 영역별 합계를 넣거나 들은 과목을 체크하면 남은 학점을 알려 드릴게요. 같은 과목은 한쪽에만 넣으세요.',
       ],
       link: AssistantLink.calculator,
     );

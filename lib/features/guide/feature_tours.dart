@@ -992,7 +992,7 @@ const Map<String, GuideTour> kFeatureTours = {
     ),
     TourStep(Spot.key('open-semesters'), "'학기별 과목'을 눌러 보세요. 지금 학기 과목부터 나와요."),
     TourStep(Spot.key('sem-3-1'), '3학년 1학기를 눌러 보세요. 그 학기 과목으로 바뀌어요.'),
-  ], done: "들은 과목의 네모를 누르면 '졸업요건' 학점에 더해져요."),
+  ], done: "들은 과목의 네모를 누르면 '졸업요건' 학점에 더해져요. 학점으로 이미 넣은 과목은 누르지 마세요."),
   // 답은 기기 안에서만 찾는다.
   '학사 질문하기': GuideTour(TourFrom.home, [
     TourStep(Spot.text('학사'), "빠른 실행에서 '학사'를 눌러 보세요."),

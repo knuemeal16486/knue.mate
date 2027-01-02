@@ -95,7 +95,8 @@ class AcademicPlanScreen extends StatelessWidget {
                 for (final l in const [
                   '예시 계획이에요. 실제 개설·시간표는 그 학기 수강편람에서 확인하세요.',
                   '과목은 해마다 같은 차례(1학기·2학기)에 열린다고 보고 놓았어요.',
-                  '학기별 과목 화면에서 들은 과목을 체크하면 계획이 다시 짜여요.',
+                  '학점만 넣은 영역은 교육실습과 ★ 과목을 앞 학기 것부터 들었다고 보고 뺐어요.',
+                  '학기별 과목 화면에서 들은 과목을 체크하면 계획이 다시 짜여요. 학점으로 이미 넣은 과목은 체크하지 마세요.',
                 ])
                   Padding(
                     padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),

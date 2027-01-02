@@ -148,7 +148,6 @@ class _AcademicCommunityScreenState extends State<AcademicCommunityScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final ink = KnueTokens.accentForeground(widget.color, isDark);
     final isTips = _tab == _CommunityTab.tips;
     final deptNames = [for (final d in widget.depts) d.name];
 
@@ -215,7 +214,7 @@ class _AcademicCommunityScreenState extends State<AcademicCommunityScreen> {
         icon: const Icon(Icons.edit_outlined),
         label: Text(isTips ? '팁 남기기' : '정보 남기기'),
         backgroundColor: widget.color,
-        foregroundColor: ink,
+        foregroundColor: KnueTokens.onAccent(widget.color),
       ),
       body: RefreshIndicator(
         onRefresh: () => _load(force: true),
@@ -591,7 +590,6 @@ class _SheetFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Padding(
       padding: EdgeInsets.fromLTRB(
         20,
@@ -622,7 +620,7 @@ class _SheetFrame extends StatelessWidget {
             FilledButton(
               style: FilledButton.styleFrom(
                 backgroundColor: color,
-                foregroundColor: KnueTokens.accentForeground(color, isDark),
+                foregroundColor: KnueTokens.onAccent(color),
               ),
               onPressed: saving ? null : onSave,
               child: Text(saving ? '저장 중…' : '남기기'),

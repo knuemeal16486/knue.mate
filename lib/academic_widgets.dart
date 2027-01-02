@@ -914,6 +914,7 @@ class CalculatorView extends StatefulWidget {
 
   /// 졸업요건 기준표(교육과정 원문 표·학과 규칙) 화면으로.
   final VoidCallback? onOpenRequirements;
+  final bool transfer;
   const CalculatorView({
     super.key,
     required this.year,
@@ -929,6 +930,7 @@ class CalculatorView extends StatefulWidget {
     this.onOpenPlan,
     this.onOpenCourses,
     this.onOpenRequirements,
+    this.transfer = false,
   });
 
   @override
@@ -1017,7 +1019,7 @@ class _CalculatorViewState extends State<CalculatorView> {
           );
     final ink = widget.ink;
     final groups = groupAreas(p.areas);
-    final warnings = p.notes;
+    final warnings = [if (widget.transfer) kTransferNote, ...p.notes];
     final checksDone = p.checks.where((c) => c.done == true).length;
 
     return ListView(
@@ -1187,9 +1189,8 @@ class _CalculatorViewState extends State<CalculatorView> {
                 ),
                 title: '들은 과목 체크',
                 subtitle: _in.taken.isEmpty
-                    ? '학기별 과목에서 체크하면 위 학점에 더해져요'
-                    : '${widget.universe.where((c) => _in.taken.contains(c.id)).length}과목 체크함',
-                subtitleLines: 1,
+                    ? '체크하면 위 학점에 더해져요. 학점으로 넣은 과목은 체크하지 마세요'
+                    : '${widget.universe.where((c) => _in.taken.contains(c.id)).length}과목 체크함 · 학점으로 넣은 과목은 체크하지 마세요',
                 trailing: academicChevron(isDark),
                 onTap: widget.onOpenCourses,
               ),
@@ -1254,7 +1255,11 @@ class _CalculatorViewState extends State<CalculatorView> {
             ),
           ],
         ),
-        _sectionTitle('이수한 학점 (포털 성적표의 영역별 합계)'),
+        _sectionTitle(
+          _in.taken.isEmpty
+              ? '이수한 학점 (포털 성적표의 영역별 합계)'
+              : '직접 넣는 학점 (체크한 과목은 빼고)',
+        ),
         for (final g in groups)
           AcademicFoldCard(
             key: PageStorageKey('area:${g.name}'),
@@ -1549,11 +1554,15 @@ class _CalculatorViewState extends State<CalculatorView> {
 
 // ── 알아 둘 것 ────────────────────────────────────────────────────────────
 
+/// 편입생 카드와 졸업요건 칸에 같이 쓴다. 지침 제5조의 '해당 학년'이 어느 입학년도인지 아직 모른다.
+const String kTransferNote =
+    '편입생은 어느 해 교육과정을 따르는지 학과 사무실에 확인하세요. 여기서는 고른 입학년도 기준으로 계산해요.';
+
 /// 편입생 카드(편입학자 학점인정 지침).
 const Topic kTransferTopic = Topic(
   id: 'transfer',
   title: '편입생이라면',
-  intro: '계산은 같아요. 이전 대학 학점이 어디까지 인정되는지 먼저 확인하세요.',
+  intro: '$kTransferNote 이전 대학 학점이 어디까지 인정되는지도 확인하세요.',
   rules: [
     Rule(
       text: '이전 대학 학점은 모두 합쳐 70학점 이내로 인정해요. 성적은 인정하지 않아요.',
@@ -1578,6 +1587,9 @@ const Topic kTransferTopic = Topic(
         article: '5',
         label: '편입학자 학점인정 지침 제5조',
       ),
+      uncertain: true,
+      uncertainWhy:
+          '지침에는 "편입학년도 해당 학년의 교육과정"이라고만 적혀 있어요. 어느 해 교육과정인지 학과 사무실에 확인하세요.',
     ),
   ],
 );

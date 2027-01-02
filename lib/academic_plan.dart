@@ -59,7 +59,10 @@ String? courseRowKey(
     case PlanKind.teaching:
       return have('교직>$area');
     case PlanKind.practicum:
-      return have('교직>교육실습>학교현장실습');
+      // 칸 이름이 해마다 다르다: 2025~ 학교현장실습, 2022~2024 현장교육실습(초등은 그 밑의 교육실습).
+      return have('교직>교육실습>학교현장실습') ??
+          have('교직>교육실습>현장교육실습') ??
+          have('교직>교육실습>현장교육실습>교육실습');
     case PlanKind.major:
       break;
   }
@@ -228,11 +231,12 @@ String nextRegistrationSemester({
   required bool transfer,
   required DateTime now,
 }) {
-  final cur = estimateSemester(
+  final (grade, term) = estimateGradeTerm(
     admissionYear: admissionYear,
     transfer: transfer,
     now: now,
   );
+  final cur = '$grade-$term';
   return const {2, 7, 8}.contains(now.month) ? cur : _after(cur);
 }
 
@@ -297,8 +301,13 @@ class RemainingPlan {
 /// 졸업학점이 칸 합계보다 클 때 남는 몫을 담는 칸(자유선택이 없는 틀).
 const String kGeneralFillKey = '졸업학점 채우기';
 
+/// 기본 칸을 넘친 학점은 같은 과정의 선택 칸으로 옮겨져 있어 둘을 한 묶음으로 센다.
+String _rowGroup(String row) =>
+    row.replaceFirst(RegExp(r'>(기본|선택|그 밖)$'), '');
+
 /// 안 들은 과목을 남은 학기에 놓는다. 과목은 해마다 같은 차례(1·2학기)에 열린다고 본다.
 /// 순서: 교육실습 → ★ → 기본 칸 → 교직 칸 → 나머지 칸(부족분만큼), 같은 칸은 편성 학기 이른 순.
+/// 체크 없이 학점만 적은 칸은 적은 만큼 앞 학기의 교육실습·★부터 들은 것으로 보고 뺀다.
 /// 학기 합계는 [cap]을 넘지 않는다. 과목 목록이 없는 칸은 학기마다 남는 자리에 나눠 적는다.
 /// [semesters]는 학생이 적은 남은 학기 수(없으면 [start]부터 4학년 2학기까지, 지났으면 1).
 /// 4학년 2학기를 넘는 학기는 '5-1'처럼 이어 붙인다(추가 학기).
@@ -323,13 +332,11 @@ RemainingPlan planRemaining({
       if (a.remaining > 0) a.key: a.remaining,
   };
   final rowSum = need.values.fold<int>(0, (s, v) => s + v);
+  final free = progress.areas.any((a) => a.key == kFreeElectiveKey)
+      ? kFreeElectiveKey
+      : kGeneralFillKey;
   if (progress.totalRemaining > rowSum) {
-    final k =
-        need.containsKey(kFreeElectiveKey) ||
-            progress.areas.any((a) => a.key == kFreeElectiveKey)
-        ? kFreeElectiveKey
-        : kGeneralFillKey;
-    need[k] = (need[k] ?? 0) + progress.totalRemaining - rowSum;
+    need[free] = (need[free] ?? 0) + progress.totalRemaining - rowSum;
   }
   final perSemester = (progress.totalRemaining / keys.length).ceil();
 
@@ -365,19 +372,47 @@ RemainingPlan planRemaining({
     s.courses.add(c);
     placed.add(c.id);
     final row = c.rowKey;
-    if (row != null && need.containsKey(row)) {
-      need[row] = need[row]! - c.credits;
+    if (row == null) return true;
+    // 칸을 채우고 남은 학점은 학점 계산처럼 같은 과정의 선택, 그다음 자유선택에서 뺀다.
+    var over = c.credits;
+    for (final k in {row, '${_rowGroup(row)}>선택', '${_rowGroup(row)}>그 밖', free}) {
+      final use = math.min(over, need[k] ?? 0);
+      if (use <= 0) continue;
+      need[k] = need[k]! - use;
+      over -= use;
     }
     return true;
   }
 
+  // 칸이 찼는지만 보면 생물·사회처럼 ★이 기준 학점보다 많은 학과에서 못 들은 ★까지 빠진다.
+  final ticked = tickedCredits(universe, taken).keys.map(_rowGroup).toSet();
+  final typed = <String, int>{};
+  for (final a in progress.areas) {
+    final g = _rowGroup(a.key);
+    if (!ticked.contains(g)) typed[g] = (typed[g] ?? 0) + a.earned;
+  }
+  final heard = <PlanCourse>[];
+  final startAt = kSemesterKeys.indexOf(start);
+  void placeUnheard(PlanCourse c) {
+    final g = _rowGroup(c.rowKey ?? '');
+    // 덜 찬 칸에서는 지난 학기 것만 — 1학년이 적은 학점에 2학년 ★이 들어 있을 리 없다.
+    final possible =
+        !need.containsKey(c.rowKey) || startAt < 0 || firstSlot(c) < startAt;
+    if (c.credits > 0 && possible && (typed[g] ?? 0) >= c.credits) {
+      typed[g] = typed[g]! - c.credits;
+      heard.add(c);
+    } else {
+      place(c);
+    }
+  }
+
   for (final c in sorted.where((c) => c.kind == PlanKind.practicum)) {
-    place(c);
+    placeUnheard(c);
   }
   for (final c in sorted.where(
     (c) => c.star && (c.kind == PlanKind.major || c.kind == PlanKind.double),
   )) {
-    place(c);
+    placeUnheard(c);
   }
   int rank(String k) => k.contains('기본')
       ? 0
@@ -386,7 +421,7 @@ RemainingPlan planRemaining({
       : 2;
   final rows = need.keys.toList()..sort((a, b) => rank(a).compareTo(rank(b)));
   for (final row in rows) {
-    for (final c in sorted) {
+    for (final c in [...sorted.where((c) => !heard.contains(c)), ...heard]) {
       if ((need[row] ?? 0) <= 0) break;
       if (c.rowKey == row && c.credits > 0) place(c);
     }

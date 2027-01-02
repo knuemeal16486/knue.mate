@@ -346,7 +346,8 @@ String planSummary(List<PlanEntry> entries) {
 
 /// 지금 몇 학년 몇 학기인지 어림한다(휴학은 모른다). 3~6월 1학기,
 /// 7월~이듬해 1월 2학기, 2월은 다음 학년 1학기. 편입은 3학년부터.
-String estimateSemester({
+/// 4학년을 넘기면 5학년, 6학년으로 계속 센다(추가 학기).
+(int grade, int term) estimateGradeTerm({
   required int admissionYear,
   required bool transfer,
   required DateTime now,
@@ -355,9 +356,22 @@ String estimateSemester({
   // 학년도는 3월에 바뀌지만 2월은 곧 시작할 학년도로 본다.
   final ay = m >= 2 ? now.year : now.year - 1;
   final term = m >= 2 && m <= 6 ? 1 : 2;
-  if (ay < admissionYear) return transfer ? '3-1' : '1-1';
-  final grade = (ay - admissionYear + (transfer ? 3 : 1)).clamp(1, 4);
-  return '$grade-$term';
+  if (ay < admissionYear) return (transfer ? 3 : 1, 1);
+  return (ay - admissionYear + (transfer ? 3 : 1), term);
+}
+
+/// [estimateGradeTerm]을 과목표의 칸 이름으로('3-2'). 4학년을 넘겨도 4학년으로 적는다.
+String estimateSemester({
+  required int admissionYear,
+  required bool transfer,
+  required DateTime now,
+}) {
+  final (grade, term) = estimateGradeTerm(
+    admissionYear: admissionYear,
+    transfer: transfer,
+    now: now,
+  );
+  return '${grade.clamp(1, 4)}-$term';
 }
 
 /// 복수전공으로 고를 수 있는 학과(학사 규정 복수전공 지침 제2·6조).

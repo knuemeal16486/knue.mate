@@ -497,6 +497,7 @@ class _AcademicGuideScreenState extends State<AcademicGuideScreen> {
               onOpenPlan: openPlan,
               onOpenCourses: courseYear == null ? null : openSemesters,
               onOpenRequirements: openRequirements,
+              transfer: profile.transfer,
             ),
             AcademicSection.explore => ExploreView(
               topics: topics,

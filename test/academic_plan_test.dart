@@ -108,6 +108,28 @@ void main() {
       }
       expect(bad, isEmpty);
     });
+
+    // 칸 이름이 해마다 다르다(2025~ 학교현장실습, 2022~2024 현장교육실습).
+    test('체크한 교육실습은 모든 해·학과에서 교육실습 칸을 채운다', () {
+      final bad = <String>[];
+      for (final e in reqs.years.entries) {
+        for (final d in e.value.departments) {
+          if (teachingGroup(d.college) == null) continue; // 교직이 없는 학과
+          final u = universe(e.key, d.id);
+          final got = tickedCredits(u, {
+            for (final c in u)
+              if (c.kind == PlanKind.practicum) c.id,
+          });
+          final filled = e.value.templates[d.template]!.rows.where(
+            (r) => r.credits != null && got[r.key] == r.credits,
+          );
+          if (got.length != 1 || filled.length != 1) {
+            bad.add('${e.key} ${d.id} $got');
+          }
+        }
+      }
+      expect(bad, isEmpty);
+    });
   });
 
   test('tickedCredits counts only known course numbers', () {
@@ -154,19 +176,26 @@ void main() {
       expect(at(2027, 3, 1), at(2027, 2, 28) + 1);
       expect(at(2027, 8, 31), at(2027, 3, 1));
 
-      // 계획의 시작 학기가 바뀌는 달에만 번호도 바뀐다.
-      String start(DateTime d) => nextRegistrationSemester(
-        admissionYear: 2026,
-        transfer: false,
-        now: d,
-      );
-      for (var m = 4; m < 30; m++) {
-        final a = DateTime(2026, m - 1, 15), b = DateTime(2026, m, 15);
-        expect(
-          start(a) != start(b),
-          registrationTermIndex(a) != registrationTermIndex(b),
-          reason: '$b',
+      // 계획의 시작 학기가 바뀌는 달에만 번호도 바뀐다. 4학년을 넘긴 학생도 같다.
+      for (final (year, transfer) in [
+        (2026, false),
+        (2023, false),
+        (2022, false),
+        (2024, true),
+      ]) {
+        String start(DateTime d) => nextRegistrationSemester(
+          admissionYear: year,
+          transfer: transfer,
+          now: d,
         );
+        for (var m = 4; m < 30; m++) {
+          final a = DateTime(2026, m - 1, 15), b = DateTime(2026, m, 15);
+          expect(
+            start(a) != start(b),
+            registrationTermIndex(a) != registrationTermIndex(b),
+            reason: '$year $transfer $b',
+          );
+        }
       }
     });
 
@@ -197,6 +226,10 @@ void main() {
       expect(n(2026, DateTime(2026, 12)), '2-1');
       expect(n(2026, DateTime(2027, 2)), '2-1');
       expect(n(2023, DateTime(2026, 10)), '5-1');
+      // 4학년을 넘긴 학생의 2월은 1월과 같은 추가 학기다(4학년 1학기로 돌아가지 않는다).
+      expect(n(2023, DateTime(2027, 2, 10)), '5-1');
+      expect(semestersFrom(n(2023, DateTime(2027, 2, 10))), 1);
+      expect(n(2023, DateTime(2027, 3, 10)), '5-2');
       expect(planSemesterLabel('5-1'), '추가 학기 1');
       expect(planSemesterLabel('5-2'), '추가 학기 2');
       expect(planSemesterLabel('2-1'), '2학년 1학기');
@@ -257,6 +290,152 @@ void main() {
       expect(p.totalRemaining, 0);
       expect([for (final s in p.semesters) ...s.courses], isEmpty);
       expect(p.uncovered, isEmpty);
+    });
+
+    // 칸마다 기준 학점을 적고 [over]만 바꾼 학생의 계획.
+    RemainingPlan typedPlan(
+      int year,
+      String deptId,
+      Map<String, int> over, {
+      required String start,
+      Set<String> taken = const {},
+    }) {
+      final y = reqs.years[year]!;
+      final u = universe(year, deptId);
+      final input = ProgressInput(
+        earned: {
+          for (final r in y.templates[y.dept(deptId)!.template]!.rows)
+            if (r.input && r.credits != null) r.key: r.credits!,
+          ...over,
+        },
+      );
+      return planRemaining(
+        universe: u,
+        taken: taken,
+        progress: progress(
+          year,
+          deptId,
+          withTicked(input, tickedCredits(u, taken)),
+        ),
+        start: start,
+        cap: 21,
+      );
+    }
+
+    List<String> names(RemainingPlan p) => [
+      for (final s in p.semesters)
+        for (final c in s.courses) c.name,
+    ];
+
+    test('학점만 적은 학생에겐 끝낸 교육실습·★을 다시 놓지 않는다', () {
+      // 자유선택 20학점만 남은 4학년.
+      final p = typedPlan(2024, 'physics', {'자유선택': 14}, start: '4-1');
+      expect(names(p), isEmpty);
+      expect(p.semesters.map((s) => s.total), [10, 10]);
+
+      // 3학년까지 마친 학생에겐 4학년 1학기 것만 남는다.
+      final half = typedPlan(2024, 'physics', {
+        '교직>교육실습>현장교육실습': 2,
+        '전공>교과교육>선택': 3,
+      }, start: '4-1');
+      expect(names(half), ['교육실습Ⅱ', '물리교재론']);
+
+      // P/F 과목은 학점으로 알 수 없으니 그대로 보인다.
+      final elementary = typedPlan(2024, 'elementary', const {}, start: '3-1');
+      expect(names(elementary), ['초등교육참관실습']);
+
+      // 초등교육학 5학점(초등교육론·아동발달)을 들은 학생의 남은 4학점은 안 들은 과목으로 채운다.
+      final rest = typedPlan(2024, 'elementary', {
+        '전공>초등교육학': 5,
+      }, start: '3-1');
+      expect(names(rest), ['초등교육참관실습', '교육과정기반초등수업설계', '초등교직및교과논술특강']);
+    });
+
+    // 생물 교과교육은 ★이 12학점인데 기준은 9학점이다.
+    test('적은 학점이 ★ 학점보다 적으면 모자란 만큼 ★이 남는다', () {
+      final p = typedPlan(2024, 'biology', {
+        '전공>교과교육>기본': 6,
+        '전공>교과교육>선택': 3,
+      }, start: '4-1');
+      expect(names(p), ['생물논술']);
+    });
+
+    test('덜 찬 칸에서는 아직 오지 않은 학기의 ★을 빼지 않는다', () {
+      // 1학년을 마치고 전공기본 9학점을 적은 학생 — ★은 2학년 2학기 과목이다.
+      final p = typedPlan(2024, 'special_elem', {
+        '전공>특수교육>전공기본': 9,
+      }, start: '2-1');
+      expect(names(p), contains('특수교육교육과정론'));
+    });
+
+    test('체크하는 학생에겐 체크하지 않은 ★이 남는다', () {
+      final p = typedPlan(
+        2024,
+        'physics',
+        {'전공>교과교육>기본': 0, '전공>교과교육>선택': 0},
+        start: '4-1',
+        taken: {
+          for (final c in universe(2024, 'physics'))
+            if (const {'과학교육론', '과학교재론', '물리교육연구'}.contains(c.name)) c.id,
+        },
+      );
+      expect(names(p).toSet(), {'물리논술교육및지도법', '물리교재론'});
+    });
+
+    test('아무것도 안 적은 학생에겐 어느 해·학과든 ★이 모두 놓인다', () {
+      final bad = <String>[];
+      for (final e in reqs.years.entries) {
+        for (final d in e.value.departments) {
+          final u = universe(e.key, d.id);
+          final p = planRemaining(
+            universe: u,
+            taken: const {},
+            progress: progress(e.key, d.id, const ProgressInput()),
+            start: '1-1',
+            cap: 21,
+          );
+          final placed = {
+            for (final s in p.semesters)
+              for (final c in s.courses) c.id,
+          };
+          for (final c in u.where((c) => c.star && !placed.contains(c.id))) {
+            bad.add('${e.key} ${d.id} ${c.name}');
+          }
+        }
+      }
+      expect(bad, isEmpty);
+    });
+
+    // ★이 칸 기준보다 많은 학과에서 넘친 학점을 자유선택에서 안 빼서, 135학점 남은 학생에게 140학점을 짰다.
+    test('남은 학점보다 많이 짜지 않는다', () {
+      final bad = <String>[];
+      for (final year in reqs.years.keys) {
+        for (final d in reqs.years[year]!.departments) {
+          final all = universe(year, d.id);
+          final left = progress(year, d.id, const ProgressInput());
+          final p = planRemaining(
+            universe: all,
+            taken: const {},
+            progress: left,
+            start: '1-1',
+            cap: 24,
+          );
+          // 요건 칸이 없는 과목은 들어도 졸업학점 계산에 안 들어간다.
+          final outside = p.semesters
+              .expand((s) => s.courses)
+              .where((c) => c.rowKey == null)
+              .fold<int>(0, (s, c) => s + c.credits);
+          final planned = p.semesters.fold<int>(0, (s, e) => s + e.total);
+          final missing = p.uncovered.values.fold<int>(0, (s, v) => s + v);
+          final sum = planned - outside + missing;
+          // 넘친 학점을 받아 줄 자유선택이 없으면 마지막 과목만큼은 넘칠 수 있다.
+          final slack = left.areas.any((a) => a.key == kFreeElectiveKey) ? 0 : 2;
+          if (sum < left.totalRemaining || sum > left.totalRemaining + slack) {
+            bad.add('$year ${d.name} $sum/${left.totalRemaining}');
+          }
+        }
+      }
+      expect(bad, isEmpty);
     });
 
     test('extra semester holds what fits, the rest is uncovered', () {

@@ -1,7 +1,10 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knue_mate/academic_community.dart';
 import 'package:knue_mate/academic_community_screen.dart';
 import 'package:knue_mate/academic_widgets.dart' show kAcademicMailTo;
+import 'package:knue_mate/constants.dart' show kColorPalette;
+import 'package:knue_mate/ui_utils.dart' show KnueTokens;
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -88,6 +91,39 @@ void main() {
       expect(externalLinkDomain('https://'), isNull);
       expect(externalLinkDomain('그냥 글자'), isNull);
     });
+  });
+
+  testWidgets('글쓰기 단추 글자는 어느 앱 색에서도 단추 색에 묻히지 않는다', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    for (final color in kColorPalette) {
+      for (final brightness in Brightness.values) {
+        await tester.pumpWidget(
+          MaterialApp(
+            key: UniqueKey(),
+            theme: ThemeData(brightness: brightness),
+            home: AcademicCommunityScreen(depts: const [], color: color),
+          ),
+        );
+        final write = find.byType(FloatingActionButton);
+        final fab = tester.widget<FloatingActionButton>(write);
+        expect(fab.backgroundColor, color);
+        expect(
+          fab.foregroundColor,
+          KnueTokens.onAccent(color),
+          reason: '팁 남기기 $color $brightness',
+        );
+
+        await tester.tap(write);
+        await tester.pumpAndSettle();
+        final style = tester.widget<FilledButton>(find.byType(FilledButton)).style!;
+        expect(style.backgroundColor!.resolve({}), color);
+        expect(
+          style.foregroundColor!.resolve({}),
+          KnueTokens.onAccent(color),
+          reason: '남기기 $color $brightness',
+        );
+      }
+    }
   });
 
   group('선배 팁 검증', () {

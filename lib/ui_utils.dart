@@ -1934,7 +1934,8 @@ class KnueSectionHeader extends StatelessWidget {
                 fontSize: 12.5,
                 fontWeight: FontWeight.w600,
                 letterSpacing: -0.1,
-                color: KnueTokens.caption(isDark),
+                // 카드 밖 글자라 오로라 불빛 위에 바로 놓인다. 캡션 색은 거기서 대비가 3.4까지 떨어진다.
+                color: isDark ? KnueTokens.captionDark : const Color(0xFF58585D),
               ),
             ),
           ),
