@@ -769,9 +769,14 @@ class _KnueAdmobNativeAdState extends State<KnueAdmobNativeAd>
     }
   }
 
-  void _loadAd() {
+  Future<void> _loadAd() async {
     final adUnitId = AdService.nativeAdUnitId;
     if (adUnitId == null) return; // 웹·데스크톱 등 미지원 플랫폼
+
+    // 플러그인은 준비를 시작할 때 그때까지 받은 광고를 모두 버린다 — 먼저 청하면
+    // "받았다"고 와도 빈칸만 남는다.
+    await AdService.initialize();
+    if (!mounted) return;
 
     debugPrint('KnueAdmobNativeAd: 광고 요청 $_poolKey');
     NativeAd(

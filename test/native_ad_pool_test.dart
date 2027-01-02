@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knue_mate/native_ad_card.dart';
 
@@ -78,5 +80,16 @@ void main() {
       expect(pool.take('home/true', t0), isNull);
       expect(pool.take('home/false', t0)?.$1, 'big');
     });
+  });
+
+  // 광고 플러그인은 준비를 시작할 때 그때까지 받은 광고를 모두 버린다. 준비보다 먼저
+  // 청한 홈 광고는 "받았다"고 온 뒤에도 그림이 없어 빈칸으로 남았다(2027-01-02).
+  // 테스트는 안드로이드·iOS가 아니라 실제로 청할 수 없어서 코드의 순서를 본다.
+  test('광고는 광고 준비가 끝난 뒤에 청한다', () {
+    final source = File('lib/native_ad_card.dart').readAsStringSync();
+    final load = source.substring(source.indexOf(' _loadAd() '));
+    final ready = load.indexOf('await AdService.initialize();');
+    expect(ready, isNonNegative);
+    expect(ready, lessThan(load.indexOf(' NativeAd(')));
   });
 }
