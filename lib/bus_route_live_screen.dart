@@ -260,7 +260,8 @@ class _BusRouteLiveScreenState extends State<BusRouteLiveScreen> with WidgetsBin
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+          // 폰 아래쪽 손잡이 줄(제스처 막대) 위에 놓는다.
+          padding: EdgeInsets.fromLTRB(16, 6, 16, 12 + MediaQuery.paddingOf(context).bottom),
           child: Text(
             at == null ? '' : '차 위치 · ${busAgoLabel(DateTime.now().difference(at))} 갱신',
             style: TextStyle(fontSize: 11, color: caption),

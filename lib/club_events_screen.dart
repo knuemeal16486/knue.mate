@@ -844,7 +844,8 @@ class _ClubEventsScreenState extends State<ClubEventsScreen> {
         : "마지막 갱신: ${_formatTimestamp(_lastUpdated!)}";
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      // 폰 아래쪽 손잡이 줄(제스처 막대) 위에 놓는다.
+      padding: EdgeInsets.fromLTRB(0, 8, 0, 8 + MediaQuery.paddingOf(context).bottom),
       child: Text(
         text,
         textAlign: TextAlign.center,

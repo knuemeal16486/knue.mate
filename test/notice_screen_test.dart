@@ -27,6 +27,17 @@ void main() {
     await tester.pump(const Duration(seconds: 30));
   });
 
+  testWidgets('맨 아래 갱신 글자가 폰의 손잡이 줄에 깔리지 않는다', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.padding = FakeViewPadding(bottom: 34 * tester.view.devicePixelRatio);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const MaterialApp(home: NoticeScreen()));
+    await tester.pump(const Duration(milliseconds: 100));
+    final screen = tester.getSize(find.byType(MaterialApp)).height;
+    expect(tester.getRect(find.textContaining('갱신')).bottom, lessThanOrEqualTo(screen - 34));
+    await tester.pump(const Duration(seconds: 30));
+  });
+
   testWidgets('외부 링크 게시판은 바로 가기를 보여준다', (tester) async {
     // 초등교육과는 학과 공지를 다음 카페에만 올려 크롤링 대상이 아니다.
     // 안내가 없으면 "표시할 공지가 없습니다"만 뜨고 갈 곳을 알 수 없었다.

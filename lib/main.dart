@@ -607,7 +607,6 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           valueListenable: themeColor,
           builder: (context, color, child) {
             final onBrand = KnueTokens.onAccent(color);
-            final appBarTitleStyle = KnueTokens.appBarTitleStyle(color);
             return MaterialApp(
               title: 'KNUE Mate',
               debugShowCheckedModeBanner: false,
@@ -644,18 +643,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
                   color: KnueTokens.surfaceLight,
                   surfaceTintColor: Colors.transparent,
                 ),
-                appBarTheme: AppBarTheme(
-                  backgroundColor: color,
-                  foregroundColor: onBrand,
-                  iconTheme: IconThemeData(color: onBrand, size: 22),
-                  elevation: 0,
-                  scrolledUnderElevation: 0,
-                  // iOS는 AppBar 제목을 가운데로 보내는 게 기본이라, 화면마다
-                  // 따로 끄던 것을 여기서 한 번에 끈다(안 끈 화면이 8개 있었다).
-                  centerTitle: false,
-                  titleSpacing: 16,
-                  titleTextStyle: appBarTitleStyle,
-                ),
+                appBarTheme: KnueTokens.appBarTheme(color),
                 dialogTheme: _dialogTheme(false),
                 bottomSheetTheme: _bottomSheetTheme(false),
                 textButtonTheme: _textButtonTheme(color, false),
@@ -689,16 +677,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
                   color: KnueTokens.surfaceDark,
                   surfaceTintColor: Colors.transparent,
                 ),
-                appBarTheme: AppBarTheme(
-                  backgroundColor: color,
-                  foregroundColor: onBrand,
-                  iconTheme: IconThemeData(color: onBrand, size: 22),
-                  elevation: 0,
-                  scrolledUnderElevation: 0,
-                  centerTitle: false,
-                  titleSpacing: 16,
-                  titleTextStyle: appBarTitleStyle,
-                ),
+                appBarTheme: KnueTokens.appBarTheme(color),
                 dialogTheme: _dialogTheme(true),
                 bottomSheetTheme: _bottomSheetTheme(true),
                 textButtonTheme: _textButtonTheme(color, true),

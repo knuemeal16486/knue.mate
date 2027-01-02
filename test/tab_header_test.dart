@@ -127,6 +127,26 @@ void main() {
     });
   }
 
+  testWidgets('배경을 따로 안 주는 화면(내 시간표·정류장…)도 아래 모서리가 둥글다', (tester) async {
+    await _open(
+      tester,
+      // 글꼴 오류를 삼키는 _pump 안에서 테마를 만든다.
+      Builder(
+        builder: (_) => Theme(
+          data: ThemeData(appBarTheme: KnueTokens.appBarTheme(themeColor.value)),
+          child: Scaffold(appBar: AppBar(title: const Text('내 시간표'))),
+        ),
+      ),
+    );
+    final header = tester.getRect(find.byType(AppBar));
+    final isPage = _pageShows(await _shoot(tester), header);
+    for (final x in [1.0, _width - 2]) {
+      expect(isPage(x, header.bottom - 2), isTrue, reason: '모서리 $x');
+      expect(isPage(x, header.top + 2), isFalse, reason: '위쪽 $x');
+    }
+    await _close(tester);
+  });
+
   // 예전엔 접히면 색이 사라져 흰 제목이 본문 글씨와 겹쳤다.
   testWidgets('식단 머리글은 접혀도 색과 둥근 모서리가 남는다', (tester) async {
     await _open(tester, const TodayMealPage());

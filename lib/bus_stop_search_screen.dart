@@ -118,7 +118,10 @@ class _BusStopSearchScreenState extends State<BusStopSearchScreen> {
               child: Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))),
             ),
           if (_error != null)
-            Text(_error!, style: TextStyle(fontSize: 13, color: KnueTokens.warm(isDark))),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text(_error!, style: TextStyle(fontSize: 13, color: KnueTokens.warm(isDark))),
+            ),
           if (empty && _error == null)
             Text('청주·세종 정류장과 버스만 찾을 수 있어요.', style: TextStyle(fontSize: 13, color: caption)),
           if (_routes.isNotEmpty || _stops.isNotEmpty)

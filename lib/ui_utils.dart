@@ -363,6 +363,24 @@ class KnueTokens {
     shadows: headerShadows(seed),
   );
 
+  /// 위쪽 막대의 기본 모습(앱 테마). [AppleAppBarFlexibleSpace]를 안 주는 화면은 이대로 보인다.
+  static AppBarTheme appBarTheme(Color seed) {
+    final ink = onAccent(seed);
+    return AppBarTheme(
+      backgroundColor: seed,
+      foregroundColor: ink,
+      iconTheme: IconThemeData(color: ink, size: 22),
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      // iOS는 AppBar 제목을 가운데로 보내는 게 기본이라, 화면마다
+      // 따로 끄던 것을 여기서 한 번에 끈다(안 끈 화면이 8개 있었다).
+      centerTitle: false,
+      titleSpacing: 16,
+      titleTextStyle: appBarTitleStyle(seed),
+      shape: const RoundedRectangleBorder(borderRadius: headerRadius),
+    );
+  }
+
   /// 카드/배경 위에서 테마색을 **글씨·아이콘·링크**로 쓸 때의 대비 보정색.
   /// - 라이트 모드에서 노랑/라임/시안 같은 밝은 색은 명도를 낮춰 흰 카드 위에서 또렷하게.
   /// - 다크 모드에서 파랑/검정/갈색 같은 어두운 색은 명도를 올려 어두운 카드 위에서 또렷하게.

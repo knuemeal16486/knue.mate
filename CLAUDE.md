@@ -774,6 +774,8 @@ Flutter를 올리면 `refresh_indicator.dart`의 `_kDragContainerExtentPercentag
 ## 탭 상단 — 둥근 모서리와 날씨 (2027-01-02)
 
 - 아래 모서리는 `KnueTokens.headerRadius`(18) 하나다. 홈·식단·버스·캠퍼스맵이 쓰고, `AppleAppBarFlexibleSpace`(설정·공지와 하위 화면)는 기본값이다.
+  배경을 따로 안 주는 화면(내 시간표·버스 정류장 등)은 앱 테마 `KnueTokens.appBarTheme`이 같은 모서리를 준다. 막대 위의 글자·아이콘에는
+  카드용 색(`caption`·`warm`)을 쓰지 않는다 — 바탕이 앱 색이라 묻힌다. 색을 안 적으면 막대의 글자색을 물려받는다(입력칸은 `appBarTheme.foregroundColor`).
   홈의 28을 모든 탭에 쓰니 얇은 막대가 두꺼워 보여서 줄였다(사용자 요청). 높이는 어느 화면도 늘리지 않았다 — 모서리만 깎는다.
 - 눈·비는 홈·식단·버스·설정·캠퍼스맵에 나온다. `AppleAppBarFlexibleSpace`는 `weather`를 넘긴 곳만 나온다(지금은 설정 하나).
   날씨는 **홈이 받아** `currentWeatherNotifier`에 넣는다 — 다른 탭은 따로 받지 않는다.

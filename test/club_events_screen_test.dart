@@ -18,6 +18,17 @@ void main() {
     expect(find.text("공연·행사"), findsOneWidget);
   });
 
+  testWidgets('맨 아래 갱신 글자가 폰의 손잡이 줄에 깔리지 않는다', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await initializeDateFormatting('ko_KR');
+    tester.view.padding = FakeViewPadding(bottom: 34 * tester.view.devicePixelRatio);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const MaterialApp(home: ClubEventsScreen()));
+    await tester.pump(const Duration(milliseconds: 100));
+    final screen = tester.getSize(find.byType(MaterialApp)).height;
+    expect(tester.getRect(find.textContaining('갱신')).bottom, lessThanOrEqualTo(screen - 34));
+  });
+
   testWidgets('진행중이 위, 종류 딱지가 붙는다', (tester) async {
     // 캐시를 심어 두면 화면이 Firestore를 기다리지 않고 그걸 먼저 그린다.
     final now = DateTime.now();

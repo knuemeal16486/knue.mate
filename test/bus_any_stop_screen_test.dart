@@ -252,6 +252,15 @@ void main() {
       expect(find.byKey(const Key('focus-stop')), findsNothing);
     });
 
+    testWidgets('맨 아래 갱신 글자가 폰의 손잡이 줄에 깔리지 않는다', (tester) async {
+      tester.view.padding = FakeViewPadding(bottom: 34 * tester.view.devicePixelRatio);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(_wrap(BusRouteLiveScreen(route: _r511, preview: ([_rs('p', 1, 0)], const []))));
+      await tester.pump();
+      final screen = tester.getSize(find.byType(MaterialApp)).height;
+      expect(tester.getRect(find.textContaining('갱신')).bottom, lessThanOrEqualTo(screen - 34));
+    });
+
     testWidgets('정류장 목록이 비면 안내와 다시 시도', (tester) async {
       await tester.pumpWidget(_wrap(const BusRouteLiveScreen(route: _r511, preview: (<RouteStop>[], <BusLocation>[]))));
       await tester.pump();
