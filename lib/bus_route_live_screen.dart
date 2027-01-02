@@ -169,7 +169,6 @@ class _BusRouteLiveScreenState extends State<BusRouteLiveScreen> with WidgetsBin
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final caption = KnueTokens.caption(isDark);
     final r = widget.route;
     final ends = [r.startName, r.endName].whereType<String>().join(' ↔ ');
     return Scaffold(
@@ -179,7 +178,8 @@ class _BusRouteLiveScreenState extends State<BusRouteLiveScreen> with WidgetsBin
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('${r.title}${r.variant == null ? '번' : ''}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-            if (ends.isNotEmpty) Text(ends, style: TextStyle(fontSize: 12, color: caption)),
+            // 색은 막대의 글자색을 물려받는다 — 막대 바탕은 앱 색이라 카드용 회색은 묻힌다.
+            if (ends.isNotEmpty) Text(ends, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500)),
           ],
         ),
       ),

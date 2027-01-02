@@ -90,6 +90,7 @@ class _BusStopSearchScreenState extends State<BusStopSearchScreen> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final caption = KnueTokens.caption(isDark);
+    final onBar = Theme.of(context).appBarTheme.foregroundColor; // 막대 바탕이 앱 색이라 글자도 거기 맞춘다.
     final empty = _searched && _routes.isEmpty && _stops.isEmpty;
     return Scaffold(
       backgroundColor: KnueTokens.bg(isDark),
@@ -99,7 +100,13 @@ class _BusStopSearchScreenState extends State<BusStopSearchScreen> {
           autofocus: true,
           textInputAction: TextInputAction.search,
           onSubmitted: _search,
-          decoration: const InputDecoration(hintText: '정류장·버스 번호 검색', border: InputBorder.none),
+          style: TextStyle(color: onBar),
+          cursorColor: onBar,
+          decoration: InputDecoration(
+            hintText: '정류장·버스 번호 검색',
+            hintStyle: TextStyle(color: onBar?.withValues(alpha: 0.9)),
+            border: InputBorder.none,
+          ),
         ),
       ),
       body: ListView(

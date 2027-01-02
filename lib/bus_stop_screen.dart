@@ -254,8 +254,7 @@ class _BusStopScreenState extends State<BusStopScreen> with WidgetsBindingObserv
         actions: [
           IconButton(
             tooltip: _fav ? '즐겨찾기 해제' : '즐겨찾기',
-            icon: Icon(_fav ? Icons.star_rounded : Icons.star_border_rounded,
-                color: _fav ? KnueTokens.warm(isDark) : null),
+            icon: Icon(_fav ? Icons.star_rounded : Icons.star_border_rounded),
             onPressed: () async {
               final added = await FavoriteStops.toggle(widget.stop);
               if (mounted) setState(() => _fav = added);
@@ -271,7 +270,8 @@ class _BusStopScreenState extends State<BusStopScreen> with WidgetsBindingObserv
                 if (side.isNotEmpty) side == widget.stop.nodeNo ? '정류장 번호 $side' : side,
                 city,
               ].join(' · '),
-              style: TextStyle(fontSize: 12, color: caption),
+              // 색은 막대의 글자색을 물려받는다 — 막대 바탕은 앱 색이라 카드용 회색은 묻힌다.
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
             ),
           ],
         ),

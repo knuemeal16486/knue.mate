@@ -83,6 +83,25 @@ class _SlowVehicleService extends NearbyStopService {
 
 Widget _wrap(Widget w) => MaterialApp(home: w);
 
+/// 앱 색을 검정으로 고른 학생의 화면 — 위쪽 막대가 검고 그 위 글자가 희다.
+Widget _wrapBlackBar(Widget w) => MaterialApp(
+  theme: ThemeData(
+    appBarTheme: const AppBarTheme(
+      backgroundColor: Colors.black,
+      foregroundColor: Colors.white,
+      titleTextStyle: TextStyle(color: Colors.white, fontSize: 20),
+    ),
+  ),
+  home: w,
+);
+
+/// 실제로 칠해지는 글자색.
+Color _ink(WidgetTester tester, String text) => tester
+    .widget<RichText>(find.descendant(of: find.text(text), matching: find.byType(RichText)).first)
+    .text
+    .style!
+    .color!;
+
 void main() {
   // 위젯 테스트 안에서는 큰 에셋이 읽히지 않아 먼저 읽어 둔다.
   setUpAll(() async {
@@ -251,6 +270,38 @@ void main() {
       await tester.pump();
       expect(find.byKey(const Key('focus-stop')), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
+    });
+  });
+
+  // 막대 바탕은 앱 색이라, 흰 카드에 맞춘 회색·검정 글자는 묻힌다.
+  group('위쪽 막대의 글자는 막대 글자색을 따른다', () {
+    setUp(() => SharedPreferences.setMockInitialValues({}));
+    final readable = greaterThan(0.6); // 검은 막대 위에서 또렷한 밝기
+
+    testWidgets('정류장 화면의 둘째 줄과 켜진 별', (tester) async {
+      await FavoriteStops.toggle(_stop);
+      await tester.pumpWidget(_wrapBlackBar(const BusStopScreen(stop: _stop, preview: ([_r511], [_arr511]))));
+      await tester.pumpAndSettle();
+      expect(_ink(tester, '정류장 번호 1234 · 청주').computeLuminance(), readable);
+      expect(tester.widget<Icon>(find.byIcon(Icons.star_rounded)).color, isNull);
+    });
+
+    testWidgets('노선 화면의 양 끝 정류장', (tester) async {
+      await tester.pumpWidget(_wrapBlackBar(BusRouteLiveScreen(
+        route: const BusRouteRef(routeId: 'R', routeNo: '747', cityCode: 33010, startName: '오송역', endName: '터미널'),
+        preview: ([_rs('p', 1, 0)], const []),
+      )));
+      await tester.pump();
+      expect(_ink(tester, '오송역 ↔ 터미널').computeLuminance(), readable);
+    });
+
+    testWidgets('검색칸의 안내와 입력한 글자', (tester) async {
+      await tester.pumpWidget(_wrapBlackBar(BusStopSearchScreen(service: _SearchService())));
+      await tester.pump();
+      expect(_ink(tester, '정류장·버스 번호 검색').computeLuminance(), readable);
+      final field = tester.widget<EditableText>(find.byType(EditableText));
+      expect(field.style.color!.computeLuminance(), readable);
+      expect(field.cursorColor.computeLuminance(), readable);
     });
   });
 
