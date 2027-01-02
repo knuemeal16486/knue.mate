@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:knue_mate/admin_auth_service.dart';
+import 'package:knue_mate/day_watch.dart';
 import 'package:knue_mate/housing_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -35,6 +36,20 @@ void main() {
     expect(tester.getSize(find.byType(TextField)).width, greaterThan(200));
 
     // 이름표용 google_fonts는 테스트에서 에셋이 없어 예외를 남긴다 — 무관.
+    tester.takeException();
+  });
+
+  // 3D 지도는 테스트에서 띄울 수 없어, 날이 바뀐 소식을 듣고 나갈 때 그만두는지만 본다.
+  testWidgets('지도는 떠 있는 동안 날이 바뀐 것을 듣는다', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    // ignore: invalid_use_of_protected_member
+    bool heard() => DayWatch.today.hasListeners;
+    expect(heard(), isFalse);
+    await tester.pumpWidget(const MaterialApp(home: HousingScreen()));
+    expect(heard(), isTrue);
+    await tester.pumpWidget(const SizedBox());
+    expect(heard(), isFalse);
+    await tester.pump(const Duration(seconds: 5));
     tester.takeException();
   });
 }

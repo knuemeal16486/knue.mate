@@ -148,6 +148,11 @@ void main() {
     expect(after, isNot(before));
     expect(find.text('월 35 이하'), findsNothing);
 
+    // 셀프빨래방 자리로 옮긴다. 51m 떨어진 미소가의 그림이 그 자리를 덮어 미소가 카드가 떴다.
+    focus.value = const HousingFocusRequest.at(36.6093335, 127.3556359, 2);
+    await tester.pump();
+    expect(find.text('미소가'), findsNothing);
+
     tester.takeException(); // 이름표용 google_fonts가 테스트에서 남기는 예외 — 무관
   });
 }

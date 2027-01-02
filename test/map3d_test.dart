@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knue_mate/building_data.dart';
+import 'package:knue_mate/campus_building_info.dart' show matchCampusInfo;
+import 'package:knue_mate/campus_map_screen.dart' show facilityFocusRequest;
 import 'package:knue_mate/features/map/campus_facilities_data.dart';
 import 'package:knue_mate/features/map/map3d_data.dart';
 import 'package:knue_mate/features/map/map3d_screen.dart';
@@ -11,6 +13,7 @@ import 'package:knue_mate/features/map/place_query.dart';
 import 'package:knue_mate/features/map/walk_route.dart';
 import 'package:knue_mate/housing_iso.dart';
 import 'package:knue_mate/housing_model.dart';
+import 'package:knue_mate/housing_screen.dart' show HousingFocusRequest, focusFlies;
 import 'package:knue_mate/housing_service.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -214,6 +217,36 @@ void main() {
     }
   });
 
+  // 가게 자리에서 잡힌 건물을 보내면 3D 지도가 모르는 상가라 안 움직이거나, 옆 원룸의 카드가 떴다.
+  test('편의시설의 지도에서 보기는 제 건물·층이나 제자리로만 간다', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final buildings = (await CampusBase.load()).buildings;
+    await loadBuildingData();
+    final infoById = matchCampusInfo(buildings, kBuildings);
+
+    for (final f in kFacilities) {
+      final r = facilityFocusRequest(f, 1);
+      expect((r.lat, r.lon), (f.position.latitude, f.position.longitude), reason: f.name);
+      if (f.place case final p?) {
+        expect((r.buildingName, r.floor, r.room), (p.building, p.floor, p.room), reason: f.name);
+        expect(infoById.values.map((i) => i.name), contains(p.building), reason: f.name);
+      } else {
+        // 그 자리에서 어느 건물이 잡혀도 그 건물을 열지 않는다.
+        expect([null, ...buildings].every((b) => focusFlies(r, b, infoById[b?.id])), isTrue, reason: f.name);
+      }
+    }
+
+    // 건물의 지도에서 보기와 이름으로 찾는 요청은 그 건물을 연다.
+    for (final MapEntry(key: id, value: info) in infoById.entries) {
+      final b = buildings.firstWhere((b) => b.id == id);
+      final at = info.position;
+      expect(focusFlies(HousingFocusRequest.at(at.latitude, at.longitude, 1), b, info), isFalse, reason: info.name);
+      final named = HousingFocusRequest.room(info.name, 1, null, 1, lat: 36.6, lon: 127.35);
+      expect(focusFlies(named, b, info), isFalse);
+      expect(focusFlies(named, null, null), isTrue);
+    }
+  });
+
   group('처음 보여 줄 곳', () {
     test('층·호실은 그대로, 호실은 번호만', () {
       expect(map3dFocus(campusName: '인문과학관', level: 3, room: '301호 강의실'), {
@@ -318,6 +351,57 @@ void main() {
       }
       expect(r.exitCode, 0, reason: '${r.stderr}');
     }
+  });
+
+  // 느린 인터넷에서는 파일 하나에 50초가 걸린다. 다 받은 뒤에만 알려서, 앱이 30초 만에 멈춘 줄 알고 닫았다.
+  test('지도 파일을 받는 동안에도 1초쯤마다 앱에 알린다', () {
+    final page = File('assets/map3d/index.html').readAsStringSync();
+    final code = page.substring(page.indexOf('let only=null;'), page.indexOf('async function manifest('));
+    final script =
+        '''
+let now=0,ready=false,gotB=0;const performance={now:()=>now},msg={},MF={},SE='fa',SF=/^x/,SN={},SC=[],core=()=>[],sizeOf=()=>0,fileOf=()=>['a',6000];
+const said=[],kept=[],say=()=>said.push([gotB,kept.length]),store={match:async()=>null,put:async(p,r)=>{kept.push((await r.arrayBuffer()).byteLength)}};
+let i=0,reply=()=>new Response(new ReadableStream({pull(c){if(i++<100){now+=500;c.enqueue(new Uint8Array(60))}else c.close()}}));const get=async()=>reply();
+$code
+await raw('a');const during=said.filter(s=>!s[1]);
+reply=()=>({arrayBuffer:async()=>new ArrayBuffer(6000)});await raw('a');
+console.log(JSON.stringify({during,gotB,kept}));
+''';
+    final ProcessResult r;
+    try {
+      r = Process.runSync('node', ['--input-type=module', '-e', script]);
+    } on ProcessException {
+      return markTestSkipped('node가 없어 확인하지 못했다');
+    }
+    expect(r.exitCode, 0, reason: '${r.stderr}');
+    final out = jsonDecode('${r.stdout}') as Map;
+    final during = out['during'] as List;
+    expect(during.length, inInclusiveRange(25, 50));
+    // 다 받기 전에는 받은 것으로 치지 않는다.
+    expect(during.map((s) => s[0]), everyElement(0));
+    // 스트림을 못 쓰는 응답도 예전처럼 받는다.
+    expect(out['gotB'], 12000);
+    expect(out['kept'], [6000, 6000]);
+  });
+
+  // 카드가 열린 채 다른 곳으로 옮겨 가면, 화면에 없는 건물의 카드가 그대로 남았다.
+  test('건물이 아닌 자리로 가면 열려 있던 카드를 닫는다', () {
+    final page = File('assets/map3d/index.html').readAsStringSync();
+    final code = page.substring(page.indexOf('function focus(m){'), page.indexOf('/* 톺아보기의 물결이 일 자리'));
+    final script =
+        '''
+let sel={n:'인문과학관'},yaw=0,mode='c';const did=[],A={B:[],H:[]},at=(x,y)=>[x,y],fly=(x,z)=>did.push('fly '+x+' '+z),close=()=>{did.push('close');sel=null},choose=()=>{},fold=()=>{},paint=()=>{},setZone=()=>{};
+$code
+focus({x:3,y:4});focus({x:5,y:6});console.log(JSON.stringify(did));
+''';
+    final ProcessResult r;
+    try {
+      r = Process.runSync('node', ['-e', script]);
+    } on ProcessException {
+      return markTestSkipped('node가 없어 확인하지 못했다');
+    }
+    expect(r.exitCode, 0, reason: '${r.stderr}');
+    expect(jsonDecode('${r.stdout}'), ['close', 'fly 3 4', 'fly 5 6']);
   });
 
   test('앱에 담긴 지도 화면은 같은 판이고, 시세·연락처가 들어 있지 않다', () {

@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:screenshot/screenshot.dart';
 import 'constants.dart';
+import 'day_watch.dart';
 import 'admin_staff_data.dart';
 import 'admin_auth_service.dart';
 import 'staff_contacts_screen.dart';
@@ -42,6 +43,22 @@ HousingFocusRequest classroomFocusRequest(
   lat: building.position.latitude,
   lon: building.position.longitude,
 );
+
+/// 편의시설의 "지도에서 보기": 있는 건물·층을 알면 그 층을, 모르면 그 자리를 보여 준다.
+/// 순수 함수 — 테스트 대상.
+HousingFocusRequest facilityFocusRequest(MapFacility f, int seq) {
+  final p = f.place;
+  final at = f.position;
+  if (p == null) return HousingFocusRequest.at(at.latitude, at.longitude, seq);
+  return HousingFocusRequest.room(
+    p.building,
+    p.floor,
+    p.room,
+    seq,
+    lat: at.latitude,
+    lon: at.longitude,
+  );
+}
 
 class CampusMapScreen extends StatefulWidget {
   const CampusMapScreen({super.key});
@@ -120,6 +137,7 @@ class _CampusMapScreenState extends State<CampusMapScreen>
 
     _facilityOrder = List.generate(kFacilities.length, (i) => i);
     _loadVacation();
+    DayWatch.today.addListener(_loadVacation);
     _loadCustomNames();
     _loadFavoritesAndCategories();
     // 백그라운드 Firebase 건물 동기화가 화면이 열려있는 동안 끝나도 반영되도록 구독.
@@ -134,9 +152,9 @@ class _CampusMapScreenState extends State<CampusMapScreen>
     if (mounted) setState(() {});
   }
 
-  /// 방학 여부 — 기기에 저장된 학사일정만 읽는다(새 요청 없음).
+  /// 방학 여부 — 기기에 저장된 학사일정만 읽는다(새 요청 없음). 날이 바뀌면 다시 본다.
   Future<void> _loadVacation() async {
-    final now = DateTime.now();
+    final now = DayWatch.today.value;
     final year = await CalendarCache.load(academicYearOf(now.year, now.month));
     if (!mounted) return;
     setState(() => _vacation = isVacationOn(year?.events ?? const [], now));
@@ -264,6 +282,7 @@ class _CampusMapScreenState extends State<CampusMapScreen>
   @override
   void dispose() {
     CampusMapScreen.externalFocus.removeListener(_onExternalFocus);
+    DayWatch.today.removeListener(_loadVacation);
     kBuildingsRevision.removeListener(_onBuildingsUpdated);
     _tabController.dispose();
     _searchCtrl.dispose();
@@ -277,6 +296,12 @@ class _CampusMapScreenState extends State<CampusMapScreen>
     if (!mounted) return;
     _tabController.animateTo(0);
     _housingFocus.value = HousingFocusRequest.at(target.latitude, target.longitude, ++_focusSeq);
+  }
+
+  void _showFacilityOnMap(MapFacility f) {
+    if (!mounted) return;
+    _tabController.animateTo(0);
+    _housingFocus.value = facilityFocusRequest(f, ++_focusSeq);
   }
 
   /// 3D 지도(HousingScreen)에 보내는 이동 요청.
@@ -535,7 +560,7 @@ class _CampusMapScreenState extends State<CampusMapScreen>
             _tabController.animateTo(0);
             Future.delayed(
               const Duration(milliseconds: 200),
-              () => _animatedMove(e.value.position, 18.5),
+              () => _showFacilityOnMap(e.value),
             );
             _showFacilityDetail(e.value);
           },
@@ -953,7 +978,7 @@ class _CampusMapScreenState extends State<CampusMapScreen>
                     _tabController.animateTo(0);
                     Future.delayed(
                       const Duration(milliseconds: 200),
-                      () => _animatedMove(f.position, 18.5),
+                      () => _showFacilityOnMap(f),
                     );
                     _showFacilityDetail(f);
                   },
@@ -2508,7 +2533,7 @@ class _CampusMapScreenState extends State<CampusMapScreen>
                         borderRadius: BorderRadius.circular(14),
                         onPressed: () {
                           Navigator.pop(ctx);
-                          _animatedMove(f.position, 18.5);
+                          _showFacilityOnMap(f);
                         },
                         child: const Row(
                           mainAxisAlignment: MainAxisAlignment.center,

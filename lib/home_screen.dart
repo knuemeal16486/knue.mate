@@ -44,6 +44,10 @@ import 'features/timetable/timetable_screen.dart';
 import 'campus_map_screen.dart';
 import 'quick_action_grid.dart';
 
+/// 앱으로 돌아왔을 때 날씨와 공지까지 다시 받을지. 순수 함수 — 테스트 대상.
+bool homeNeedsFullRefresh(DateTime lastFullLoad, DateTime now) =>
+    now.difference(lastFullLoad) >= const Duration(minutes: 30);
+
 /// 홈 대시보드 (Apple Inset Grouped & Settings Aesthetic)
 /// 애플 설정(Settings) 및 iOS 기본 앱 특유의 절제된 심플함,
 /// 정교한 스퀘어클(Squircle) 시스템 아이콘, 인셋 그룹(Inset Grouped) 레이아웃을
@@ -202,6 +206,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   DateTime _loadedAt = DateTime.now();
 
+  /// 날씨와 공지까지 불러온 때. [_loadedAt]은 돌아올 때마다 바뀌어 같이 쓸 수 없다.
+  DateTime _fullLoadedAt = DateTime.now();
+
   /// 앱으로 돌아오면 끼니와 버스를 지금 기준으로 다시 본다. 잠깐 나갔다 온 것은 넘긴다.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
@@ -211,6 +218,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _loadedAt = now;
     _loadMeal(quiet: true);
     _loadBus(quiet: true);
+    if (!homeNeedsFullRefresh(_fullLoadedAt, now)) return;
+    _fullLoadedAt = now;
+    _loadWeather();
+    _loadNoticePreview();
   }
 
   /// 날이 바뀌면 인사말·날짜·식단·일정을 모두 새 날로 바꾼다.
@@ -291,6 +302,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// [force]: 사용자가 당겨서 새로 고쳤다. 공지는 기기에 저장된 간격 제한
   /// (게시판마다 30분)이 있어서, 이걸 안 넘기면 당겨도 안 바뀐다.
   Future<void> _refreshAll({bool force = false}) async {
+    _fullLoadedAt = DateTime.now();
     await Future.wait([
       _loadMeal(),
       _loadBus(),
@@ -326,7 +338,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       final now = DateTime.now();
       final source = defaultSourceNotifier.value;
       final next = _resolveNextMeal(now);
-      final result = await fetchMealApi(next.date, source);
+      final fetch = await fetchMealResult(next.date, source);
+      final result = fetch.data;
       final meals = (result is Map ? result['meals'] : null) as Map?;
       // 옛 공용 캐시는 한국어 키(중식 등)라 키를 가리지 않고 읽는다.
       final items = mealItemsOf(meals, next.type);
@@ -335,6 +348,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _nextMealType = next.type;
         _nextMealItems = items;
         _mealLoading = false;
+        _mealError = fetch.failed;
       });
       // 별점은 식단이 그려진 뒤에 따로 채운다 — 이걸 기다리느라 카드가
       // 늦게 뜨면 안 된다.

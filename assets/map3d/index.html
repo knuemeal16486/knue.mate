@@ -487,10 +487,16 @@ const hasSe=(k,m=MF)=>k==='fa'||!APP||!!(m&&m.s&&m.s[k]),wantSe=()=>hasSe(pickSe
 const fileOf=(u,m=MF,k=SE)=>k!=='fa'&&m.s&&m.s[k]&&m.s[k][u]||m.files[u],here=async k=>{for(const u of SC)if(!await store.match('f/'+fileOf(u,MF,k)[0]))return false;return true};
 /* 처음 받는 양을 먼저 알린다 */
 let only=null;const got=()=>msg.textContent=(only?SN[only]+' 지도를 받습니다. ':'처음 한 번만 지도를 받습니다. ')+`${(gotB/1e6).toFixed(1)} / ${(sizeOf(MF,only?SC:core(MF))/1e6).toFixed(1)}MB`;
+/* 앱은 30초 소식이 없으면 멈춘 줄 알고 닫는다. 느린 인터넷에서는 파일 하나가 그보다 오래 걸려서, 받는 동안에도 1초에 한 번 알린다 */
+let told=0;
+async function body(q){
+  if(!q.body)return q.arrayBuffer();const r=q.body.getReader(),p=[];
+  for(let c;!(c=await r.read()).done;){p.push(c.value);const t=performance.now();if(!ready&&t-told>=1e3){told=t;say('load',{mb:+(gotB/1e6).toFixed(1)})}}
+  return new Blob(p).arrayBuffer()}
 /* 파일 하나 : 기기에 있으면 그대로, 없으면 받아서 길이를 맞춰 보고 넣어 둔다 */
 async function raw(u,m=MF,quiet,k=SE){
   if(!m)return get(k!=='fa'&&SF.test(u)?k+'/'+u:u);const[f,n]=fileOf(u,m,k),p='f/'+f,r=store&&await store.match(p).catch(()=>null);if(r)return r;
-  for(let i=0;;i++){const b=await(await get(p)).arrayBuffer();if(b.byteLength===n){if(store)await store.put(p,new Response(b)).catch(()=>{});if(!quiet){gotB+=n;if(!ready){got();say('load',{mb:+(gotB/1e6).toFixed(1)})}}return new Response(b)}if(i>1)throw Error('길이가 다름 '+u)}}
+  for(let i=0;;i++){const b=await body(await get(p));if(b.byteLength===n){if(store)await store.put(p,new Response(b)).catch(()=>{});if(!quiet){gotB+=n;if(!ready){got();say('load',{mb:+(gotB/1e6).toFixed(1)})}}return new Response(b)}if(i>1)throw Error('길이가 다름 '+u)}}
 async function manifest(){const c=new AbortController(),t=setTimeout(()=>c.abort(),6000);try{const r=await fetch('manifest.json',{cache:'no-cache',signal:c.signal});if(!r.ok)throw Error('manifest '+r.status);return await r.json()}finally{clearTimeout(t)}}
 const keep=m=>store&&store.put('manifest.json',new Response(JSON.stringify(m))).catch(()=>{});
 /* 받아 둔 판으로 바로 열고, 새 판은 뒤에서 다 받은 다음 열 때 바꾼다. 반만 받은 판으로는 바꾸지 않는다 */
@@ -526,7 +532,7 @@ function wire(){siteAs();A.P=PLACE.flatMap(([n,R,t,g])=>{const p=D.P.find(q=>q[0
 function focus(m){
   if(m.b){const h=A.H.find(h=>h.b===m.b);if(h)return choose(h),true}
   if(m.n){const n=m.n.replace(/\s/g,''),b=A.B.find(b=>b.n.replace(/\s/g,'')===n);if(b){const has=m.f!=null&&b.f&&b.f.find(f=>f[0]===m.f);let r=null;if(has&&m.r)for(const[,rs]of has[1])for(const x of rs)if(!r&&x[0].replace('호','')===String(m.r).replace('호',''))r=x[0]+'|'+x[1];return choose(b,has?m.f:null,r),true}}
-  if(m.x!=null){const[x,z]=at(m.x,m.y);fly(x,z,240,yaw,40);return true}
+  if(m.x!=null){const[x,z]=at(m.x,m.y);if(sel)close();fly(x,z,240,yaw,40);return true}
   if(m.mode){mode=m.mode;fold(false);if(mode==='h')setZone('');else paint()}}
 /* 톺아보기의 물결이 일 자리. q : CSS 선택자(#·.·[) 또는 단추 글자. 목록 밖으로 밀려 있으면 데려온다 */
 const spotAt=q=>{if(!ready||!A)return null;

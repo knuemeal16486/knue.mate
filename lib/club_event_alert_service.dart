@@ -1,9 +1,11 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workmanager/workmanager.dart';
 import 'club_event_model.dart';
 import 'club_event_service.dart';
 import 'constants.dart';
+import 'offline_cache.dart';
 
 const String kClubEventCheckTask = 'knue_club_event_check_task';
 
@@ -22,6 +24,30 @@ class ClubEventAlertService {
         .toList();
   }
 
+  /// 이번 확인에서 알릴 행사와, 알린 것으로 적어 둘 id. 순수 함수 — 테스트 대상.
+  ///
+  /// 빈 목록도 정말 읽은 것([wasRead])이면 첫 확인을 마친 것으로 친다. 안 그러면 행사가 없을 때
+  /// 깐 기기는 나중에 올라온 첫 행사를 원래 있던 것으로 여겨 알리지 않는다.
+  static ({List<ClubEvent> toNotify, List<String> notified, bool seeded})
+  planAlert({
+    required List<ClubEvent> events,
+    required List<String> notified,
+    required bool seeded,
+    required bool wasRead,
+  }) {
+    // 스캔한 모든 녹출 항목을 알림 완료로 기록 (반복 알림 방지)
+    final featuredIds = events.where((e) => e.isFeatured).map((e) => e.id);
+    final merged = {...notified, ...featuredIds}.toList();
+    return (
+      toNotify: seeded
+          ? filterNewFeatured(events: events, notifiedIds: notified.toSet())
+          : const [],
+      notified:
+          merged.length > 200 ? merged.sublist(merged.length - 200) : merged,
+      seeded: seeded || events.isNotEmpty || wasRead,
+    );
+  }
+
   /// 백그라운드 task 본체.
   ///
   /// 최초 실행(시딩) 처리: syncRegistration()이 앱 시작 시 항상 등록되므로,
@@ -37,34 +63,19 @@ class ClubEventAlertService {
       forceRefresh: true,
       timeout: const Duration(seconds: 8),
     );
-    if (events.isEmpty) return;
 
     final prefs = await SharedPreferences.getInstance();
-    final notified = prefs.getStringList(_notifiedKey) ?? [];
-
-    final seeded = prefs.getBool(_seededKey) ?? false;
-    if (!seeded) {
-      final featuredIds = events.where((e) => e.isFeatured).map((e) => e.id);
-      final merged = {...notified, ...featuredIds}.toList();
-      final trimmed =
-          merged.length > 200 ? merged.sublist(merged.length - 200) : merged;
-      await prefs.setStringList(_notifiedKey, trimmed);
-      await prefs.setBool(_seededKey, true);
-      return;
-    }
-
-    final newItems = filterNewFeatured(
+    final plan = planAlert(
       events: events,
-      notifiedIds: notified.toSet(),
+      notified: prefs.getStringList(_notifiedKey) ?? [],
+      seeded: prefs.getBool(_seededKey) ?? false,
+      // 못 읽었을 때도 빈 목록이 온다 — Firebase가 없거나 Firestore가 막혀 있을 때.
+      wasRead: Firebase.apps.isNotEmpty && FirestoreHealth.isAvailable,
     );
+    await prefs.setStringList(_notifiedKey, plan.notified);
+    await prefs.setBool(_seededKey, plan.seeded);
 
-    // 스캔한 모든 녹출 항목을 알림 완료로 기록 (반복 알림 방지)
-    final featuredIds = events.where((e) => e.isFeatured).map((e) => e.id);
-    final merged = {...notified, ...featuredIds}.toList();
-    final trimmed =
-        merged.length > 200 ? merged.sublist(merged.length - 200) : merged;
-    await prefs.setStringList(_notifiedKey, trimmed);
-
+    final newItems = plan.toNotify;
     if (newItems.isEmpty) return;
 
     final ns = NotificationService();

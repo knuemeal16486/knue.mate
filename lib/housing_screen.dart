@@ -9,6 +9,7 @@ import 'academic_calendar.dart'
     show CalendarCache, academicYearOf, isVacationOn;
 import 'admin_auth_service.dart';
 import 'constants.dart';
+import 'day_watch.dart';
 import 'housing_admin_screen.dart';
 import 'housing_compare_sheet.dart';
 import 'housing_detail_sheet.dart';
@@ -96,6 +97,20 @@ class HousingFocusRequest {
     this.lat,
     this.lon,
   });
+}
+
+/// 3D 지도를 요청의 좌표로 옮길지(true), 고른 건물을 열지(false). 순수 함수 — 테스트 대상.
+/// [info]는 [picked]의 건물 안내 자료다. 좌표만 온 요청은 그 건물의 좌표일 때만 건물을 연다 —
+/// 가게 자리의 건물은 3D 지도에 없는 상가일 수 있고, 그러면 지도가 꼼짝하지 않는다.
+bool focusFlies(
+  HousingFocusRequest r,
+  BaseBuilding? picked,
+  BuildingData? info,
+) {
+  if (r.lat == null || r.lon == null) return false;
+  if (picked == null) return true;
+  return r.buildingName == null &&
+      (info?.position.latitude != r.lat || info?.position.longitude != r.lon);
 }
 
 class HousingScreen extends StatefulWidget {
@@ -499,6 +514,13 @@ class _HousingScreenState extends State<HousingScreen>
     _load();
     _loadNoticeDismissed();
     widget.focusRequests?.addListener(_onFocusRequest);
+    DayWatch.today.addListener(_onNewDay);
+  }
+
+  /// 3D 지도는 넘겨준 날의 공휴일·방학을 그대로 믿는다. 날이 바뀌면 다시 넘긴다.
+  Future<void> _onNewDay() async {
+    await _loadMap3dVacation();
+    if (mounted) _map3dRevision.value++;
   }
 
   /// 캠퍼스맵 장소 탭·검색에서 온 이동 요청.
@@ -511,8 +533,9 @@ class _HousingScreenState extends State<HousingScreen>
     }
     _applyFocus(r);
     if (_inline3D == null) return;
+    final picked = _peekBuilding;
     setState(
-      () => _inlineFocus = r.lat != null && r.lon != null && _peekBuilding == null
+      () => _inlineFocus = focusFlies(r, picked, _campusInfoById[picked?.id])
           ? map3dFocusAt(lonLatToHousingWorld(r.lon!, r.lat!))
           : _map3dStart(),
     );
@@ -708,8 +731,10 @@ class _HousingScreenState extends State<HousingScreen>
         }
       }
     }
-    final proj = _proj;
-    return hitTestBuilding(_buildings, proj.project(world.dx, world.dy));
+    for (final b in _effectiveBuildings) {
+      if (pointInRing(world, b.ring)) return b;
+    }
+    return null;
   }
 
   /// 이름(교내 공식 명칭·수정한 이름)으로 지도 위 건물을 찾는다.
@@ -790,6 +815,7 @@ class _HousingScreenState extends State<HousingScreen>
     _revealTimer?.cancel();
     _map3dRevision.dispose();
     widget.focusRequests?.removeListener(_onFocusRequest);
+    DayWatch.today.removeListener(_onNewDay);
     _rotateRepeat?.cancel();
     // 화면을 나가도 고치던 모양은 올린다.
     _persistShapeDraft();
@@ -1253,11 +1279,15 @@ class _HousingScreenState extends State<HousingScreen>
   Future<Map3dMode> _prepare3D() async {
     if (!map3dSupported) return Map3dMode.off;
     final mode = await Map3dGuard.mode();
-    // 방학이면 시설 시간이 다르다. 기기에 저장된 학사일정만 읽는다.
-    final now = DateTime.now();
+    await _loadMap3dVacation();
+    return mode;
+  }
+
+  /// 방학이면 시설 시간이 다르다. 기기에 저장된 학사일정만 읽는다.
+  Future<void> _loadMap3dVacation() async {
+    final now = DayWatch.today.value;
     final year = await CalendarCache.load(academicYearOf(now.year, now.month));
     _map3dVacation = isVacationOn(year?.events ?? const [], now);
-    return mode;
   }
 
   /// 지도 탭에 끼워 보여 주는 3D 캠퍼스맵. null이면 기존 지도를 그린다.
