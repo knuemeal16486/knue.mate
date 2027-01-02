@@ -27,6 +27,7 @@ import 'constants.dart'
         kIosMealWidgetKind,
         mealTimeRangeFor,
         widgetSource;
+import 'home_widgets.dart' show kAppGroupId;
 
 /// 위젯 저장소 키. Swift·Kotlin 문자열과 같아야 한다(native_id_consistency_test).
 const kMealWeekJsonKey = 'meal_week_json';
@@ -227,6 +228,8 @@ DateTime? _at(DateTime now, String hhmm) {
 /// 학교·Firestore에 새로 묻지 않는다 — 캐시만 읽는다. [redraw]면 위젯도 다시 그린다.
 Future<void> pushMealWidgetWeek({bool redraw = true}) async {
   try {
+    // 백그라운드 작업은 main()을 거치지 않으므로 여기서 정한다.
+    await HomeWidget.setAppGroupId(kAppGroupId);
     final now = DateTime.now();
     final cached = <MealSource, Map<DateTime, Map<String, dynamic>?>>{};
     for (final s in MealSource.values) {

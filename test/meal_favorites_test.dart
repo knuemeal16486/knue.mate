@@ -1,6 +1,9 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knue_mate/constants.dart';
 import 'package:knue_mate/meal_favorites.dart';
+import 'package:knue_mate/meal_favorites_sheet.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 Map<String, dynamic> day({
   List<String> b = const [],
@@ -10,6 +13,35 @@ Map<String, dynamic> day({
 
 void main() {
   final mon = DateTime(2026, 12, 14);
+
+  testWidgets('이번 주에 안 나오는 메뉴도 고른 것은 창에 남아 있어 풀 수 있다', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      kMealFavoritesKey: ['돈까스'],
+    });
+    MealCache.clearMemory();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showMealFavoritesSheet(context),
+              child: const Text('열기'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('열기'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('이번 주 식단이 아직 없어요'), findsOneWidget);
+    final tile = find.widgetWithText(CheckboxListTile, '돈까스');
+    expect(tester.widget<CheckboxListTile>(tile).value, isTrue);
+
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    expect(await MealFavorites.load(), isEmpty);
+    expect(tile, findsOneWidget); // 잘못 눌렀으면 되돌릴 수 있게 남는다
+  });
 
   test('메뉴 이름은 공백을 다듬어 비교한다', () {
     expect(normalizeMenu('  돈까스   정식 '), '돈까스 정식');

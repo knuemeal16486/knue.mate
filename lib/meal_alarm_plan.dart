@@ -3,12 +3,17 @@
 //
 // 예전엔 매일 같은 시각에 반복했다(메뉴가 없는 날에도 울림). 이제는 받아 둔 7일 식단을
 // 보고, 메뉴가 있는 끼니에만 그 날짜로 한 번씩 예약한다. 시작 알림에는 그날 메뉴를 붙인다.
+// 아직 못 받은 평일은 시각만 알린다 — 안 그러면 며칠 앱을 안 연 사람은 알림이 끊긴다.
 // test/meal_alarm_plan_test.dart가 시각·문구 규칙을 고정한다.
 
 import 'package:flutter/foundation.dart';
 
+import 'academic_calendar.dart'
+    show CalendarCache, academicYearOf, isVacationOn;
 import 'constants.dart';
+import 'korean_holidays.dart';
 import 'meal_favorites.dart' show MealDay, menusOf;
+import 'notice_model.dart' show CalendarEvent;
 
 class MealAlarmSlot {
   final int id;
@@ -159,11 +164,13 @@ final List<int> kMealAlarmIds = [
 ];
 
 /// 받아 둔 날짜별 식단으로 예약할 알림 목록. 메뉴가 없는 끼니는 건너뛰고, 지난 시각도 뺀다.
-/// 순수 함수 — 테스트 대상. [days]는 오늘부터 최대 7일.
+/// 못 받은 날([MealDay]의 meals가 null)은 쉬는 날이 많은 주말·공휴일·방학이 아니면 시각만 알린다.
+/// 순수 함수 — 테스트 대상. [days]는 오늘부터 최대 7일, [calendar]는 여름방학을 가리는 학사일정.
 List<MealAlarmOccurrence> mealAlarmOccurrences({
   required MealSource source,
   required Iterable<MealDay> days,
   required DateTime now,
+  List<CalendarEvent> calendar = const [],
 }) {
   final plan = mealAlarmPlan(source);
   final out = <MealAlarmOccurrence>[];
@@ -171,13 +178,20 @@ List<MealAlarmOccurrence> mealAlarmOccurrences({
   for (final d in days) {
     if (dayIndex >= 7) break;
     final day = DateTime(d.date.year, d.date.month, d.date.day);
+    final timeOnly =
+        d.meals == null &&
+        day.weekday <= DateTime.friday &&
+        !isKoreanHoliday(day) &&
+        !isVacationOn(calendar, day);
     for (final s in plan) {
       final menus = menusOf(d.meals, s.type);
-      if (menus.isEmpty) continue;
+      if (menus.isEmpty && !timeOnly) continue;
       final at = DateTime(day.year, day.month, day.day, s.hour, s.minute);
       if (!at.isAfter(now)) continue;
       final body = s.closing
           ? s.body
+          : timeOnly
+          ? '${s.body}\n메뉴는 앱에서 볼 수 있어요.'
           : '${s.body}\n오늘 메뉴: ${menus.take(4).join(', ')}';
       out.add(
         MealAlarmOccurrence(
@@ -192,6 +206,27 @@ List<MealAlarmOccurrence> mealAlarmOccurrences({
   }
   out.sort((a, b) => a.at.compareTo(b.at));
   return out;
+}
+
+/// [job]을 겹치지 않게 돌리는 함수. 도는 중에 또 부르면 끝난 뒤 한 번 더 돈다.
+/// 알림 다시 짜기는 지우고 새로 거는 일이라, 겹쳐 돌면 먼저 시작한 쪽이 옛 식단의 알림을 되살린다.
+VoidCallback oneAtATime(Future<void> Function() job) {
+  var running = false;
+  var again = false;
+  return () async {
+    again = true;
+    if (running) return;
+    running = true;
+    while (again) {
+      again = false;
+      try {
+        await job();
+      } catch (e) {
+        debugPrint('식단 알림 다시 짜기 실패: $e');
+      }
+    }
+    running = false;
+  };
 }
 
 /// 식단 알림을 다시 짠다: 예전 매일 반복 알림(1~6)과 이전 주 예약(300번대)을 지우고, 받아 둔 7일로 새로 예약한다.
@@ -217,7 +252,13 @@ Future<void> rescheduleMealAlarms({
       meals: meals is Map ? Map<String, dynamic>.from(meals) : null,
     ));
   }
-  for (final o in mealAlarmOccurrences(source: source, days: days, now: at)) {
+  final year = await CalendarCache.load(academicYearOf(at.year, at.month));
+  for (final o in mealAlarmOccurrences(
+    source: source,
+    days: days,
+    now: at,
+    calendar: year?.events ?? const [],
+  )) {
     await service.scheduleAlarm(
       id: o.id,
       title: o.title,

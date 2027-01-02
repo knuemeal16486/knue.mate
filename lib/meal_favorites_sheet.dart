@@ -1,4 +1,4 @@
-// 좋아하는 메뉴 고르기 시트. 이번 주 식단에 나온 메뉴 가운데서 고른다(meal_favorites.dart).
+// 좋아하는 메뉴 고르기 시트. 이번 주 식단에 나온 메뉴와 전에 고른 메뉴를 보여 준다(meal_favorites.dart).
 
 import 'package:flutter/material.dart';
 
@@ -23,6 +23,7 @@ class _MealFavoritesSheet extends StatefulWidget {
 
 class _MealFavoritesSheetState extends State<_MealFavoritesSheet> {
   List<String>? _menus;
+  bool _noWeek = false;
   Set<String> _picked = {};
 
   /// 톺아보기가 짚을 메뉴. 이미 고른 것을 짚으면 누를 때 풀린다.
@@ -35,11 +36,13 @@ class _MealFavoritesSheetState extends State<_MealFavoritesSheet> {
   }
 
   Future<void> _load() async {
-    final days = await loadWeekDays();
+    final week = distinctMenus(await loadWeekDays());
     final picked = await MealFavorites.load();
     if (!mounted) return;
     setState(() {
-      _menus = distinctMenus(days);
+      _noWeek = week.isEmpty;
+      // 이번 주에 안 나오는 것도 고른 것은 남긴다 — 안 그러면 풀 방법이 없다.
+      _menus = {...week, ...picked}.toList()..sort();
       _picked = picked;
       _tourMenu = _menus!.where((m) => !picked.contains(m)).firstOrNull;
     });
@@ -78,12 +81,12 @@ class _MealFavoritesSheetState extends State<_MealFavoritesSheet> {
               padding: EdgeInsets.all(24),
               child: Center(child: CircularProgressIndicator()),
             )
-          else if (menus.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 16),
-              child: Text('이번 주 식단이 아직 없어요. 식단 탭에서 날짜를 넘겨 보면 불러와요.'),
-            )
-          else
+          else ...[
+            if (_noWeek)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 16),
+                child: Text('이번 주 식단이 아직 없어요. 식단 탭에서 날짜를 넘겨 보면 불러와요.'),
+              ),
             Flexible(
               child: ListView(
                 shrinkWrap: true,
@@ -102,6 +105,7 @@ class _MealFavoritesSheetState extends State<_MealFavoritesSheet> {
                 ],
               ),
             ),
+          ],
         ],
       ),
     );

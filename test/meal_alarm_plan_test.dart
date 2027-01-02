@@ -78,7 +78,7 @@ void main() {
             'lunch': ['비빔밥', '미역국'],
             'dinner': <String>[],
           }),
-          d(1, null), // 주말처럼 메뉴가 없는 날
+          d(1, {'lunch': <String>[]}), // 받았는데 메뉴가 없는 날
         ],
       );
       expect(out.map((o) => o.at), [
@@ -87,6 +87,35 @@ void main() {
       ]);
       expect(out.first.body, contains('오늘 메뉴: 비빔밥, 미역국'));
       expect(out.last.body, isNot(contains('오늘 메뉴')));
+    });
+
+    test('아직 못 받은 평일은 메뉴 없이 시각만 알린다. 주말·공휴일·방학은 뺀다', () {
+      List<DateTime> days(DateTime from) => [
+        for (final o in mealAlarmOccurrences(
+          source: MealSource.b,
+          now: from,
+          days: [
+            for (var i = 0; i < 7; i++)
+              (source: MealSource.b, date: from.add(Duration(days: i)), meals: null),
+          ],
+        ))
+          if (o.title.contains('점심 시작')) o.at,
+      ];
+      // 2027-04-29(목)~5/5(수): 노동절(토), 대체공휴일(5/3 월), 어린이날(수)을 뺀다.
+      expect(days(DateTime(2027, 4, 29)), [
+        DateTime(2027, 4, 29, 11),
+        DateTime(2027, 4, 30, 11),
+        DateTime(2027, 5, 4, 11),
+      ]);
+      expect(days(DateTime(2027, 1, 4)), isEmpty); // 겨울방학
+
+      final first = mealAlarmOccurrences(
+        source: MealSource.b,
+        now: DateTime(2027, 4, 29),
+        days: [(source: MealSource.b, date: DateTime(2027, 4, 29), meals: null)],
+      ).first;
+      expect(first.body, contains('메뉴는 앱에서'));
+      expect(first.body, isNot(contains('오늘 메뉴')));
     });
 
     test('지난 시각은 뺀다', () {
@@ -152,5 +181,27 @@ void main() {
       expect(out.every((o) => !o.title.contains('아침')), isTrue);
       expect(out.first.at, DateTime(2026, 12, 14, 11));
     });
+  });
+
+  test('알림 다시 짜기는 겹쳐 돌지 않고, 도는 중에 또 부르면 끝난 뒤 한 번만 더 돈다', () async {
+    var running = 0;
+    var most = 0;
+    var runs = 0;
+    final replan = oneAtATime(() async {
+      runs++;
+      most = running + 1 > most ? running + 1 : most;
+      running++;
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      running--;
+      if (runs == 1) throw StateError('한 번 실패해도 다음은 돈다');
+    });
+    replan();
+    replan();
+    replan();
+    await Future<void>.delayed(const Duration(milliseconds: 40));
+    expect((runs, most), (2, 1));
+    replan();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(runs, 3);
   });
 }

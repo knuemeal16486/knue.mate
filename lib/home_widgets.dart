@@ -256,12 +256,13 @@ String _hex(Color c) =>
   return (light: _hex(light), dark: _hex(dark));
 }
 
-const _kAppGroupId = 'group.knue.meal';
+/// 앱과 위젯이 나눠 쓰는 저장 자리(iOS App Group). 먼저 정하지 않으면 iOS에서 저장이 거절된다.
+const kAppGroupId = 'group.knue.meal';
 
 /// 시간표를 위젯 저장소에 넣는다. 같은 값이면 건너뛴다.
 Future<void> pushBusWidgetTimetable() async {
   try {
-    await HomeWidget.setAppGroupId(_kAppGroupId);
+    await HomeWidget.setAppGroupId(kAppGroupId);
     final json = busWidgetTimetableJson();
     final cur = await HomeWidget.getWidgetData<String>(kWidgetBusTimetableKey);
     if (cur == json) return;
@@ -298,7 +299,7 @@ Future<void> pushNoticeWidget() async {
     final rows = noticeWidgetRows(cache, boards);
     await NoticeFeedSettings.loadCached();
     await NoticeFeed.loadCachedIndex();
-    await HomeWidget.setAppGroupId(_kAppGroupId);
+    await HomeWidget.setAppGroupId(kAppGroupId);
     final collectedAt = noticeWidgetCollectedAt(
       feedScopeStatus(NoticeFeed.boards.value, boards.toSet()).oldest,
       shown: DateTime.tryParse(
@@ -341,7 +342,7 @@ Future<void> pushNoticeWidget() async {
 Future<void> pushWidgetAccent(Color color) async {
   try {
     final a = widgetAccentHex(color);
-    await HomeWidget.setAppGroupId(_kAppGroupId);
+    await HomeWidget.setAppGroupId(kAppGroupId);
     final cur = await HomeWidget.getWidgetData<String>(kWidgetAccentLightKey);
     final curDark = await HomeWidget.getWidgetData<String>(kWidgetAccentDarkKey);
     if (cur == a.light && curDark == a.dark) return;

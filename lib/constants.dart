@@ -1213,6 +1213,7 @@ Future<MealFetch> _fetchMealFromNetwork(DateTime date, MealSource source) async 
       // Firestore 문서에는 lastUpdated(Timestamp)처럼 JSON으로 못 바꾸는 값이
       // 섞여 있다. 통째로 캐시에 넣으면 jsonEncode가 터지므로 메뉴만 남긴다.
       MealCache.save(date, source, {'meals': cachedMeal['meals']});
+      unawaited(fillUpcomingMeals(source));
       if (_isWidgetMeal(date, source)) {
         // 위젯 업데이트는 비동기로 진행하고 데이터를 즉시 반환
         _updateWidgetDataInternal(cachedMeal, source, date);
@@ -1265,6 +1266,85 @@ Future<MealFetch> _fetchMealFromNetwork(DateTime date, MealSource source) async 
   return MealFetch(_emptyMeals(), failed: true);
 }
 
+/// 알림과 위젯이 미리 갖고 있어야 하는 날: 오늘부터 내일이 든 주의 일요일까지(일요일엔 다음 주까지).
+/// 순수 함수 — 테스트 대상.
+List<DateTime> mealFillDays(DateTime now) {
+  final today = DateTime(now.year, now.month, now.day);
+  final monday = dietMondayOf(today.add(const Duration(days: 1)));
+  return [
+    for (var d = today; d.difference(monday).inDays < 7; d = d.add(const Duration(days: 1))) d,
+  ];
+}
+
+final Map<MealSource, Future<void>> _fillInFlight = {};
+
+/// 아직 안 받은 [mealFillDays]를 공용 문서에서 채운다. 학교에는 묻지 않는다.
+///
+/// 학교에서 받으면 한 주가 들어오지만 공용 문서는 하루씩이라, 오늘 것만 받아 둔 기기는
+/// 내일 식단 알림이 울리지 않고 위젯도 다음 끼니로 못 넘어갔다.
+/// 이미 채우는 중이면 그것을 기다린다.
+Future<void> fillUpcomingMeals(
+  MealSource source, {
+  DateTime? now,
+  Future<Map<String, dynamic>?> Function(DateTime, MealSource) read =
+      FirebaseSyncService.getMealFromFirestore,
+}) => _fillInFlight.putIfAbsent(
+  source,
+  () => _fillUpcomingMeals(source, now ?? DateTime.now(), read).whenComplete(() {
+    _fillInFlight.remove(source);
+  }),
+);
+
+Future<void> _fillUpcomingMeals(
+  MealSource source,
+  DateTime now,
+  Future<Map<String, dynamic>?> Function(DateTime, MealSource) read,
+) async {
+  try {
+    final missing = [
+      for (final d in mealFillDays(now))
+        // 교직원식당은 주말에 쉰다.
+        if ((source != MealSource.b || d.weekday <= DateTime.friday) &&
+            await MealCache.load(d, source) == null)
+          d,
+    ];
+    if (missing.isEmpty || !FirestoreHealth.isAvailable) return;
+    // 메뉴가 없는 날은 공용 문서가 없어 늘 빈다. 켤 때마다 다시 읽으면 하루 읽기 한도를 먹는다.
+    if (!await PersistentThrottle.tryAcquire(
+      'meal_fill',
+      source.name,
+      const Duration(hours: 6),
+    )) {
+      return;
+    }
+    // 백그라운드 작업은 시간이 짧다(아이폰 30초). 느린 통신에 다 쓰지 않는다.
+    final docs = await Future.wait(
+      missing.map((d) => read(d, source)),
+    ).timeout(const Duration(seconds: 5));
+    await MealCache.saveWeek(source, {
+      for (final (i, d) in missing.indexed)
+        if (docs[i] case final doc?) d: {'meals': cleanMealData(doc)['meals']},
+    });
+  } catch (e) {
+    debugPrint('fillUpcomingMeals 실패: $e');
+  }
+}
+
+/// 주간 표에서 다시 물어볼 날: 안 받은 날, 그리고 받았지만 메뉴가 없던 오늘 이후 평일
+/// (학교가 올리기 전에 받으면 빈 채로 저장된다). 순수 함수 — 테스트 대상.
+List<DateTime> mealWeekMissingDays(
+  Iterable<DateTime> dates,
+  Map<DateTime, Map<String, dynamic>> byDate,
+  DateTime now,
+) => [
+  for (final d in dates)
+    if (!byDate.containsKey(d) ||
+        (!mealHasMenu(byDate[d]) &&
+            d.weekday <= DateTime.friday &&
+            !isPastMealDate(d, now)))
+      d,
+];
+
 /// 한 주(월~일) 식단을 캐시·Firestore·학교 API 순으로 채운다.
 /// 기존처럼 월요일 1일만 Firestore에서 히트하고 화~일이 비는 구멍을 막는다.
 Future<MealFetch> fetchMealWeekResult(
@@ -1290,10 +1370,8 @@ Future<MealFetch> fetchMealWeekResult(
       }
     }
 
-    final missingOp = [
-      for (final d in operatingDates)
-        if (!byDate.containsKey(d)) d,
-    ];
+    final now = DateTime.now();
+    final missingOp = mealWeekMissingDays(operatingDates, byDate, now);
 
     if (missingOp.isNotEmpty || forceRefresh) {
       final fsTargets = forceRefresh ? operatingDates : missingOp;
@@ -1323,10 +1401,7 @@ Future<MealFetch> fetchMealWeekResult(
         }
       }
 
-      final stillMissing = [
-        for (final d in operatingDates)
-          if (!byDate.containsKey(d)) d,
-      ];
+      final stillMissing = mealWeekMissingDays(operatingDates, byDate, now);
 
       if (stillMissing.isNotEmpty || (forceRefresh && fsHits.isEmpty)) {
         final weekKey = '${source.name}_${dietYmd(monday)}';
@@ -1370,6 +1445,15 @@ bool _isWidgetMeal(DateTime date, MealSource source) =>
     source == widgetSource.value &&
     DateUtils.isSameDay(date, getWidgetTargetDate(source));
 
+/// 받아 둔 것에 메뉴가 없으면 새로 받을 때까지 기다린다. 백그라운드 작업이 쓴다 —
+/// 안 기다리면 작업이 먼저 끝나, 늦게 올라온 메뉴의 알림이 예약되지 않는다.
+Future<dynamic> fetchMealAndWait(DateTime date, MealSource source) async =>
+    fetchMealApi(
+      date,
+      source,
+      forceRefresh: !mealHasMenu(await MealCache.load(date, source)),
+    );
+
 /// 홈 위젯 식단을 지금 다시 채운다. 메뉴가 있으면 true.
 ///
 /// [fetchMealApi]는 네트워크로 받았을 때만 위젯을 고친다 — 캐시가 있으면 캐시만
@@ -1380,7 +1464,7 @@ bool _isWidgetMeal(DateTime date, MealSource source) =>
 Future<bool> refreshMealWidgetNow([MealSource? source]) async {
   final s = source ?? widgetSource.value;
   final date = getWidgetTargetDate(s);
-  final data = await fetchMealApi(date, s);
+  final data = await fetchMealAndWait(date, s);
   if (data is! Map) return false;
   final meals = Map<String, dynamic>.from(data);
   await _updateWidgetDataInternal(meals, s, date);

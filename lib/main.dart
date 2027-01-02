@@ -65,6 +65,7 @@ void callbackDispatcher() {
         await ClubEventAlertService.checkAndNotify();
       } else {
         // 위젯 설정의 식당으로 받고, 캐시로 끝나도 위젯을 다시 쓴다.
+        await fillUpcomingMeals(widgetSource.value);
         await refreshMealWidgetNow();
         await _replanMealAlerts();
       }
@@ -243,13 +244,15 @@ Future<void> _initializeServicesInBackground() async {
             .then((_) => NotificationService().openLaunchNotice())
             .then((_) {
               // 식단 캐시가 바뀔 때마다 좋아하는 메뉴 알림을 다시 짠다.
-              void refreshMealAlerts() {
-                unawaited(rescheduleFavoriteAlerts());
-                unawaited(_rescheduleMealAlarmsIfOn());
-              }
+              final refreshMealAlerts = oneAtATime(() async {
+                await rescheduleFavoriteAlerts();
+                await _rescheduleMealAlarmsIfOn();
+              });
 
               MealCache.revision.addListener(refreshMealAlerts);
               DayWatch.today.addListener(refreshMealAlerts);
+              DayWatch.today.addListener(loadFavoriteMeals);
+              unawaited(firebase.then((_) => loadFavoriteMeals()));
               return refreshMealAlerts();
             })
             .timeout(
@@ -466,7 +469,7 @@ void _handleWidgetUri(Uri? uri) {
 Future<void> _initializeHomeWidget() async {
   try {
     debugPrint("HomeWidget 초기화 시도...");
-    await HomeWidget.setAppGroupId('group.knue.meal');
+    await HomeWidget.setAppGroupId(kAppGroupId);
     unawaited(pushBusWidgetTimetable());
     unawaited(pushMealWidgetWeek());
     unawaited(pushNoticeWidget());
@@ -726,9 +729,11 @@ Future<void> _replanMealAlerts() async {
   if (!mealOn && !hasFavorites) return;
   final source = defaultSourceNotifier.value;
   if (source != widgetSource.value) {
-    // 위젯과 다른 식당이면 그 식단도 받아 둔다(캐시에 있으면 요청하지 않는다).
-    await fetchMealApi(getWidgetTargetDate(source), source);
+    // 위젯과 다른 식당이면 그 식단도 받아 둔다(메뉴가 있으면 요청하지 않는다).
+    await fillUpcomingMeals(source);
+    await fetchMealAndWait(getWidgetTargetDate(source), source);
   }
+  await loadFavoriteMeals();
   await NotificationService().init();
   await rescheduleFavoriteAlerts();
   await _rescheduleMealAlarmsIfOn();

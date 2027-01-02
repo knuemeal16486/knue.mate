@@ -1,5 +1,5 @@
 // 좋아하는 메뉴 알림(2026-12-13). 이번 주 식단에서 사용자가 고른 메뉴가 나오는 끼니의
-// 30분 전에 한 번 더 알린다. 식단 알림(ID 1~6)과 따로 간다.
+// 30분 전에 한 번 더 알린다. 식단 알림(ID 300~341)과 따로 간다.
 //
 // 학교 서버는 새로 두드리지 않는다 — 이미 받아 둔 식단 캐시([MealCache])만 읽는다.
 // 메뉴 목록·알림 시각은 순수 함수로 두고 test/meal_favorites_test.dart가 고정한다.
@@ -15,7 +15,7 @@ import 'meal_api.dart' show dietMondayOf;
 
 const String kMealFavoritesKey = 'meal_favorite_menus';
 
-/// 좋아하는 메뉴 알림 ID 범위. 식단 알림(1~6)·버스 알람(1000 이상)과 겹치지 않는다.
+/// 좋아하는 메뉴 알림 ID 범위. 식단 알림(300~341)·버스 알람(1000 이상)과 겹치지 않는다.
 const int kFavoriteAlertIdBase = 200;
 const int kFavoriteAlertMax = 100;
 
@@ -193,6 +193,19 @@ Future<List<MealDay>> _loadDays(DateTime from, int count) async {
     }
   }
   return out;
+}
+
+/// 좋아하는 메뉴는 두 식당을 다 보는데 앱은 기본 식당만 받는다. 고른 것이 있으면 나머지도 받아 둔다.
+/// 공용 문서부터 보고, 받아 둔 것이 하나도 없을 때만 학교에 묻는다.
+Future<void> loadFavoriteMeals() async {
+  if ((await MealFavorites.load()).isEmpty) return;
+  for (final source in MealSource.values) {
+    await fillUpcomingMeals(source);
+    final day = getWidgetTargetDate(source);
+    if (await MealCache.load(day, source) == null) {
+      await fetchMealApi(day, source);
+    }
+  }
 }
 
 bool get _alertsSupported => !kIsWeb && (Platform.isAndroid || Platform.isIOS);
