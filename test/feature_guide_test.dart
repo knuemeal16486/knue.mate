@@ -132,14 +132,20 @@ void main() {
     await tester.pump(const Duration(seconds: 30));
   });
 
-  testWidgets('묶음을 눌러 펼치고, 찾으면 걸러지고, 지우면 돌아온다', (tester) async {
+  testWidgets('화살표로 펼치고, 찾으면 걸러지고, 지우면 돌아온다', (tester) async {
     Finder shown(String s) => find.text(keepKoreanWords(s));
     await tester.pumpWidget(const MaterialApp(home: FeatureGuideScreen()));
     // 처음엔 묶음만 보인다. 하나라도 펼쳐 두면 나머지가 화면 밖으로 밀린다.
     expect(shown('손글씨 시작 화면'), findsNothing);
-    await tester.tap(find.text('숨은 이스터에그'));
+    // 줄을 누르면 차례로 해보기가 시작되므로, 읽기만 할 사람은 화살표로 펼친다.
+    await tester.tap(find.byTooltip('숨은 이스터에그 펼치기'));
     await tester.pumpAndSettle();
     expect(shown('손글씨 시작 화면'), findsOneWidget);
+    await tester.tap(find.byTooltip('숨은 이스터에그 접기'));
+    await tester.pumpAndSettle();
+    expect(shown('손글씨 시작 화면'), findsNothing);
+    await tester.tap(find.byTooltip('숨은 이스터에그 펼치기'));
+    await tester.pumpAndSettle();
 
     expect(shown('출발 알람'), findsNothing);
     await tester.enterText(find.byType(TextField), '버스 알람');
@@ -204,6 +210,7 @@ void main() {
         home: const FeatureGuideScreen(),
       ),
     );
+    expect(tester.takeException(), isNull, reason: '묶음 줄');
     await tester.enterText(find.byType(TextField), '요'); // 모든 설명에 들어 있다
     await tester.pump();
     final all = items(guideFor(TargetPlatform.android, map3d: false));

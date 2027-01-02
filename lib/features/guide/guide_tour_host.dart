@@ -23,13 +23,17 @@ import 'guide_tour.dart';
 /// [item]의 해보기. 없으면 null. '동작 줄이기'([still])에서는 시작 화면과 날씨가
 /// 아예 안 나오므로 그것을 보여 주는 것도 뺀다.
 GuideTour? tourOf(GuideItem item, {required bool still}) {
-  final tour = kFeatureTours[item.title];
+  final tour = GuideTourHost.tours[item.title];
   final moving = switch (tour?.from) {
     TourFrom.splash || TourFrom.specialSplash || TourFrom.snow => true,
     _ => false,
   };
   return still && moving ? null : tour;
 }
+
+/// 마친 뒤 [text]를 읽고 저절로 넘어갈 때까지. 1초에 열 자쯤 읽는다고 본다.
+Duration readingTime(String text) =>
+    Duration(milliseconds: 2000 + 100 * text.length);
 
 /// 학생이 한 일이 [move]와 같은지. [far]는 밀었다고 칠 거리. 순수 함수 — 테스트 대상.
 bool didTourMove(
@@ -58,6 +62,9 @@ class GuideTourHost extends StatefulWidget {
 
   static final hostKey = GlobalKey<GuideTourHostState>();
 
+  @visibleForTesting
+  static Map<String, GuideTour> tours = kFeatureTours;
+
   final Widget child;
 
   @override
@@ -76,8 +83,19 @@ class GuideTourHostState extends State<GuideTourHost>
   );
 
   GuideItem? _item;
+
+  /// 묶음째 하는 중에는 없을 수 있다. 그러면 걸음 없이 바로 설명이 나온다.
   GuideTour? _tour;
-  List<TourStep> get _steps => _tour!.steps;
+  List<TourStep> get _steps => _tour?.steps ?? const [];
+
+  /// 묶음째 하는 중이면 그 묶음과 몇 번째인지.
+  GuideSection? _course;
+  int _nth = 0;
+  bool get _more => _course != null && _nth + 1 < _course!.items.length;
+
+  /// 마친 화면을 만졌다. 둘러보는 중이니 저절로 넘어가지 않는다.
+  bool _stay = false;
+  late final AppLifecycleListener _life;
 
   /// 지금 걸음. [_steps]의 길이와 같으면 다 해본 것이다.
   int _at = 0;
@@ -122,7 +140,15 @@ class GuideTourHostState extends State<GuideTourHost>
   );
 
   @override
+  void initState() {
+    super.initState();
+    // 권한을 묻는 창이나 다른 앱에 가 있는 동안 넘어가면 안 된다.
+    _life = AppLifecycleListener(onInactive: _linger);
+  }
+
+  @override
   void dispose() {
+    _life.dispose();
     _timer?.cancel();
     _hold?.cancel();
     currentWeatherNotifier.removeListener(_keepSnow);
@@ -130,20 +156,42 @@ class GuideTourHostState extends State<GuideTourHost>
     super.dispose();
   }
 
-  /// 열려 있는 화면을 닫고 시작하는 탭으로 가서 [item]을 해본다. [test]는 테스트용.
+  /// [item] 하나만 해본다. [test]는 테스트용.
   void start(GuideItem item, {@visibleForTesting GuideTour? test}) {
-    final tour = test ?? kFeatureTours[item.title];
+    final tour = test ?? GuideTourHost.tours[item.title];
+    if (tour != null) _open(item, tour);
+  }
+
+  /// [course]의 기능을 [nth]번째부터 차례로 다 해본다.
+  void startAll(GuideSection course, [int nth = 0]) {
+    final item = course.items[nth];
+    final still = MediaQuery.disableAnimationsOf(context);
+    _open(item, tourOf(item, still: still), course, nth);
+  }
+
+  /// 열려 있는 화면을 닫고 시작하는 탭으로 간다.
+  void _open(
+    GuideItem item,
+    GuideTour? tour, [
+    GuideSection? course,
+    int nth = 0,
+  ]) {
     final root = RootNavigationScreen.navKey.currentContext;
-    if (tour == null || root == null) return;
+    if (root == null) return;
     stop();
     final nav = Navigator.of(root)..popUntil((r) => r.isFirst);
     _item = item;
     _tour = tour;
+    _course = course;
+    _nth = nth;
+    _stay = false;
     _last = null;
     _at = 0;
     _token = Object();
-    Map3dScreen.guided.value = true;
-    switch (tour.from) {
+    Map3dScreen.guided.value = tour != null;
+    switch (tour?.from) {
+      case null:
+        break;
       case TourFrom.home:
         RootNavigationScreen.switchTab(AppTab.home);
       case TourFrom.meal:
@@ -323,9 +371,17 @@ class GuideTourHostState extends State<GuideTourHost>
     }
   }
 
-  /// 안 하고 넘어간다. 앞을 안 했으면 뒤도 대개 없으니, 지금 보이는 걸음까지 가고
-  /// 없으면 마친다.
+  void _linger() {
+    if (_item != null && _at >= _steps.length && !_stay) {
+      setState(() => _stay = true);
+    }
+  }
+
+  /// 안 하고 넘어간다. 묶음째 할 때는 다음 기능으로. 하나만 할 때는, 앞을 안 했으면
+  /// 뒤도 대개 없으니 지금 보이는 걸음까지 가고 없으면 마친다.
   Future<void> _skip() async {
+    if (_more) return startAll(_course!, _nth + 1);
+    if (_course != null) return _go(_steps.length);
     final run = _run;
     while (_busy) {
       await Future<void>.delayed(const Duration(milliseconds: 30));
@@ -544,7 +600,7 @@ class GuideTourHostState extends State<GuideTourHost>
     final still = MediaQuery.disableAnimationsOf(context);
     final finished = item != null && _at >= _steps.length;
     final insets = MediaQuery.viewInsetsOf(context).bottom;
-    return Stack(
+    final stack = Stack(
       fit: StackFit.expand,
       textDirection: TextDirection.ltr,
       children: [
@@ -599,12 +655,19 @@ class GuideTourHostState extends State<GuideTourHost>
           ),
       ],
     );
+    return Listener(onPointerDown: (_) => _linger(), child: stack);
   }
+
+  /// 묶음째 할 때는 몇 번째 기능인지 앞에 붙는다.
+  String _title(GuideItem item) => _course == null
+      ? item.title
+      : '${_nth + 1}/${_course!.items.length} · ${item.title}';
 
   Widget _bubble(GuideItem item, TourStep step) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final accent = KnueTokens.accentForeground(themeColor.value, isDark);
-    final look = step.move == TourMove.look;
+    final next = step.move == TourMove.look && _rect != null;
+    final retry = identical(_why, _noMap);
     final text = _why ?? step.text;
     // 3D 지도는 처음 여는 데 몇 초 걸린다.
     final loading =
@@ -619,7 +682,7 @@ class GuideTourHostState extends State<GuideTourHost>
         children: [
           Flexible(
             child: Text(
-              item.title,
+              _title(item),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
@@ -629,7 +692,7 @@ class GuideTourHostState extends State<GuideTourHost>
               ),
             ),
           ),
-          if (_steps.length > 1)
+          if (_course == null && _steps.length > 1)
             Text(
               '  ${_at + 1}/${_steps.length}',
               style: TextStyle(fontSize: 12, color: KnueTokens.caption(isDark)),
@@ -676,22 +739,39 @@ class GuideTourHostState extends State<GuideTourHost>
           ),
       ],
       actions: [
-        if (identical(_why, _noMap))
-          _primary('다시 열기', () => start(item, test: _tour))
-        else if (look && _rect != null)
-          _primary('다음', () => _go(_at + 1))
-        else
+        if (_course != null || !retry && !next)
           TextButton(onPressed: _skip, child: const Text('건너뛰기')),
+        if (retry)
+          _primary('다시 열기', () => _open(item, _tour, _course, _nth))
+        else if (next)
+          _primary('다음', () => _go(_at + 1)),
       ],
     );
   }
 
   Widget _finish(GuideItem item) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accent = KnueTokens.accentForeground(themeColor.value, isDark);
     final next = _nextOf(item);
-    final done = _tour!.done;
-    TextStyle line(double size) => TextStyle(
-      fontSize: size,
+    final done = _tour?.done;
+    final course = _course;
+    // 묶음째 할 때는 빨리 넘어가게 짧은 쪽만 보여 준다. 설명은 목록에 다 있다.
+    final lines = [?done, if (course == null || done == null) item.how];
+    final closing = course == null || _more
+        ? null
+        : '${course.title} ${course.items.length}가지를 모두 둘러봤어요.';
+    final flows =
+        _more &&
+        !_stay &&
+        MediaQuery.viewInsetsOf(context).bottom == 0 &&
+        !MediaQuery.disableAnimationsOf(context) &&
+        !MediaQuery.accessibleNavigationOf(context);
+    Widget line(String s, TextStyle style) => Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Text(keepKoreanWords(s), semanticsLabel: s, style: style),
+    );
+    final body = TextStyle(
+      fontSize: 13,
       height: 1.5,
       color: isDark ? Colors.white70 : Colors.black87,
     );
@@ -700,15 +780,17 @@ class GuideTourHostState extends State<GuideTourHost>
       onClose: stop,
       head: Row(
         children: [
-          const Icon(
-            Icons.check_circle_rounded,
+          Icon(
+            _tour == null
+                ? Icons.lightbulb_rounded
+                : Icons.check_circle_rounded,
             size: 18,
-            color: Color(0xFF34C759),
+            color: _tour == null ? accent : const Color(0xFF34C759),
           ),
           const SizedBox(width: 6),
           Flexible(
             child: Text(
-              item.title,
+              _title(item),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
@@ -721,37 +803,46 @@ class GuideTourHostState extends State<GuideTourHost>
         ],
       ),
       body: [
-        if (done != null) ...[
-          Text(
-            keepKoreanWords(done),
-            semanticsLabel: done,
-            style: line(13.5).copyWith(fontWeight: FontWeight.w600),
+        for (final s in lines)
+          line(
+            s,
+            s == done
+                ? body.copyWith(fontSize: 13.5, fontWeight: FontWeight.w600)
+                : body,
           ),
-          const SizedBox(height: 4),
-        ],
-        Text(
-          keepKoreanWords(item.how),
-          semanticsLabel: item.how,
-          style: line(13),
-        ),
         if (item.note case final note?)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(
-              keepKoreanWords(note),
-              semanticsLabel: note,
-              style: TextStyle(
-                fontSize: 12,
-                height: 1.4,
-                color: KnueTokens.caption(isDark),
-              ),
+          line(
+            note,
+            TextStyle(
+              fontSize: 12,
+              height: 1.4,
+              color: KnueTokens.caption(isDark),
             ),
           ),
+        if (closing != null)
+          line(
+            closing,
+            body.copyWith(color: accent, fontWeight: FontWeight.w700),
+          ),
       ],
+      bar: flows
+          ? TweenAnimationBuilder<double>(
+              key: ObjectKey(_token),
+              tween: Tween(begin: 0, end: 1),
+              duration: readingTime([...lines, ?item.note].join()),
+              onEnd: next!.$2,
+              builder: (_, value, _) => LinearProgressIndicator(
+                value: value,
+                color: accent,
+                backgroundColor: accent.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            )
+          : null,
       actions: [
         TextButton(onPressed: () => _toList(item), child: const Text('목록')),
-        if (next != null)
-          Flexible(child: _primary('다음: ${next.title}', () => start(next))),
+        if (next case (final name, final go)?)
+          Flexible(child: _primary('다음: $name', go)),
       ],
     );
   }
@@ -766,15 +857,26 @@ class GuideTourHostState extends State<GuideTourHost>
     child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
   );
 
-  GuideItem? _nextOf(GuideItem item) {
+  /// 마친 뒤 이어서 할 것. 묶음째면 다음 기능, 그 묶음이 끝났으면 다음 묶음.
+  (String, VoidCallback)? _nextOf(GuideItem item) {
+    if (_course case final course?) {
+      if (_more) {
+        return (course.items[_nth + 1].title, () => startAll(course, _nth + 1));
+      }
+      final next = guideHere()
+          .skipWhile((s) => s.title != course.title)
+          .skip(1)
+          .firstOrNull;
+      return next == null ? null : (next.title, () => startAll(next));
+    }
     final still = MediaQuery.disableAnimationsOf(context);
-    final all = [
-      for (final s in guideHere())
-        for (final e in s.items)
-          if (tourOf(e, still: still) != null) e,
-    ];
-    final i = all.indexWhere((e) => e.title == item.title);
-    return i < 0 || i + 1 >= all.length ? null : all[i + 1];
+    final next = guideHere()
+        .expand((s) => s.items)
+        .where((e) => tourOf(e, still: still) != null)
+        .skipWhile((e) => e.title != item.title)
+        .skip(1)
+        .firstOrNull;
+    return next == null ? null : (next.title, () => start(next));
   }
 
   void _toList(GuideItem item) {
@@ -946,6 +1048,7 @@ class _BubbleCard extends StatelessWidget {
     required this.head,
     required this.body,
     required this.actions,
+    this.bar,
   });
 
   final bool isDark;
@@ -953,6 +1056,9 @@ class _BubbleCard extends StatelessWidget {
   final Widget head;
   final List<Widget> body;
   final List<Widget> actions;
+
+  /// 저절로 넘어갈 때까지 차오르는 줄.
+  final Widget? bar;
 
   @override
   Widget build(BuildContext context) => Material(
@@ -987,7 +1093,10 @@ class _BubbleCard extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 4),
+          Padding(
+            padding: const EdgeInsets.only(top: 4, right: 8),
+            child: SizedBox(height: 3, child: bar),
+          ),
           Row(mainAxisAlignment: MainAxisAlignment.end, children: actions),
         ],
       ),

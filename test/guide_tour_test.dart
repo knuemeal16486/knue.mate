@@ -683,6 +683,196 @@ void main() {
     host().stop();
   });
 
+  // ── 묶음째 ──
+
+  /// 셋 중 가운데 것은 해보기가 없다.
+  const course = GuideSection('첫 묶음', Icons.star, [
+    GuideItem('하나', '하나 설명.', note: '하나 덧붙임'),
+    GuideItem('둘', '둘 설명.'),
+    GuideItem('셋', '셋 설명.'),
+  ]);
+  void beginAll() {
+    GuideTourHost.tours = const {
+      '하나': GuideTour(TourFrom.home, [
+        TourStep(Spot.text('가'), '가를 누르세요.'),
+        TourStep(Spot.text('나'), '나를 누르세요.'),
+      ]),
+      '셋': GuideTour(TourFrom.home, [
+        TourStep(Spot.text('다'), '다를 누르세요.'),
+      ], done: '셋을 해봤어요.'),
+    };
+    addTearDown(() => GuideTourHost.tours = kFeatureTours);
+    host().startAll(course);
+  }
+
+  Widget three() => Column(
+    children: [
+      const SizedBox(height: 60),
+      for (final s in ['가', '나', '다']) press(s, () {}),
+    ],
+  );
+  const closing = '첫 묶음 3가지를 모두 둘러봤어요.';
+
+  testWidgets('묶음을 누르면 그 안의 것을 차례로 다 하고, 해보기가 없는 것은 설명을 보여 준다', (tester) async {
+    await open(tester, three());
+    beginAll();
+    await wait(tester);
+    expect(find.text('1/3 · 하나'), findsOneWidget);
+    await tester.tap(find.text('가'));
+    await wait(tester);
+    await tester.tap(find.text('나'));
+    await wait(tester, 300);
+    expect(said('하나 설명.'), findsOneWidget);
+    expect(said('하나 덧붙임'), findsOneWidget);
+    // 아무것도 안 눌러도 읽을 만큼 있다가 넘어간다.
+    await wait(tester, 1500);
+    expect(said('하나 설명.'), findsOneWidget);
+    await wait(tester, 2500);
+    expect(find.text('2/3 · 둘'), findsOneWidget);
+    expect(said('둘 설명.'), findsOneWidget);
+    await wait(tester, 4000);
+    expect(find.text('3/3 · 셋'), findsOneWidget);
+    await tester.tap(find.text('다'));
+    await wait(tester, 300);
+    expect(said('셋을 해봤어요.'), findsOneWidget);
+    expect(said(closing), findsOneWidget);
+    // 다른 묶음까지 저절로 시작하지는 않는다.
+    await wait(tester, 15000);
+    expect(said(closing), findsOneWidget);
+    host().stop();
+  });
+
+  testWidgets('묶음째 할 때 건너뛰면 남은 걸음을 두고 다음 기능으로 간다', (tester) async {
+    await open(tester, three());
+    beginAll();
+    await wait(tester);
+    await tester.tap(button('건너뛰기'));
+    await wait(tester, 300);
+    expect(find.text('2/3 · 둘'), findsOneWidget);
+    await tester.tap(find.text('다음: 셋'));
+    await wait(tester);
+    expect(said('다를 누르세요.'), findsOneWidget);
+    await tester.tap(button('건너뛰기'));
+    await wait(tester, 300);
+    expect(said(closing), findsOneWidget, reason: '마지막 것을 건너뛰면 묶음이 끝난다');
+    host().stop();
+  });
+
+  testWidgets('보기만 하는 걸음에서도 기능을 통째로 건너뛸 수 있다', (tester) async {
+    await open(tester, three());
+    GuideTourHost.tours = const {
+      '하나': GuideTour(TourFrom.home, [
+        TourStep(Spot.text('가'), '가를 보세요.', move: TourMove.look),
+        TourStep(Spot.text('나'), '나를 누르세요.'),
+      ]),
+    };
+    addTearDown(() => GuideTourHost.tours = kFeatureTours);
+    host().startAll(course);
+    await wait(tester);
+    expect(find.text('다음'), findsOneWidget);
+    await tester.tap(button('건너뛰기'));
+    await wait(tester, 300);
+    expect(find.text('2/3 · 둘'), findsOneWidget);
+    host().stop();
+  });
+
+  testWidgets('마친 화면을 만지면 저절로 넘어가지 않고 기다린다', (tester) async {
+    await open(tester, three());
+    beginAll();
+    await wait(tester);
+    await tester.tap(button('건너뛰기'));
+    await wait(tester, 300);
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    await tester.tap(find.text('가'));
+    await wait(tester, 15000);
+    expect(find.text('2/3 · 둘'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    await tester.tap(find.text('다음: 셋'));
+    await wait(tester, 300);
+    expect(find.text('3/3 · 셋'), findsOneWidget);
+    host().stop();
+  });
+
+  testWidgets('자판이나 권한 창이 떠 있는 동안에는 넘어가지 않는다', (tester) async {
+    addTearDown(tester.view.reset);
+    await open(tester, three());
+    beginAll();
+    await wait(tester);
+    await tester.tap(button('건너뛰기'));
+    tester.view.viewInsets = const FakeViewPadding(bottom: 600);
+    await wait(tester, 8000);
+    expect(find.text('2/3 · 둘'), findsOneWidget);
+    tester.view.viewInsets = FakeViewPadding.zero;
+    await wait(tester, 4000);
+    expect(find.text('3/3 · 셋'), findsOneWidget, reason: '자판을 내리면 다시 흐른다');
+
+    host().startAll(course, 1);
+    await tester.pump();
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await wait(tester, 8000);
+    expect(find.text('2/3 · 둘'), findsOneWidget);
+    host().stop();
+  });
+
+  for (final (name, features) in [
+    ('동작 줄이기', const FakeAccessibilityFeatures(disableAnimations: true)),
+    ('화면 읽기', const FakeAccessibilityFeatures(accessibleNavigation: true)),
+  ]) {
+    testWidgets('$name를 켜면 저절로 넘어가지 않는다', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue = features;
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await open(tester, three());
+      beginAll();
+      await wait(tester);
+      await tester.tap(button('건너뛰기'));
+      await wait(tester, 15000);
+      expect(find.text('2/3 · 둘'), findsOneWidget);
+      host().stop();
+    });
+  }
+
+  testWidgets('묶음째 하다 3D 지도가 안 열리면 다시 열거나 건너뛴다', (tester) async {
+    await open(tester, three());
+    GuideTourHost.tours = const {
+      '셋': GuideTour(TourFrom.home, [TourStep(Spot.web('#sn'), '계절을 누르세요.')]),
+    };
+    addTearDown(() => GuideTourHost.tours = kFeatureTours);
+    host().startAll(course, 2);
+    await wait(tester, 8000);
+    await tester.tap(find.text('다시 열기'));
+    await wait(tester, 300);
+    expect(find.text('3/3 · 셋'), findsOneWidget, reason: '하던 자리에서 다시 연다');
+    await wait(tester, 8000);
+    expect(find.text('다시 열기'), findsOneWidget);
+    await tester.tap(button('건너뛰기'));
+    await wait(tester, 300);
+    expect(said(closing), findsOneWidget);
+    host().stop();
+  });
+
+  testWidgets('묶음을 마치면 다음 묶음을 이어서 할 수 있다', (tester) async {
+    await open(tester, three());
+    final [first, second, ...] = guideHere();
+    host().startAll(first, first.items.length - 1);
+    await wait(tester, 300);
+    await tester.tap(button('건너뛰기'));
+    await wait(tester, 300);
+    await tester.tap(find.text('다음: ${second.title}'));
+    await wait(tester, 300);
+    expect(
+      find.text('1/${second.items.length} · ${second.items.first.title}'),
+      findsOneWidget,
+    );
+    host().stop();
+  });
+
   // ── 톺아보기 화면 ──
 
   testWidgets('줄을 누르면 시작하고, 목록으로 돌아오면 그 줄이 보인다', (tester) async {
@@ -697,7 +887,7 @@ void main() {
     expect(screen.contains(tester.getCenter(said(last.title))), isTrue);
   });
 
-  testWidgets('톺아보기에서 누르면 그 자리에서 떠나 해보기가 열린다', (tester) async {
+  testWidgets('톺아보기에서 묶음을 누르면 그 자리에서 떠나 차례로 시작한다', (tester) async {
     await open(
       tester,
       Builder(
@@ -709,14 +899,22 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.text('톺아보기'));
-    await wait(tester, 600);
-    await tester.tap(find.text('처음부터 해보기'));
-    await wait(tester, 600);
-    expect(host().running, isTrue);
-    expect(find.byType(FeatureGuideScreen), findsNothing);
-    host().stop();
-    await wait(tester, 6000); // 틀던 시작 화면이 걷힌다
+    for (final (row, section) in [
+      ('홈', guideHere()[1]),
+      ('처음부터 해보기', guideHere().first),
+    ]) {
+      await tester.tap(find.text('톺아보기'));
+      await wait(tester, 600);
+      await tester.tap(find.text(row));
+      await wait(tester, 600);
+      expect(
+        find.text('1/${section.items.length} · ${section.items.first.title}'),
+        findsOneWidget,
+      );
+      expect(find.byType(FeatureGuideScreen), findsNothing);
+      host().stop();
+      await wait(tester, 6000); // 틀던 시작 화면이 걷힌다
+    }
   });
 }
 

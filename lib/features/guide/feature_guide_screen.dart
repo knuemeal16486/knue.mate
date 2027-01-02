@@ -14,7 +14,8 @@ List<GuideSection> guideHere() =>
     guideFor(defaultTargetPlatform, map3d: map3dSupported);
 
 /// 설정 → 모든 기능 톺아보기. 내용은 [kFeatureGuide], 서버에서 받는 것은 없다.
-/// '해보기'를 누르면 그 화면으로 가서 직접 눌러 본다([GuideTourHost]).
+/// 묶음을 누르면 그 안의 기능을 차례로 다, '해보기'를 누르면 그것만 그 화면으로 가서
+/// 직접 해본다([GuideTourHost]).
 class FeatureGuideScreen extends StatefulWidget {
   const FeatureGuideScreen({super.key, this.back});
 
@@ -29,6 +30,12 @@ class _FeatureGuideScreenState extends State<FeatureGuideScreen> {
   final _guide = guideHere();
   final _search = TextEditingController();
   final _backRow = GlobalKey();
+
+  /// 펼쳐 둔 묶음의 제목.
+  late final _open = {
+    for (final s in _guide)
+      if (s.items.any((e) => e.title == widget.back?.title)) s.title,
+  };
   String _query = '';
 
   @override
@@ -104,6 +111,9 @@ class _FeatureGuideScreenState extends State<FeatureGuideScreen> {
 
   void _try(GuideItem e) => GuideTourHost.hostKey.currentState?.start(e);
 
+  void _tryAll(GuideSection s) =>
+      GuideTourHost.hostKey.currentState?.startAll(s);
+
   Widget _intro(Color color, bool isDark) => AcademicCard(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -117,8 +127,11 @@ class _FeatureGuideScreenState extends State<FeatureGuideScreen> {
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                keepKoreanWords('읽지 말고 해보세요. 그 화면으로 데려가서 누를 곳에 물결을 띄워 줘요.'),
-                semanticsLabel: '읽지 말고 해보세요. 그 화면으로 데려가서 누를 곳에 물결을 띄워 줘요.',
+                keepKoreanWords(
+                  '묶음을 누르면 그 안의 기능을 차례로 다 해봐요. 그 화면으로 데려가서 누를 곳에 물결을 띄워 줘요.',
+                ),
+                semanticsLabel:
+                    '묶음을 누르면 그 안의 기능을 차례로 다 해봐요. 그 화면으로 데려가서 누를 곳에 물결을 띄워 줘요.',
                 style: TextStyle(
                   fontSize: 13.5,
                   height: 1.45,
@@ -134,48 +147,86 @@ class _FeatureGuideScreenState extends State<FeatureGuideScreen> {
             backgroundColor: color,
             foregroundColor: KnueTokens.onAccent(color),
           ),
-          onPressed: () {
-            final still = MediaQuery.disableAnimationsOf(context);
-            final all = _guide.expand((s) => s.items);
-            _try(all.firstWhere((e) => tourOf(e, still: still) != null));
-          },
+          onPressed: () => _tryAll(_guide.first),
           child: const Text('처음부터 해보기'),
         ),
       ],
     ),
   );
 
-  Widget _section(GuideSection s, int index, bool isDark) => AcademicCard(
-    padding: EdgeInsets.zero,
-    child: ExpansionTile(
-      key: PageStorageKey(s.title),
-      initiallyExpanded: s.items.any((e) => e.title == widget.back?.title),
-      shape: const Border(),
-      collapsedShape: const Border(),
-      iconColor: KnueTokens.accentForeground(themeColor.value, isDark),
-      expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
-      tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-      leading: AcademicIconBadge(
-        icon: s.icon,
-        color: KnueTokens.inkAt(index, isDark),
+  Widget _section(GuideSection s, int index, bool isDark) {
+    final open = _open.contains(s.title);
+    final color = KnueTokens.accentForeground(themeColor.value, isDark);
+    return AcademicCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: ListTile(
+                  onTap: () => _tryAll(s),
+                  contentPadding: const EdgeInsets.fromLTRB(14, 2, 0, 2),
+                  leading: AcademicIconBadge(
+                    icon: s.icon,
+                    color: KnueTokens.inkAt(index, isDark),
+                  ),
+                  title: Text(
+                    s.title,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: isDark ? Colors.white : const Color(0xFF1C1C1E),
+                    ),
+                  ),
+                  subtitle: Text(
+                    '${s.items.length}가지 · ${s.items.take(3).map((e) => e.title).join(', ')}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: KnueTokens.caption(isDark),
+                    ),
+                  ),
+                  trailing: Icon(
+                    Icons.play_circle_rounded,
+                    color: color,
+                    semanticLabel: '차례로 해보기',
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: '${s.title} ${open ? '접기' : '펼치기'}',
+                onPressed: () => setState(
+                  () => open ? _open.remove(s.title) : _open.add(s.title),
+                ),
+                icon: AnimatedRotation(
+                  turns: open ? 0.5 : 0,
+                  duration: const Duration(milliseconds: 200),
+                  child: Icon(
+                    Icons.expand_more_rounded,
+                    color: KnueTokens.caption(isDark),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 200),
+            alignment: Alignment.topCenter,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (open)
+                  for (final e in s.items) _item(e, isDark, brief: true),
+              ],
+            ),
+          ),
+        ],
       ),
-      title: Text(
-        s.title,
-        style: TextStyle(
-          fontSize: 15,
-          fontWeight: FontWeight.w700,
-          color: isDark ? Colors.white : const Color(0xFF1C1C1E),
-        ),
-      ),
-      subtitle: Text(
-        '${s.items.length}가지 · ${s.items.take(3).map((e) => e.title).join(', ')}',
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(fontSize: 12, color: KnueTokens.caption(isDark)),
-      ),
-      children: [for (final e in s.items) _item(e, isDark, brief: true)],
-    ),
-  );
+    );
+  }
 
   Widget _result(GuideSection s, bool isDark) => Padding(
     padding: const EdgeInsets.only(bottom: 14),
@@ -198,7 +249,8 @@ class _FeatureGuideScreenState extends State<FeatureGuideScreen> {
   /// [brief]면 해볼 수 있는 것은 첫 문장만 보여 준다. 나머지는 해보고 나면 나온다.
   Widget _item(GuideItem e, bool isDark, {bool brief = false}) {
     final color = KnueTokens.accentForeground(themeColor.value, isDark);
-    final canTry = tourOf(e, still: MediaQuery.disableAnimationsOf(context)) != null;
+    final canTry =
+        tourOf(e, still: MediaQuery.disableAnimationsOf(context)) != null;
     final short = brief && canTry;
     Text line(String s, TextStyle style) =>
         Text(keepKoreanWords(s), semanticsLabel: s, style: style);
@@ -224,7 +276,9 @@ class _FeatureGuideScreenState extends State<FeatureGuideScreen> {
                         TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
-                          color: isDark ? Colors.white : const Color(0xFF1C1C1E),
+                          color: isDark
+                              ? Colors.white
+                              : const Color(0xFF1C1C1E),
                         ),
                       ),
                     ),
