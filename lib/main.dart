@@ -213,8 +213,14 @@ void main() async {
 
 /// 첫 화면 진입을 막지 않고 Firebase·위젯·알림·광고·Workmanager를 순차/병렬 초기화한다.
 Future<void> _initializeServicesInBackground() async {
+  // 공용 설정(공지 수집 파일) 최신값 및 사용 통계는 Firebase 준비 뒤 갱신.
+  final firebase = _initializeFirebase().whenComplete(() {
+    unawaited(NoticeFeedSettings.refresh());
+    unawaited(AnniversarySettings.refresh());
+    unawaited(AppAnalytics.initialize());
+  });
   try {
-    await _initializeFirebase().timeout(
+    await firebase.timeout(
       const Duration(seconds: 4),
       onTimeout: () {
         debugPrint("Firebase 초기화 타임아웃 - 계속 진행");
@@ -223,11 +229,6 @@ Future<void> _initializeServicesInBackground() async {
   } catch (e) {
     debugPrint("Firebase 초기화 예외: $e");
   }
-
-  // 공용 설정(공지 수집 파일) 최신값 및 사용 통계는 Firebase 준비 뒤 갱신.
-  unawaited(NoticeFeedSettings.refresh());
-  unawaited(AnniversarySettings.refresh());
-  unawaited(AppAnalytics.initialize());
 
   if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
     unawaited(
@@ -332,20 +333,11 @@ void _initCrashlytics() {
 
 Future<void> _initializeFirebase() async {
   try {
+    // 시간을 여기서 끊지 않는다(부르는 쪽이 4초만 기다린다). 끊으면 느린 폰에서
+    // 로그인·App Check·오류 기록이 그 실행 내내 빠진다.
     await Firebase.initializeApp(
-          options: DefaultFirebaseOptions.currentPlatform,
-        )
-        .timeout(
-          const Duration(seconds: 3),
-          onTimeout: () {
-            debugPrint("Firebase.initializeApp 타임아웃");
-            return Firebase.app(); // 또는 이미 초기화된 default app
-          },
-        )
-        .catchError((e) {
-          debugPrint("Firebase.initializeApp error: $e");
-          return Firebase.app();
-        });
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
     _initCrashlytics();
     await _activateAppCheck();
     // 익명 로그인. Firestore 쓰기 규칙이 로그인을 요구하므로 제보·별점 같은
