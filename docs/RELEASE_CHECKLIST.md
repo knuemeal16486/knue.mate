@@ -23,11 +23,13 @@ flutter build apk --debug    # 실제로 빌드되는지
 - [ ] 규칙을 고쳤으면 에뮬레이터 검사:
   `firebase emulators:exec --only firestore --project demo-knue "node --test tool/rules_test/firestore.test.mjs"`
 
-- [ ] 출시 빌드 준비 확인. 버스 키가 비었거나 새 지도 주소가 빠지면 여기서 멈춘다:
+- [ ] 출시 빌드 준비 확인. 버스 키가 비었거나 안 쓰는 AI 열쇠가 들었거나 새 지도 주소가 빠지면 여기서 멈춘다(세종 노선 열쇠가 없는 것은 알리기만 한다):
   `dart run tool/check_release.dart --map3d=https://knue-mate-map3d.pages.dev/map3d/2/` (아이폰은 끝에 `--ios`)
 - [ ] 안드로이드 출시 빌드에 새 지도 주소를 넣는다. 빼면 오류 없이 새 지도만 꺼진다:
   `flutter build appbundle --release --dart-define=MAP3D_URL=https://knue-mate-map3d.pages.dev/map3d/2/`
 - [ ] Codemagic 빌드 인자에도 같은 `--dart-define`이 있다. 빌드 전 단계에 위 확인 명령을 넣는다.
+  Codemagic의 `.env`에 안 쓰는 AI 열쇠가 남아 있어 확인 명령 앞에 이 줄을 둔다(2027-01-02에 여기서 멈췄다):
+  `sed -i.bak -E 's/^(GEMINI_API_KEY|VWORLD_API_KEY)=.*/\1=/' .env && rm .env.bak`
 - [ ] **출시용 빌드**를 실제 폰에 깔아 확인한다(디버그 빌드로는 안 드러난다):
   - 지도 탭을 열면 새 3D 지도가 바로 나온다. 검색창 왼쪽 단추로 닫으면 기존 지도가, 3D 버튼을 누르면 다시 새 지도가 나온다
   - 버스 시간표에서 몇 분 뒤 차에 알람을 걸면 그 시각에 울린다(앱을 끈 채로)

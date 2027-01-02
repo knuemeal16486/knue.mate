@@ -13,18 +13,10 @@ List<String> releaseProblems({
   required String map3dUrl,
   required bool? androidSigning,
 }) {
-  final values = <String, String>{};
-  for (final line in env.split('\n')) {
-    final i = line.indexOf('=');
-    if (i <= 0 || line.trimLeft().startsWith('#')) continue;
-    final v = line.substring(i + 1).trim();
-    values[line.substring(0, i).trim()] = v.replaceAll(RegExp('["\']'), '');
-  }
+  final values = _envValues(env);
   bool empty(String k) => (values[k] ?? '').isEmpty;
   return [
     if (empty('BUS_API_KEY')) '.env의 BUS_API_KEY가 비어 있다. 버스 도착 정보가 안 나온다.',
-    if (empty('BUS_ROUTE_API_KEY'))
-      '.env의 BUS_ROUTE_API_KEY가 비어 있다. 세종 버스의 노선 화면이 안 열린다(청주는 앱에 든 자료로 나온다).',
     for (final k in ['GEMINI_API_KEY', 'VWORLD_API_KEY'])
       if (!empty(k)) '.env의 $k를 비운다. 앱은 안 쓰는데 앱 파일 안에 그대로 담긴다.',
     if (!RegExp(r'^https://.+/map3d/\d+/$').hasMatch(map3dUrl))
@@ -33,14 +25,34 @@ List<String> releaseProblems({
   ];
 }
 
+/// 없어도 내보낼 수 있는 것. 알리기만 하고 빌드를 막지 않는다.
+List<String> releaseNotes(String env) => [
+  if ((_envValues(env)['BUS_ROUTE_API_KEY'] ?? '').isEmpty)
+    '알림(빌드는 계속): .env의 BUS_ROUTE_API_KEY가 비어 있다. '
+        '세종 버스의 노선 화면이 안 열린다(청주는 앱에 든 자료로 나온다).',
+];
+
+Map<String, String> _envValues(String env) {
+  final values = <String, String>{};
+  for (final line in env.split('\n')) {
+    final i = line.indexOf('=');
+    if (i <= 0 || line.trimLeft().startsWith('#')) continue;
+    final v = line.substring(i + 1).trim();
+    values[line.substring(0, i).trim()] = v.replaceAll(RegExp('["\']'), '');
+  }
+  return values;
+}
+
 void main(List<String> args) {
   final map = args
       .where((a) => a.startsWith('--map3d='))
       .map((a) => a.substring('--map3d='.length))
       .firstOrNull;
-  final env = File('.env');
+  final file = File('.env');
+  final env = file.existsSync() ? file.readAsStringSync() : '';
+  releaseNotes(env).forEach(stdout.writeln);
   final problems = releaseProblems(
-    env: env.existsSync() ? env.readAsStringSync() : '',
+    env: env,
     map3dUrl: map ?? Platform.environment['MAP3D_URL'] ?? '',
     androidSigning: args.contains('--ios')
         ? null

@@ -24,8 +24,15 @@ void main() {
       map3dUrl: '',
       androidSigning: false,
     );
-    expect(bad, hasLength(5));
+    expect(bad, hasLength(4));
     expect(bad.join(), isNot(contains('secret')));
+  });
+
+  test('출시 빌드 확인: 세종 노선 열쇠가 없는 것은 알리기만 하고 빌드를 막지 않는다', () {
+    const env = 'BUS_API_KEY=a\nBUS_ROUTE_API_KEY=\n';
+    expect(releaseProblems(env: env, map3dUrl: 'https://a.dev/map3d/2/', androidSigning: null), isEmpty);
+    expect(releaseNotes(env).single, contains('세종'));
+    expect(releaseNotes('BUS_ROUTE_API_KEY=b'), isEmpty);
   });
 
   test('공휴일: 해마다 같은 날과 그해 연휴·대체공휴일', () {
