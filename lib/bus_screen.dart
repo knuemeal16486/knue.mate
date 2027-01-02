@@ -576,14 +576,16 @@ class _BusAppScreenState extends State<BusAppScreen>
               ],
             ),
           ),
-          body: TabBarView(
-            controller: _tabController,
-            // 가로로 쓸면 앱의 옆 탭으로 넘어간다(root_screen). 시간표/실시간은 위 탭으로 고른다.
-            physics: const NeverScrollableScrollPhysics(),
-            children: [
-              _buildTimetableTab(isDark, color),
-              _buildRealtimeTab(isDark),
-            ],
+          body: AuroraBleedShell(
+            child: TabBarView(
+              controller: _tabController,
+              // 가로로 쓸면 앱의 옆 탭으로 넘어간다(root_screen). 시간표/실시간은 위 탭으로 고른다.
+              physics: const NeverScrollableScrollPhysics(),
+              children: [
+                _buildTimetableTab(isDark, color),
+                _buildRealtimeTab(isDark),
+              ],
+            ),
           ),
         );
       },
@@ -592,10 +594,7 @@ class _BusAppScreenState extends State<BusAppScreen>
 
   // [수정] 실시간 탭 - FutureBuilder 대신 상태 변수 기반 렌더링
   Widget _buildRealtimeTab(bool isDark) {
-    return Container(
-      color: KnueTokens.bg(isDark),
-      child: _buildRealtimeContent(isDark),
-    );
+    return _buildRealtimeContent(isDark);
   }
 
   /// 가까운 정류장 카드. 로딩·오류·목록 상태를 오가며 자리가 바뀌어도
@@ -1424,14 +1423,16 @@ class _BusAppScreenState extends State<BusAppScreen>
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: Theme.of(context).cardColor,
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.05),
-                blurRadius: 10,
-                offset: const Offset(0, 4),
-              ),
-            ],
+            color: KnueTokens.cardSurfaceOf(context, isDark),
+            boxShadow: AuroraScope.peekOf(context)
+                ? KnueTokens.cardShadow(isDark, peek: true)
+                : [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.05),
+                      blurRadius: 10,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
             borderRadius: const BorderRadius.vertical(
               bottom: Radius.circular(20),
             ),
@@ -1818,7 +1819,7 @@ class _BusAppScreenState extends State<BusAppScreen>
             margin: const EdgeInsets.fromLTRB(20, 16, 20, 0),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
-              color: KnueTokens.surface(isDark),
+              color: KnueTokens.cardSurfaceOf(context, isDark),
               borderRadius: BorderRadius.circular(KnueTokens.radiusCard),
               border: Border.all(color: KnueTokens.hairline(isDark), width: 0.5),
             ),
@@ -1923,22 +1924,32 @@ class _BusAppScreenState extends State<BusAppScreen>
                       ? (isDark
                             ? primary.withValues(alpha: 0.2)
                             : primary.withValues(alpha: 0.14))
-                      : Theme.of(context).cardColor,
+                      : KnueTokens.cardSurfaceOf(context, isDark),
                   borderRadius: BorderRadius.circular(20),
                   border: isNext
                       ? Border.all(color: primary, width: 2)
                       : Border.all(
                           color: isDark ? Colors.white12 : Colors.transparent,
                         ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: isNext
-                          ? primary.withValues(alpha: isDark ? 0.1 : 0.05)
-                          : Colors.black.withValues(alpha: isDark ? 0.15 : 0.015),
-                      blurRadius: isNext ? 32 : 12,
-                      offset: Offset(0, isNext ? 6 : 4),
-                    ),
-                  ],
+                  boxShadow: AuroraScope.peekOf(context)
+                      ? [
+                          BoxShadow(
+                            color: isNext
+                                ? primary.withValues(alpha: isDark ? 0.16 : 0.08)
+                                : Colors.black.withValues(alpha: isDark ? 0.18 : 0.04),
+                            blurRadius: 12,
+                            blurStyle: BlurStyle.outer,
+                          ),
+                        ]
+                      : [
+                          BoxShadow(
+                            color: isNext
+                                ? primary.withValues(alpha: isDark ? 0.1 : 0.05)
+                                : Colors.black.withValues(alpha: isDark ? 0.15 : 0.015),
+                            blurRadius: isNext ? 32 : 12,
+                            offset: Offset(0, isNext ? 6 : 4),
+                          ),
+                        ],
                 ),
                 child: _withLastBusNote(
                   show: isNext && isLast,

@@ -226,10 +226,10 @@ class NearbyStopCardState extends State<NearbyStopCard> with WidgetsBindingObser
       child: Container(
         padding: const EdgeInsets.fromLTRB(16, 14, 8, 12),
         decoration: BoxDecoration(
-          color: KnueTokens.surface(isDark),
+          color: KnueTokens.cardSurfaceOf(context, isDark),
           borderRadius: BorderRadius.circular(KnueTokens.radiusCard),
           border: Border.all(color: KnueTokens.hairline(isDark), width: 0.5),
-          boxShadow: KnueTokens.cardShadow(isDark),
+          boxShadow: KnueTokens.cardShadowOf(context, isDark),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

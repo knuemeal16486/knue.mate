@@ -32,6 +32,9 @@ final ValueNotifier<ThemeMode> themeModeNotifier = ValueNotifier(
   ThemeMode.system,
 );
 final ValueNotifier<Color> themeColor = ValueNotifier(const Color(0xFF2563EB));
+final ValueNotifier<bool> auroraBgEnabled = ValueNotifier(true);
+final ValueNotifier<double> auroraBgIntensity = ValueNotifier(1.0);
+final ValueNotifier<bool> auroraPeekCards = ValueNotifier(false);
 final ValueNotifier<KnueWeatherInfo?> currentWeatherNotifier = ValueNotifier(
   null,
 );
@@ -1562,6 +1565,9 @@ Future<void> testBasicWidgetFunction() async {
 class PreferencesService {
   static const String keyThemeColor = 'theme_color';
   static const String keyRainbowMode = 'rainbow_mode';
+  static const String keyAuroraBgEnabled = 'aurora_bg_enabled';
+  static const String keyAuroraBgIntensity = 'aurora_bg_intensity';
+  static const String keyAuroraPeekCards = 'aurora_peek_cards';
   static const String keyThemeMode = 'theme_mode';
   static const String keyMealSource = 'meal_source';
   static const String keyWidgetTrans = 'widget_trans';
@@ -1651,6 +1657,10 @@ class PreferencesService {
     if (rainbowModeNotifier.value) {
       themeColor.value = colorOfDay(DateTime.now());
     }
+    auroraBgEnabled.value = prefs.getBool(keyAuroraBgEnabled) ?? true;
+    auroraBgIntensity.value =
+        (prefs.getDouble(keyAuroraBgIntensity) ?? 1.0).clamp(0.3, 1.6);
+    auroraPeekCards.value = prefs.getBool(keyAuroraPeekCards) ?? false;
     final int? modeIndex = prefs.getInt(keyThemeMode);
     if (modeIndex != null) {
       themeModeNotifier.value = ThemeMode.values[modeIndex];
@@ -1796,6 +1806,25 @@ class PreferencesService {
     await prefs.setInt(keyThemeColor, color.toARGB32());
   }
 
+  static Future<void> saveAuroraBgEnabled(bool on) async {
+    auroraBgEnabled.value = on;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(keyAuroraBgEnabled, on);
+  }
+
+  static Future<void> saveAuroraBgIntensity(double value) async {
+    final v = value.clamp(0.3, 1.6);
+    auroraBgIntensity.value = v;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setDouble(keyAuroraBgIntensity, v);
+  }
+
+  static Future<void> saveAuroraPeekCards(bool on) async {
+    auroraPeekCards.value = on;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(keyAuroraPeekCards, on);
+  }
+
   /// 무지개 모드 토글. 켜면 오늘의 색을 즉시 적용하고, 끄면 저장해둔
   /// 사용자 선택 색으로 되돌린다.
   static Future<void> setRainbowMode(bool on) async {
@@ -1845,6 +1874,9 @@ class PreferencesService {
   static const List<String> kSettingKeys = [
     keyThemeColor,
     keyRainbowMode,
+    keyAuroraBgEnabled,
+    keyAuroraBgIntensity,
+    keyAuroraPeekCards,
     keyThemeMode,
     keyMealSource,
     keyWidgetTrans,
@@ -1870,6 +1902,9 @@ class PreferencesService {
     }
     themeColor.value = const Color(0xFF2563EB);
     rainbowModeNotifier.value = false;
+    auroraBgEnabled.value = true;
+    auroraBgIntensity.value = 1.0;
+    auroraPeekCards.value = false;
     themeModeNotifier.value = ThemeMode.system;
     widgetTransparency.value = 0.0;
     widgetBgStyle.value = 0;

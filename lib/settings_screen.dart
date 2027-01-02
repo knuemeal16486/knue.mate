@@ -514,6 +514,10 @@ class _SettingsPageState extends State<SettingsPage> {
                     ),
                     const SizedBox(height: 20),
 
+                    const KnueSectionHeader(title: "배경 효과"),
+                    _AuroraSettingsCard(isDark: isDark),
+                    const SizedBox(height: 20),
+
                     const KnueSectionHeader(title: "앱 정보"),
                     _buildInsetGroup(isDark, [
                       _buildGroupedRow(
@@ -1257,4 +1261,232 @@ class _ColorPickerItem extends StatelessWidget {
         ),
       ),
     );
+}
+
+/// 오로라 블리드 배경·강도·배경 자세히 보기 설정 카드.
+class _AuroraSettingsCard extends StatelessWidget {
+  final bool isDark;
+  const _AuroraSettingsCard({required this.isDark});
+
+  @override
+  Widget build(BuildContext context) {
+    final accentFg = KnueTokens.accentForeground(
+      Theme.of(context).primaryColor,
+      isDark,
+    );
+    return KnueCard(
+      isDark: isDark,
+      padding: const EdgeInsets.all(16),
+      child: ListenableBuilder(
+        listenable: Listenable.merge([
+          auroraBgEnabled,
+          auroraBgIntensity,
+          auroraPeekCards,
+        ]),
+        builder: (context, _) {
+          final enabled = auroraBgEnabled.value;
+          final intensity = auroraBgIntensity.value.clamp(0.3, 1.6);
+          final peek = auroraPeekCards.value;
+          final pct = (intensity * 100).round();
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // 실시간 인터랙티브 미리보기 — 터치 파문·강도·반투명 카드를 즉시 확인.
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  height: 88,
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: KnueTokens.bg(isDark),
+                    border: Border.all(
+                      color: KnueTokens.hairline(isDark),
+                      width: 0.6,
+                    ),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: AuroraBleedShell(
+                    child: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        child: KnueCard(
+                          isDark: isDark,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 10,
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.auto_awesome_rounded,
+                                size: 18,
+                                color: accentFg,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  enabled
+                                      ? "홈 · 식단 · 버스 배경 · 터치해 보세요"
+                                      : "오로라 블리드가 꺼져 있어요",
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: isDark
+                                        ? Colors.white
+                                        : const Color(0xFF1C1C1E),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          "오로라 블리드",
+                          style: TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          "홈·식단·버스 배경에 테마색과 날씨빛을 은은하게 번지게 해요",
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: KnueTokens.caption(isDark),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Switch.adaptive(
+                    value: enabled,
+                    onChanged: (v) {
+                      KnueHaptics.selection();
+                      PreferencesService.saveAuroraBgEnabled(v);
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Divider(height: 0.5, color: KnueTokens.hairline(isDark)),
+              const SizedBox(height: 12),
+              Opacity(
+                opacity: enabled ? 1.0 : 0.4,
+                child: IgnorePointer(
+                  ignoring: !enabled,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Text(
+                            "배경 강도",
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          if (pct != 100) ...[
+                            const SizedBox(width: 8),
+                            GestureDetector(
+                              onTap: () {
+                                KnueHaptics.selection();
+                                PreferencesService.saveAuroraBgIntensity(1.0);
+                              },
+                              child: Text(
+                                "기본값",
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: accentFg,
+                                ),
+                              ),
+                            ),
+                          ],
+                          const Spacer(),
+                          Text(
+                            "$pct%",
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: accentFg,
+                              fontFeatures: KnueTokens.tabularFigures,
+                            ),
+                          ),
+                        ],
+                      ),
+                      Slider.adaptive(
+                        value: intensity,
+                        min: 0.30,
+                        max: 1.60,
+                        divisions: 26,
+                        activeColor: accentFg,
+                        onChanged: (v) {
+                          auroraBgIntensity.value = v;
+                        },
+                        onChangeEnd: (v) {
+                          PreferencesService.saveAuroraBgIntensity(v);
+                        },
+                      ),
+                      const SizedBox(height: 4),
+                      Divider(height: 0.5, color: KnueTokens.hairline(isDark)),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  "배경 자세히 보기",
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  "카드를 반투명하게 해 뒤쪽 오로라와 터치 파문이 비치게 해요",
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: KnueTokens.caption(isDark),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Switch.adaptive(
+                            value: peek,
+                            onChanged: (v) {
+                              KnueHaptics.selection();
+                              PreferencesService.saveAuroraPeekCards(v);
+                            },
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
 }

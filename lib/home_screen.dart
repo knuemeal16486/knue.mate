@@ -669,8 +669,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
         return Scaffold(
           backgroundColor: KnueTokens.bg(isDark),
-          body: Stack(
-            children: [
+          body: AuroraBleedShell(
+            child: Stack(
+              children: [
               // 당긴 만큼 헤더 색이 위로 이어진다(아래에서 헤더가 덮는다).
               Positioned(
                 top: 0,
@@ -791,6 +792,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ),
               ),
             ],
+            ),
           ),
         );
       },

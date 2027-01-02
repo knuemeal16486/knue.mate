@@ -372,7 +372,7 @@ class KnueNativeAdCard extends StatelessWidget {
       // 슬림형 인셋 스타일 (식단, 버스, 설정 탭 등)
       return Container(
         decoration: BoxDecoration(
-          color: KnueTokens.surface(isDark),
+          color: KnueTokens.cardSurfaceOf(context, isDark),
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
             color: KnueTokens.hairline(isDark),
@@ -465,13 +465,13 @@ class KnueNativeAdCard extends StatelessWidget {
     // 메인 홈 화면용 인라인 카드 스타일
     return Container(
       decoration: BoxDecoration(
-        color: KnueTokens.surface(isDark),
+        color: KnueTokens.cardSurfaceOf(context, isDark),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: KnueTokens.hairline(isDark),
           width: 0.8,
         ),
-        boxShadow: KnueTokens.cardShadow(isDark),
+        boxShadow: KnueTokens.cardShadowOf(context, isDark),
       ),
       child: Material(
         color: Colors.transparent,

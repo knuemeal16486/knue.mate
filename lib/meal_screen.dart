@@ -459,8 +459,9 @@ class _TodayMealPageState extends State<TodayMealPage>
 
     return Scaffold(
       backgroundColor: KnueTokens.bg(isDark),
-      body: NestedScrollView(
-        headerSliverBuilder: (context, innerBoxIsScrolled) {
+      body: AuroraBleedShell(
+        child: NestedScrollView(
+          headerSliverBuilder: (context, innerBoxIsScrolled) {
           return [
             SliverAppBar(
               expandedHeight: 214,
@@ -820,7 +821,7 @@ class _TodayMealPageState extends State<TodayMealPage>
                       ),
                       style: OutlinedButton.styleFrom(
                         side: BorderSide(color: KnueTokens.hairline(isDark)),
-                        backgroundColor: KnueTokens.surface(isDark),
+                        backgroundColor: KnueTokens.cardSurfaceOf(context, isDark),
                         padding: const EdgeInsets.symmetric(vertical: 11),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -839,6 +840,7 @@ class _TodayMealPageState extends State<TodayMealPage>
           ),
         ),
         ),
+      ),
       ),
     );
   }
@@ -1407,9 +1409,10 @@ class _WeeklyMealPageState extends State<WeeklyMealPage>
           const SizedBox(width: 4),
         ],
       ),
-      body: InkRefresh(
-        onRefresh: () => _loadWeek(forceRefresh: true),
-        child: SingleChildScrollView(
+      body: AuroraBleedShell(
+        child: InkRefresh(
+          onRefresh: () => _loadWeek(forceRefresh: true),
+          child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(16),
           child: Column(
@@ -1606,12 +1609,7 @@ class _WeeklyMealPageState extends State<WeeklyMealPage>
                 decoration: BoxDecoration(
                   color: Theme.of(context).cardColor,
                   borderRadius: BorderRadius.circular(24),
-                  boxShadow: [
-                    BoxShadow(
-                      blurRadius: 20,
-                      color: Colors.black.withValues(alpha: 0.05),
-                    ),
-                  ],
+                  boxShadow: KnueTokens.cardShadowOf(context, isDark),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1691,6 +1689,7 @@ class _WeeklyMealPageState extends State<WeeklyMealPage>
             ],
           ),
         ),
+      ),
       ),
     );
   }
@@ -1943,7 +1942,9 @@ class _MonthlyMealPageState extends State<MonthlyMealPage>
     super.build(context); // AutomaticKeepAliveClientMixin 필수 호출
     final primaryColor = themeColor.value;
     final onBrand = KnueTokens.onAccent(primaryColor);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
+      backgroundColor: KnueTokens.bg(isDark),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         centerTitle: false,
@@ -2013,26 +2014,22 @@ class _MonthlyMealPageState extends State<MonthlyMealPage>
           ),
         ],
       ),
-      body: InkRefresh(
-        onRefresh: () => _fetchForSelectedDate(forceRefresh: true),
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          child: Column(
-            children: [
-              Container(
-                margin: const EdgeInsets.symmetric(horizontal: 16),
-                padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: Theme.of(context).cardColor,
-                borderRadius: BorderRadius.circular(24),
-                boxShadow: [
-                  BoxShadow(
-                    blurRadius: 20,
-                    color: Colors.black.withValues(alpha: 0.05),
-                  ),
-                ],
-              ),
+      body: AuroraBleedShell(
+        child: InkRefresh(
+          onRefresh: () => _fetchForSelectedDate(forceRefresh: true),
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: Column(
+              children: [
+                Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 16),
+                  padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).cardColor,
+                  borderRadius: BorderRadius.circular(24),
+                  boxShadow: KnueTokens.cardShadowOf(context, isDark),
+                ),
               child: Column(
                 children: [
                   Row(
@@ -2201,6 +2198,7 @@ class _MonthlyMealPageState extends State<MonthlyMealPage>
           ],
         ),
         ),
+      ),
       ),
     );
   }
@@ -2380,12 +2378,14 @@ class _MealTabs extends StatelessWidget {
           color: Theme.of(context).cardColor,
           borderRadius: BorderRadius.circular(20),
           border: isDark ? null : Border.all(color: Colors.grey.shade300),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.05),
-              blurRadius: 10,
-            ),
-          ],
+          boxShadow: AuroraScope.peekOf(context)
+              ? KnueTokens.cardShadow(isDark, peek: true)
+              : [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.05),
+                    blurRadius: 10,
+                  ),
+                ],
         ),
         child: Row(
           children: MealType.values
@@ -2415,7 +2415,9 @@ class _MealTabs extends StatelessWidget {
                           Icon(
                             t.icon,
                             size: 18,
-                            color: isSel ? KnueTokens.onAccent(primary) : Colors.grey,
+                            color: isSel
+                                ? KnueTokens.onAccent(primary)
+                                : Colors.grey,
                           ),
                           const SizedBox(width: 6),
                           Text(
@@ -2446,15 +2448,19 @@ class _MealCardSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final peek = AuroraScope.peekOf(context);
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E1E22) : Colors.white,
+        color: peek
+            ? KnueTokens.cardSurface(isDark, peek: true)
+            : (isDark ? const Color(0xFF1E1E22) : Colors.white),
         borderRadius: BorderRadius.circular(28),
         border: Border.all(
           color: isDark ? Colors.white10 : Colors.grey.shade200,
         ),
+        boxShadow: peek ? KnueTokens.cardShadow(isDark, peek: true) : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -3188,6 +3194,7 @@ class _MealDetailCardState extends State<_MealDetailCard> {
     }
 
     final timeLeft = _getTimeLeft();
+    final peek = AuroraScope.peekOf(context);
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 200),
@@ -3195,25 +3202,37 @@ class _MealDetailCardState extends State<_MealDetailCard> {
       clipBehavior: Clip.antiAlias,
       margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
       decoration: BoxDecoration(
-        color: isDark
-            ? const Color(0xFF1E1E22).withValues(alpha: 0.85)
-            : Colors.white.withValues(alpha: 0.95),
+        color: peek
+            ? KnueTokens.cardSurface(isDark, peek: true)
+            : (isDark
+                  ? const Color(0xFF1E1E22).withValues(alpha: 0.85)
+                  : Colors.white.withValues(alpha: 0.95)),
         borderRadius: BorderRadius.circular(28),
         border: boxBorder,
-        boxShadow: [
-          BoxShadow(
-            color: widget.isToday
-                ? primary.withValues(alpha: isDark ? 0.1 : 0.05)
-                : Colors.black.withValues(alpha: isDark ? 0.05 : 0.015),
-            blurRadius: widget.isToday ? 32 : 12,
-            offset: const Offset(0, 6),
-          ),
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.1 : 0.01),
-            blurRadius: 24,
-            offset: const Offset(0, 12),
-          ),
-        ],
+        boxShadow: peek
+            ? [
+                BoxShadow(
+                  color: widget.isToday
+                      ? primary.withValues(alpha: isDark ? 0.14 : 0.07)
+                      : Colors.black.withValues(alpha: isDark ? 0.18 : 0.04),
+                  blurRadius: 14,
+                  blurStyle: BlurStyle.outer,
+                ),
+              ]
+            : [
+                BoxShadow(
+                  color: widget.isToday
+                      ? primary.withValues(alpha: isDark ? 0.1 : 0.05)
+                      : Colors.black.withValues(alpha: isDark ? 0.05 : 0.015),
+                  blurRadius: widget.isToday ? 32 : 12,
+                  offset: const Offset(0, 6),
+                ),
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: isDark ? 0.1 : 0.01),
+                  blurRadius: 24,
+                  offset: const Offset(0, 12),
+                ),
+              ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

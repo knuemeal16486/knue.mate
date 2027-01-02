@@ -255,6 +255,15 @@ class KnueTokens {
   static const Color surfaceLight = Colors.white;
   static Color surface(bool isDark) => isDark ? surfaceDark : surfaceLight;
 
+  /// 오로라 '배경 자세히 보기' 모드일 때 카드를 반투명하게 만든 서피스.
+  /// Android 실기기 BackdropFilter 빈 사각형 이슈를 피하기 위해 알파 블렌딩만 쓴다.
+  static Color cardSurface(bool isDark, {bool peek = false}) => peek
+      ? surface(isDark).withValues(alpha: isDark ? 0.56 : 0.58)
+      : surface(isDark);
+
+  static Color cardSurfaceOf(BuildContext context, bool isDark) =>
+      cardSurface(isDark, peek: AuroraScope.peekOf(context));
+
   /// 화면 배경 (홈/리스트 계열).
   static const Color bgDark = Color(0xFF000000);
   static const Color bgLight = Color(0xFFF2F2F7);
@@ -281,18 +290,30 @@ class KnueTokens {
   static const double radiusSheet = 16;
 
   /// 이중 소프트 섀도 — 카드가 떠 보이지 않게 아주 옅은 두 겹.
-  static List<BoxShadow> cardShadow(bool isDark) => [
-    BoxShadow(
-      color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.03),
-      blurRadius: 10,
-      offset: const Offset(0, 2),
-    ),
-    BoxShadow(
-      color: Colors.black.withValues(alpha: isDark ? 0.15 : 0.02),
-      blurRadius: 24,
-      offset: const Offset(0, 8),
-    ),
-  ];
+  /// 반투명 카드(peek)에서는 내부가 탁해지지 않게 외곽(outer) 그림자만 사용한다.
+  static List<BoxShadow> cardShadow(bool isDark, {bool peek = false}) => peek
+      ? [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.045),
+            blurRadius: 12,
+            blurStyle: BlurStyle.outer,
+          ),
+        ]
+      : [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.03),
+            blurRadius: 10,
+            offset: const Offset(0, 2),
+          ),
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.15 : 0.02),
+            blurRadius: 24,
+            offset: const Offset(0, 8),
+          ),
+        ];
+
+  static List<BoxShadow> cardShadowOf(BuildContext context, bool isDark) =>
+      cardShadow(isDark, peek: AuroraScope.peekOf(context));
 
   /// 시각·D-Day·평점 등 숫자에 일괄 적용 — 자리수가 바뀌어도 폭이 안 흔들린다.
   static const List<FontFeature> tabularFigures = [
@@ -1982,10 +2003,10 @@ class KnueCard extends StatelessWidget {
       margin: margin,
       padding: padding,
       decoration: BoxDecoration(
-        color: KnueTokens.surface(isDark),
+        color: KnueTokens.cardSurfaceOf(context, isDark),
         borderRadius: BorderRadius.circular(radius ?? KnueTokens.radiusCard),
         border: Border.all(color: KnueTokens.hairline(isDark), width: 0.5),
-        boxShadow: KnueTokens.cardShadow(isDark),
+        boxShadow: KnueTokens.cardShadowOf(context, isDark),
       ),
       child: child,
     );
@@ -2469,5 +2490,397 @@ class KnueErrorState extends StatelessWidget {
       ),
     );
   }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// 오로라 블리드 배경 (시안 A) — 헤더 컬러·날씨빛이 본문으로 번지고 터치·스크롤에 반응
+// ═══════════════════════════════════════════════════════════════════════════
+
+/// 오로라가 켜진 화면 서브트리에만 반투명 카드('배경 자세히 보기') 모드를 전파한다.
+class AuroraScope extends InheritedWidget {
+  final bool peekCards;
+
+  const AuroraScope({
+    super.key,
+    required this.peekCards,
+    required super.child,
+  });
+
+  static bool peekOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<AuroraScope>()?.peekCards ??
+      false;
+
+  @override
+  bool updateShouldNotify(AuroraScope oldWidget) =>
+      oldWidget.peekCards != peekCards;
+}
+
+/// 오로라 주색 보정. 순수 함수 — 테스트 대상.
+/// 다크 모드의 블랙이나 라이트 모드의 노랑처럼 바탕에 묻히는 색을 부드럽게 살린다.
+Color effectiveAuroraAccent(Color seed, bool isDark) {
+  final lum = seed.computeLuminance();
+  if (isDark && lum < 0.08) return const Color(0xFF94A3B8);
+  if (!isDark && lum > 0.65) {
+    return Color.lerp(seed, const Color(0xFFB45309), 0.30)!;
+  }
+  return seed;
+}
+
+/// 날씨별 오로라 보조색. 순수 함수 — 테스트 대상.
+Color auroraWeatherTint(
+  KnueWeatherInfo? weather,
+  Color accent,
+  bool isDark, {
+  DateTime? now,
+}) {
+  if (weather != null) {
+    if (weather.isThunderstorm) return const Color(0xFF4F46E5);
+    if (weather.isRaining) return const Color(0xFF06B6D4);
+    if (weather.isSnowing) {
+      return isDark ? const Color(0xFFBAE6FD) : const Color(0xFF38BDF8);
+    }
+    if (weather.isColdOrWindy || weather.isBreezy) {
+      return isCherryBlossomSeason(now ?? DateTime.now())
+          ? const Color(0xFFF472B6)
+          : const Color(0xFF94A3B8);
+    }
+    if (weather.isHot) return const Color(0xFFFB923C);
+    if (weather.isSunny) {
+      return isDark ? const Color(0xFFFDE047) : const Color(0xFFF59E0B);
+    }
+  }
+  final hsl = HSLColor.fromColor(accent);
+  return hsl.withHue((hsl.hue + 28.0) % 360.0).toColor();
+}
+
+class _AuroraBloom {
+  final Offset position;
+  final DateTime createdAt;
+
+  const _AuroraBloom({required this.position, required this.createdAt});
+}
+
+/// 홈·식단·버스 화면의 본문을 감싸 오로라 블리드 배경, 스크롤 패럴랙스,
+/// 터치/드래그 라이트 블룸, 그리고 선택적 반투명 카드 스코프를 제공한다.
+class AuroraBleedShell extends StatefulWidget {
+  final Widget child;
+
+  const AuroraBleedShell({super.key, required this.child});
+
+  @override
+  State<AuroraBleedShell> createState() => _AuroraBleedShellState();
+}
+
+class _AuroraBleedShellState extends State<AuroraBleedShell>
+    with SingleTickerProviderStateMixin {
+  static const int _bloomDurationMs = 1450;
+
+  late final AnimationController _bloomController;
+  final ValueNotifier<double> _scrollOffset = ValueNotifier<double>(0.0);
+  final List<_AuroraBloom> _blooms = <_AuroraBloom>[];
+  Offset? _pointerPos;
+  DateTime? _lastPointerAt;
+
+  late final Listenable _settingsListenable;
+
+  @override
+  void initState() {
+    super.initState();
+    _bloomController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: _bloomDurationMs),
+    )..addStatusListener((status) {
+        if (status == AnimationStatus.completed && mounted) {
+          _blooms.clear();
+          _pointerPos = null;
+          _lastPointerAt = null;
+        }
+      });
+    _settingsListenable = Listenable.merge([
+      auroraBgEnabled,
+      auroraBgIntensity,
+      auroraPeekCards,
+      themeColor,
+      currentWeatherNotifier,
+    ]);
+  }
+
+  @override
+  void dispose() {
+    _bloomController.dispose();
+    _scrollOffset.dispose();
+    super.dispose();
+  }
+
+  void _spawnBloom(Offset localPos, {required bool isMove}) {
+    if (!auroraBgEnabled.value) return;
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return;
+    final now = DateTime.now();
+    if (isMove && _blooms.isNotEmpty) {
+      if ((_blooms.last.position - localPos).distance < 68) {
+        _pointerPos = localPos;
+        _lastPointerAt = now;
+        return;
+      }
+    }
+    _blooms.removeWhere(
+      (b) => now.difference(b.createdAt).inMilliseconds > _bloomDurationMs,
+    );
+    _blooms.add(_AuroraBloom(position: localPos, createdAt: now));
+    if (_blooms.length > 6) {
+      _blooms.removeAt(0);
+    }
+    _pointerPos = localPos;
+    _lastPointerAt = now;
+    _bloomController.forward(from: 0);
+  }
+
+  bool _onScrollNotification(ScrollNotification notification) {
+    if (notification.metrics.axis == Axis.vertical) {
+      final px = notification.metrics.pixels;
+      if ((px - _scrollOffset.value).abs() >= 1.0) {
+        _scrollOffset.value = px < 0 ? 0.0 : px;
+      }
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final baseTheme = Theme.of(context);
+    final isDark = baseTheme.brightness == Brightness.dark;
+
+    return ListenableBuilder(
+      listenable: _settingsListenable,
+      builder: (context, child) {
+        final enabled = auroraBgEnabled.value;
+        final peek = enabled && auroraPeekCards.value;
+        final intensity = auroraBgIntensity.value.clamp(0.3, 1.6);
+        final accent = effectiveAuroraAccent(themeColor.value, isDark);
+        final tint = auroraWeatherTint(
+          currentWeatherNotifier.value,
+          accent,
+          isDark,
+        );
+
+        final themedChild = peek
+            ? Theme(
+                data: baseTheme.copyWith(
+                  cardColor: KnueTokens.cardSurface(isDark, peek: true),
+                ),
+                child: child!,
+              )
+            : child!;
+
+        return AuroraScope(
+          peekCards: peek,
+          child: Listener(
+            behavior: HitTestBehavior.translucent,
+            onPointerDown: enabled
+                ? (e) => _spawnBloom(e.localPosition, isMove: false)
+                : null,
+            onPointerMove: enabled
+                ? (e) => _spawnBloom(e.localPosition, isMove: true)
+                : null,
+            child: NotificationListener<ScrollNotification>(
+              onNotification: enabled ? _onScrollNotification : null,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (enabled)
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: RepaintBoundary(
+                          child: AnimatedBuilder(
+                            animation: Listenable.merge([
+                              _bloomController,
+                              _scrollOffset,
+                            ]),
+                            builder: (context, _) => CustomPaint(
+                              painter: _AuroraBleedPainter(
+                                accent: accent,
+                                weatherTint: tint,
+                                isDark: isDark,
+                                intensity: intensity,
+                                scrollOffset: _scrollOffset.value,
+                                blooms: _blooms,
+                                pointerPos: _pointerPos,
+                                lastPointerAt: _lastPointerAt,
+                                bloomDurationMs: _bloomDurationMs,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  themedChild,
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+      child: widget.child,
+    );
+  }
+}
+
+class _AuroraBleedPainter extends CustomPainter {
+  final Color accent;
+  final Color weatherTint;
+  final bool isDark;
+  final double intensity;
+  final double scrollOffset;
+  final List<_AuroraBloom> blooms;
+  final Offset? pointerPos;
+  final DateTime? lastPointerAt;
+  final int bloomDurationMs;
+
+  _AuroraBleedPainter({
+    required this.accent,
+    required this.weatherTint,
+    required this.isDark,
+    required this.intensity,
+    required this.scrollOffset,
+    required this.blooms,
+    required this.pointerPos,
+    required this.lastPointerAt,
+    required this.bloomDurationMs,
+  });
+
+  /// 본문은 머리글 밑에서 시작하지만, 둥근 머리글 모서리 뒤까지 칠한다.
+  Rect _area(Size size) => Rect.fromLTRB(
+    0,
+    -KnueTokens.headerRadius.bottomLeft.y,
+    size.width,
+    size.height,
+  );
+
+  void _drawRadialBlob(
+    Canvas canvas,
+    Size size, {
+    required Offset center,
+    required double radius,
+    required Color color,
+    required double alpha,
+  }) {
+    final a = alpha.clamp(0.0, 0.65);
+    if (a <= 0.005 || radius <= 1.0) return;
+    final rect = Rect.fromCircle(center: center, radius: radius);
+    final paint = Paint()
+      ..shader = RadialGradient(
+        colors: [
+          color.withValues(alpha: a),
+          color.withValues(alpha: (a * 0.42).clamp(0.0, 0.40)),
+          color.withValues(alpha: 0.0),
+        ],
+        stops: const [0.0, 0.55, 1.0],
+      ).createShader(rect);
+    canvas.drawRect(_area(size), paint);
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final w = size.width;
+    final h = size.height;
+    final scrollShift = scrollOffset * 0.26;
+    final orbit = scrollOffset * 0.006;
+
+    // 1. 상단 헤더 컬러가 본문으로 끊기지 않고 흘러내리는 미세 워시
+    final topWashRect = Rect.fromLTWH(0, 0, w, h * 0.42);
+    final topWash = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          accent.withValues(
+            alpha: ((isDark ? 0.16 : 0.10) * intensity).clamp(0.0, 0.35),
+          ),
+          accent.withValues(alpha: 0.0),
+        ],
+      ).createShader(topWashRect);
+    canvas.drawRect(_area(Size(w, h * 0.42)), topWash);
+
+    // 2. 스크롤 패럴랙스 + 완만한 궤도 유영 오로라 광원 3개
+    final blended = Color.lerp(accent, weatherTint, 0.55) ?? accent;
+    _drawRadialBlob(
+      canvas,
+      size,
+      center: Offset(
+        w * 0.22 + math.sin(orbit) * 28,
+        h * 0.26 - (scrollShift % 130) + math.cos(orbit * 0.85) * 18,
+      ),
+      radius: w * 0.66,
+      color: accent,
+      alpha: (isDark ? 0.28 : 0.18) * intensity,
+    );
+    _drawRadialBlob(
+      canvas,
+      size,
+      center: Offset(
+        w * 0.84 + math.cos(orbit * 0.9) * 24,
+        h * 0.56 + (scrollShift * 0.3 % 90) - 45 + math.sin(orbit * 0.7) * 22,
+      ),
+      radius: w * 0.60,
+      color: weatherTint,
+      alpha: (isDark ? 0.24 : 0.16) * intensity,
+    );
+    _drawRadialBlob(
+      canvas,
+      size,
+      center: Offset(
+        w * 0.42 + math.sin(orbit * 0.75 + 2.0) * 32,
+        h * 0.86 + math.cos(orbit * 0.8 + 1.0) * 18,
+      ),
+      radius: w * 0.56,
+      color: blended,
+      alpha: (isDark ? 0.20 : 0.13) * intensity,
+    );
+
+    final now = DateTime.now();
+
+    // 3. 터치·드래그 포인터 광원 헤일로
+    if (pointerPos != null && lastPointerAt != null) {
+      final pAge =
+          now.difference(lastPointerAt!).inMilliseconds / bloomDurationMs;
+      if (pAge >= 0 && pAge < 1.0) {
+        _drawRadialBlob(
+          canvas,
+          size,
+          center: pointerPos!,
+          radius: 130,
+          color: weatherTint,
+          alpha: (1.0 - pAge) * (isDark ? 0.24 : 0.20) * intensity,
+        );
+      }
+    }
+
+    // 4. 탭/드래그 라이트 블룸 파문
+    for (final b in blooms) {
+      final age = now.difference(b.createdAt).inMilliseconds / bloomDurationMs;
+      if (age < 0 || age >= 1.0) continue;
+      final radius = 18.0 + age * 195.0;
+      final a = ((1.0 - age) * (isDark ? 0.36 : 0.28) * intensity).clamp(
+        0.0,
+        0.55,
+      );
+      if (a <= 0.005) continue;
+      final rect = Rect.fromCircle(center: b.position, radius: radius);
+      final paint = Paint()
+        ..shader = RadialGradient(
+          colors: [
+            accent.withValues(alpha: a),
+            weatherTint.withValues(alpha: a * 0.55),
+            weatherTint.withValues(alpha: 0.0),
+          ],
+          stops: const [0.0, 0.5, 1.0],
+        ).createShader(rect);
+      canvas.drawRect(_area(size), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _AuroraBleedPainter oldDelegate) => true;
 }
 
