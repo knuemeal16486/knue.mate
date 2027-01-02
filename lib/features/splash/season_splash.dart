@@ -51,10 +51,13 @@ int splashFrameCountOf(SplashSpecial? special) => switch (special) {
 class SeasonSplash extends StatefulWidget {
   final Widget child;
 
-  /// 테스트용. 비우면 지금 시각.
+  /// 톺아보기와 테스트에서 다른 날의 그림을 볼 때. 비우면 지금 시각.
   final DateTime? now;
 
-  const SeasonSplash({super.key, required this.child, this.now});
+  /// 다 걷힌 뒤.
+  final VoidCallback? onDone;
+
+  const SeasonSplash({super.key, required this.child, this.now, this.onDone});
 
   @override
   State<SeasonSplash> createState() => _SeasonSplashState();
@@ -127,7 +130,9 @@ class _SeasonSplashState extends State<SeasonSplash> {
           duration: _fade,
           curve: Curves.easeOut,
           onEnd: () {
-            if (mounted && _leaving) setState(() => _done = true);
+            if (!mounted || !_leaving) return;
+            setState(() => _done = true);
+            widget.onDone?.call();
           },
           child: AnnotatedRegion<SystemUiOverlayStyle>(
             value: isDark

@@ -7,19 +7,38 @@ import '../../legal_tips.dart' show keepKoreanWords;
 import '../../ui_utils.dart';
 import '../map/map3d_screen.dart' show map3dSupported;
 import 'feature_guide.dart';
+import 'guide_tour_host.dart';
+
+/// 지금 이 기기에서 볼 수 있는 것.
+List<GuideSection> guideHere() =>
+    guideFor(defaultTargetPlatform, map3d: map3dSupported);
 
 /// 설정 → 모든 기능 톺아보기. 내용은 [kFeatureGuide], 서버에서 받는 것은 없다.
+/// '해보기'를 누르면 그 화면으로 가서 직접 눌러 본다([GuideTourHost]).
 class FeatureGuideScreen extends StatefulWidget {
-  const FeatureGuideScreen({super.key});
+  const FeatureGuideScreen({super.key, this.back});
+
+  /// 해보고 돌아온 것. 그 묶음을 펼치고 그 줄까지 내려 둔다.
+  final GuideItem? back;
 
   @override
   State<FeatureGuideScreen> createState() => _FeatureGuideScreenState();
 }
 
 class _FeatureGuideScreenState extends State<FeatureGuideScreen> {
-  final _guide = guideFor(defaultTargetPlatform, map3d: map3dSupported);
+  final _guide = guideHere();
   final _search = TextEditingController();
+  final _backRow = GlobalKey();
   String _query = '';
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final row = _backRow.currentContext;
+      if (row != null) Scrollable.ensureVisible(row, alignment: 0.3);
+    });
+  }
 
   @override
   void dispose() {
@@ -69,7 +88,10 @@ class _FeatureGuideScreenState extends State<FeatureGuideScreen> {
                         ? ValueKey(_query.trim())
                         : const PageStorageKey('guide'),
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+                    // 돌아온 줄이 화면 밖이어도 만들어 둬야 찾아갈 수 있다.
+                    cacheExtent: widget.back == null ? null : 4000,
                     children: [
+                      if (!searching) _intro(color, isDark),
                       for (final (i, s) in found.indexed)
                         searching ? _result(s, isDark) : _section(s, i, isDark),
                     ],
@@ -80,10 +102,54 @@ class _FeatureGuideScreenState extends State<FeatureGuideScreen> {
     );
   }
 
+  void _try(GuideItem e) => GuideTourHost.hostKey.currentState?.start(e);
+
+  Widget _intro(Color color, bool isDark) => AcademicCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            AcademicIconBadge(
+              icon: Icons.water_drop_rounded,
+              color: KnueTokens.accentForeground(color, isDark),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                keepKoreanWords('읽지 말고 해보세요. 그 화면으로 데려가서 누를 곳에 물결을 띄워 줘요.'),
+                semanticsLabel: '읽지 말고 해보세요. 그 화면으로 데려가서 누를 곳에 물결을 띄워 줘요.',
+                style: TextStyle(
+                  fontSize: 13.5,
+                  height: 1.45,
+                  color: isDark ? Colors.white70 : Colors.black87,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: color,
+            foregroundColor: KnueTokens.onAccent(color),
+          ),
+          onPressed: () {
+            final still = MediaQuery.disableAnimationsOf(context);
+            final all = _guide.expand((s) => s.items);
+            _try(all.firstWhere((e) => tourOf(e, still: still) != null));
+          },
+          child: const Text('처음부터 해보기'),
+        ),
+      ],
+    ),
+  );
+
   Widget _section(GuideSection s, int index, bool isDark) => AcademicCard(
     padding: EdgeInsets.zero,
     child: ExpansionTile(
       key: PageStorageKey(s.title),
+      initiallyExpanded: s.items.any((e) => e.title == widget.back?.title),
       shape: const Border(),
       collapsedShape: const Border(),
       iconColor: KnueTokens.accentForeground(themeColor.value, isDark),
@@ -107,7 +173,7 @@ class _FeatureGuideScreenState extends State<FeatureGuideScreen> {
         overflow: TextOverflow.ellipsis,
         style: TextStyle(fontSize: 12, color: KnueTokens.caption(isDark)),
       ),
-      children: [for (final e in s.items) _item(e, isDark)],
+      children: [for (final e in s.items) _item(e, isDark, brief: true)],
     ),
   );
 
@@ -129,46 +195,84 @@ class _FeatureGuideScreenState extends State<FeatureGuideScreen> {
     ),
   );
 
-  Widget _item(GuideItem e, bool isDark) {
+  /// [brief]면 해볼 수 있는 것은 첫 문장만 보여 준다. 나머지는 해보고 나면 나온다.
+  Widget _item(GuideItem e, bool isDark, {bool brief = false}) {
+    final color = KnueTokens.accentForeground(themeColor.value, isDark);
+    final canTry = tourOf(e, still: MediaQuery.disableAnimationsOf(context)) != null;
+    final short = brief && canTry;
     Text line(String s, TextStyle style) =>
         Text(keepKoreanWords(s), semanticsLabel: s, style: style);
-    // 없으면 화면 읽기가 묶음 전체를 한 번에 읽는다.
+    // container가 없으면 화면 읽기가 묶음 전체를 한 번에 읽는다.
     return Semantics(
+      key: e.title == widget.back?.title ? _backRow : null,
       container: true,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 2, 16, 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            line(
-              e.title,
-              TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                color: isDark ? Colors.white : const Color(0xFF1C1C1E),
-              ),
-            ),
-            const SizedBox(height: 3),
-            line(
-              e.how,
-              TextStyle(
-                fontSize: 13,
-                height: 1.5,
-                color: isDark ? Colors.white70 : Colors.black87,
-              ),
-            ),
-            if (e.note case final note?) ...[
-              const SizedBox(height: 3),
-              line(
-                note,
-                TextStyle(
-                  fontSize: 12,
-                  height: 1.4,
-                  color: KnueTokens.caption(isDark),
+      button: canTry,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: canTry ? () => _try(e) : null,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 9, 16, 9),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: line(
+                        e.title,
+                        TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: isDark ? Colors.white : const Color(0xFF1C1C1E),
+                        ),
+                      ),
+                    ),
+                    if (canTry)
+                      Container(
+                        margin: const EdgeInsets.only(left: 12),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 11,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: color.withValues(alpha: isDark ? 0.18 : 0.11),
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                        child: Text(
+                          '해보기',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: color,
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
-              ),
-            ],
-          ],
+                const SizedBox(height: 3),
+                line(
+                  short ? e.how.split(RegExp(r'(?<=[.!?]) ')).first : e.how,
+                  TextStyle(
+                    fontSize: 13,
+                    height: 1.5,
+                    color: isDark ? Colors.white70 : Colors.black87,
+                  ),
+                ),
+                if (e.note case final note? when !short) ...[
+                  const SizedBox(height: 3),
+                  line(
+                    note,
+                    TextStyle(
+                      fontSize: 12,
+                      height: 1.4,
+                      color: KnueTokens.caption(isDark),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
         ),
       ),
     );

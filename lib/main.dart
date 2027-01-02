@@ -28,6 +28,7 @@ import 'package:workmanager/workmanager.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'features/guide/guide_tour_host.dart';
 import 'features/splash/season_splash.dart';
 import 'firebase_options.dart';
 import 'root_screen.dart';
@@ -138,15 +139,14 @@ class StartupErrorApp extends StatelessWidget {
   }
 }
 
-void main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  DayWatch.start();
-
-  ErrorWidget.builder = (FlutterErrorDetails details) {
-    // 카드 하나가 깨진 것이다. 앱 전체 오류 화면을 끼워 넣지 않는다.
-    return Container(
+/// 화면 한 조각이 깨졌을 때 그 자리에 보이는 것. 앱 전체 오류 화면을 끼워 넣지 않는다.
+Widget brokenPart(FlutterErrorDetails details) {
+  // 맨 바깥이 Container 같은 조립 위젯이면 안 된다. 상자를 못 받는 자리(목록 바로 밑 칸)에서
+  // 이것도 깨지고, 깨진 자리에 또 이것을 그리기를 끝없이 되풀이해 앱이 멎는다.
+  return ConstrainedBox(
+    constraints: const BoxConstraints(maxHeight: 120),
+    child: Container(
       alignment: Alignment.center,
-      constraints: const BoxConstraints(maxHeight: 120),
       padding: const EdgeInsets.all(12),
       child: Text(
         kDebugMode ? '${details.exception}' : '이 부분을 표시하지 못했어요',
@@ -154,8 +154,15 @@ void main() async {
         textAlign: TextAlign.center,
         style: const TextStyle(fontSize: 12, color: Colors.grey),
       ),
-    );
-  };
+    ),
+  );
+}
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  DayWatch.start();
+
+  ErrorWidget.builder = brokenPart;
 
   try {
     // 1. 필수 로컬 데이터만 빠르게 로드(수십 ms)한 뒤 즉시 MyApp으로 진입한다.
@@ -538,6 +545,11 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     }
   }
 
+  /// 톺아보기를 해보는 중이면 뒤로가기는 화면이 아니라 그것부터 끝낸다.
+  @override
+  Future<bool> didPopRoute() async =>
+      GuideTourHost.hostKey.currentState?.stop() ?? false;
+
   /// 팝업(다이얼로그·바텀시트) 공통 모양.
   ///
   /// 화면마다 손으로 만든 팝업이 제각각이라 모서리 반경·배경색·버튼 모양이
@@ -698,8 +710,12 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
               ),
               themeMode: mode,
               // 홈 화면은 밑에서 먼저 뜨고, 그 위에 계절 로고가 한 번 써진 뒤 걷힌다.
-              builder: (context, child) =>
-                  SeasonSplash(child: child ?? const SizedBox.shrink()),
+              builder: (context, child) => SeasonSplash(
+                child: GuideTourHost(
+                  key: GuideTourHost.hostKey,
+                  child: child ?? const SizedBox.shrink(),
+                ),
+              ),
               home: RootNavigationScreen(key: RootNavigationScreen.navKey),
             );
           },

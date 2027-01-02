@@ -297,6 +297,29 @@ void main() {
     });
   });
 
+  // 글자 하나만 틀려도 지도가 통째로 안 열리는데, 앱은 조용히 기존 지도로 돌아간다.
+  test('앱에 담긴 지도 화면의 코드가 읽힌다', () {
+    final page = File('assets/map3d/index.html').readAsStringSync();
+    final dir = Directory.systemTemp.createTempSync('map3d');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final codes = RegExp(
+      r'<script([^>]*)>(.*?)</script>',
+      dotAll: true,
+    ).allMatches(page);
+    expect(codes, isNotEmpty);
+    for (final m in codes) {
+      final f = File('${dir.path}/a.${m[1]!.contains('module') ? 'mjs' : 'js'}')
+        ..writeAsStringSync(m[2]!);
+      final ProcessResult r;
+      try {
+        r = Process.runSync('node', ['--check', f.path]);
+      } on ProcessException {
+        return markTestSkipped('node가 없어 확인하지 못했다');
+      }
+      expect(r.exitCode, 0, reason: '${r.stderr}');
+    }
+  });
+
   test('앱에 담긴 지도 화면은 같은 판이고, 시세·연락처가 들어 있지 않다', () {
     final page = File('assets/map3d/index.html').readAsStringSync();
     expect(page, contains('FMT=$kMap3dFormat'));

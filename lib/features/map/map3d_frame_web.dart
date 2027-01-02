@@ -40,8 +40,53 @@ class Map3dFrame {
     web.window.location.origin.toJS,
   );
 
+  bool _interactive = true;
+
   /// 위에 앱 창이 덮이면 꺼 둔다. iframe은 덮여 있어도 누름을 가로챈다.
-  void setInteractive(bool on) => _frame?.style.pointerEvents = on ? 'auto' : 'none';
+  void setInteractive(bool on) {
+    _interactive = on; // iframe이 생기기 전에 불리기도 한다.
+    _frame?.style.pointerEvents = on ? 'auto' : 'none';
+  }
+
+  web.Element? _pressed;
+  Offset _pressedAt = Offset.zero;
+
+  /// 톺아보기가 도는 동안은 누름이 iframe 대신 앱으로 온다. 그것을 지도에 그대로 옮긴다.
+  void touch(PointerEvent e) {
+    final at = e.localPosition;
+    if (e is PointerDownEvent) {
+      _pressedAt = at;
+      _pressed = _frame?.contentDocument?.elementFromPoint(at.dx, at.dy);
+    }
+    final target = _pressed;
+    if (target == null) return;
+    target.dispatchEvent(
+      web.PointerEvent(
+        switch (e) {
+          PointerDownEvent() => 'pointerdown',
+          PointerMoveEvent() => 'pointermove',
+          PointerUpEvent() => 'pointerup',
+          _ => 'pointercancel',
+        },
+        web.PointerEventInit(
+          bubbles: true,
+          cancelable: true,
+          clientX: at.dx.round(),
+          clientY: at.dy.round(),
+          pointerId: 1,
+          isPrimary: true,
+        ),
+      ),
+    );
+    if (e is! PointerUpEvent && e is! PointerCancelEvent) return;
+    _pressed = null;
+    if (e is PointerUpEvent && (at - _pressedAt).distance < 8) {
+      _frame?.focus(); // contentWindow.focus는 지도 페이지의 focus(m)에 가려진다.
+      (target as web.HTMLElement)
+        ..focus()
+        ..click();
+    }
+  }
 
   void dispose() => web.window.removeEventListener('message', _listener);
 
@@ -53,6 +98,7 @@ class Map3dFrame {
         ..style.width = '100%'
         ..style.height = '100%'
         ..srcdoc = _html.toJS;
+      setInteractive(_interactive);
     },
   );
 }

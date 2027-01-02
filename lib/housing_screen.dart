@@ -72,6 +72,10 @@ class HousingFocusRequest {
   /// 강의실 요청일 때: 건물 안내 자료의 층 값([FloorData.floor])과 호실 글자.
   final dynamic floor;
   final String? room;
+
+  /// 고른 것 없이 3D 지도의 처음 모습으로(톺아보기).
+  const HousingFocusRequest.home() : this.building(null, 0);
+
   const HousingFocusRequest.building(this.buildingName, this.seq)
     : lat = null,
       lon = null,
@@ -501,6 +505,10 @@ class _HousingScreenState extends State<HousingScreen>
   void _onFocusRequest() {
     final r = widget.focusRequests?.value;
     if (r == null || !mounted || _loading) return;
+    if (r.buildingName == null && r.lat == null) {
+      unawaited(_show3D());
+      return;
+    }
     _applyFocus(r);
     if (_inline3D == null) return;
     setState(
@@ -1256,6 +1264,18 @@ class _HousingScreenState extends State<HousingScreen>
   Map3dMode? _inline3D;
   bool _inlineAuto = false; // 단추가 아니라 탭을 열면서 저절로 떴다
   Map<String, Object?>? _inlineFocus;
+
+  /// 톺아보기: 기존 지도로 돌아와 있으면 3D 지도를 다시 띄우고, 고른 것을 비운다.
+  Future<void> _show3D() async {
+    final mode = _inline3D ?? await _prepare3D();
+    if (!mounted || mode == Map3dMode.off) return;
+    Map3dScreen.clear();
+    setState(() {
+      _inline3D = mode;
+      _inlineAuto = true;
+      _inlineFocus = null;
+    });
+  }
 
   Widget _buildInline3D(Map3dMode mode) => Map3dScreen(
     data: _map3dData,
@@ -2875,6 +2895,7 @@ class _HousingScreenState extends State<HousingScreen>
                       overlayShape: SliderComponentShape.noOverlay,
                     ),
                     child: Slider(
+                      key: const ValueKey('tour-shadow-time'),
                       min: _sunTimes.sunrise.toDouble(),
                       max: _sunTimes.sunset.toDouble(),
                       divisions: ((_sunTimes.sunset - _sunTimes.sunrise) / 5)
@@ -3001,6 +3022,7 @@ class _HousingScreenState extends State<HousingScreen>
     return Padding(
       padding: const EdgeInsets.only(right: 6),
       child: GestureDetector(
+        key: const ValueKey('tour-house-favs'),
         onTap: () {
           setState(() {
             _onlyFavorites = !_onlyFavorites;

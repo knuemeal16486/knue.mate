@@ -321,6 +321,7 @@ class _ClubEventsScreenState extends State<ClubEventsScreen> {
     return GestureDetector(
       onTap: () => _showDetail(event, color, isDark),
       child: Container(
+        key: const ValueKey('tour-event'),
         height: 190,
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         decoration: BoxDecoration(
@@ -491,6 +492,7 @@ class _ClubEventsScreenState extends State<ClubEventsScreen> {
     return GestureDetector(
       onTap: () => _showDetail(event, color, isDark),
       child: Container(
+        key: const ValueKey('tour-event'),
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         decoration: BoxDecoration(
           color: Theme.of(context).cardColor,

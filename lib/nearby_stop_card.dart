@@ -335,6 +335,7 @@ class NearbyStopCardState extends State<NearbyStopCard> with WidgetsBindingObser
               child: Material(
                 type: MaterialType.transparency,
                 child: InkWell(
+                  key: const ValueKey('tour-nearby-stop'),
                   onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(builder: (_) => BusStopScreen(stop: stop.ref))),
                   child: Text(
@@ -372,6 +373,7 @@ class NearbyStopCardState extends State<NearbyStopCard> with WidgetsBindingObser
                   Padding(
                     padding: const EdgeInsets.only(right: 6),
                     child: ChoiceChip(
+                      key: ValueKey('tour-nearby-${_stops.indexOf(s)}'),
                       visualDensity: VisualDensity.compact,
                       label: Text(
                         [

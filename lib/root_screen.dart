@@ -47,7 +47,9 @@ class RootNavigationScreen extends StatefulWidget {
 
   /// 탭을 옮긴다. 아직 화면이 안 만들어졌거나(앱이 막 켜지는 중) 그 탭을
   /// 숨겨 뒀으면 false — 호출부가 나중에 다시 시도할지 정할 수 있게 한다.
-  static bool switchTab(AppTab tab, {int? subTabIndex}) {
+  /// [fresh]면 식단 탭을 처음 연 모습(오늘의 지금 끼니)으로 되돌린다. 이 탭은 떠나도
+  /// 살아 있어서 그냥 옮기면 지난번에 보던 주간 표나 다른 날짜가 나온다.
+  static bool switchTab(AppTab tab, {int? subTabIndex, bool fresh = false}) {
     final state = navKey.currentState;
     if (state == null) return false;
     final index = PreferencesService.tabOrder.value.indexOf(tab);
@@ -55,6 +57,7 @@ class RootNavigationScreen extends StatefulWidget {
     if (tab == AppTab.bus && subTabIndex != null) {
       busSubTabRequest.value = (tabIndex: subTabIndex, seq: ++_subTabSeq);
     }
+    if (tab == AppTab.meal && fresh) state._renewMeal();
     state._onTabTapped(index);
     return true;
   }
@@ -90,6 +93,10 @@ class RootNavigationScreenState extends State<RootNavigationScreen>
 
   /// 마지막으로 뒤로가기를 누른 시각. 2초 안에 다시 누르면 진짜로 종료한다.
   DateTime? _lastBackPress;
+
+  /// 바뀌면 식단 탭을 새로 만든다.
+  int _mealRun = 0;
+  void _renewMeal() => setState(() => _mealRun++);
 
   @override
   void initState() {
@@ -281,7 +288,7 @@ class RootNavigationScreenState extends State<RootNavigationScreen>
       case AppTab.home:
         return const HomeScreen();
       case AppTab.meal:
-        return const MealTabPage();
+        return MealTabPage(key: ValueKey(_mealRun));
       case AppTab.bus:
         return const BusAppScreen();
       case AppTab.run:

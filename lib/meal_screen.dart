@@ -542,6 +542,7 @@ class _TodayMealPageState extends State<TodayMealPage>
                   icon: Icon(Icons.favorite_border, color: onBrand),
                 ),
                 IconButton(
+                  tooltip: '식사 시간 알림',
                   onPressed: _handleAlarmToggle,
                   iconSize: 20,
                   visualDensity: VisualDensity.compact,
@@ -753,6 +754,7 @@ class _TodayMealPageState extends State<TodayMealPage>
                 _ErrorCard(message: _error!, onRetry: fetchMeals)
               else
                 GestureDetector(
+                  key: const ValueKey('tour-meal-card'),
                   behavior: HitTestBehavior.translucent,
                   onHorizontalDragEnd: (details) {
                     final v = details.primaryVelocity ?? 0;
@@ -1477,6 +1479,8 @@ class _WeeklyMealPageState extends State<WeeklyMealPage>
                     ),
                     Expanded(
                       child: GestureDetector(
+                        // 글자 사이 빈틈을 눌러도 이번 주로 돌아온다.
+                        behavior: HitTestBehavior.opaque,
                         onTap: isThisWeek ? null : _goThisWeek,
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
@@ -2856,6 +2860,9 @@ class _MealDetailCardState extends State<_MealDetailCard> {
                             Material(
                               color: Colors.transparent,
                               child: InkWell(
+                                key: summary.hasRatings
+                                    ? const ValueKey('tour-rating-average')
+                                    : null,
                                 borderRadius: BorderRadius.circular(10),
                                 onTap: summary.hasRatings
                                     ? () => setDialogState(
@@ -3276,6 +3283,7 @@ class _MealDetailCardState extends State<_MealDetailCard> {
                               Material(
                                 color: Colors.transparent,
                                 child: InkWell(
+                                  key: const ValueKey('tour-meal-rating'),
                                   onTap: _showRatingDialog,
                                   borderRadius: BorderRadius.circular(12),
                                   child: Container(
@@ -3450,6 +3458,9 @@ class _MealDetailCardState extends State<_MealDetailCard> {
                         final isBold = _boldItemIndex == idx;
 
                         return GestureDetector(
+                          key: idx == 0
+                              ? const ValueKey('tour-meal-menu')
+                              : null,
                           onTap: () {
                             setState(() {
                               if (_boldItemIndex == idx) {

@@ -284,6 +284,7 @@ class _Block extends StatelessWidget {
     final color = courseColor(course.colorIndex, isDark);
     final place = [?slot.buildingName, ?slot.room].join(' '); // 에타처럼 건물과 호실을 같이
     return Material(
+      key: slot.buildingName == null ? null : const ValueKey('tour-class-on-map'),
       color: color.withValues(alpha: isDark ? 0.32 : 0.16),
       borderRadius: BorderRadius.circular(6),
       clipBehavior: Clip.antiAlias,

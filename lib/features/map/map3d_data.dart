@@ -7,7 +7,7 @@
 library;
 
 import 'dart:convert';
-import 'dart:ui' show Offset;
+import 'dart:ui' show Offset, Rect;
 
 import '../../admin_staff_data.dart';
 import '../../building_data.dart';
@@ -260,7 +260,7 @@ Map<String, Object?>? map3dFocus({
 String map3dCall(Map<String, Object?> message) => 'KNUE(${jsonEncode(message)})';
 
 /// 지도가 앱에 하는 말.
-enum Map3dEventType { hello, loading, ready, full, select, open, close, me, way, fail, other }
+enum Map3dEventType { hello, loading, ready, full, select, open, close, me, way, spot, fail, other }
 
 class Map3dEvent {
   final Map3dEventType type;
@@ -282,6 +282,9 @@ class Map3dEvent {
   final int way;
   final List<Offset> from, to;
 
+  /// `spot`: 톺아보기가 물은 것의 자리(지도 화면 왼쪽 위부터). 안 보이면 null.
+  final Rect? spot;
+
   const Map3dEvent(
     this.type, {
     this.buildingId,
@@ -292,6 +295,7 @@ class Map3dEvent {
     this.way = 0,
     this.from = const [],
     this.to = const [],
+    this.spot,
   });
 
   static List<Offset> _points(Object? v) {
@@ -334,6 +338,14 @@ class Map3dEvent {
           way: m['id'] is int ? m['id'] as int : 0,
           from: _points(m['a']),
           to: _points(m['b']),
+        ),
+        'spot' => Map3dEvent(
+          Map3dEventType.spot,
+          spot: switch (m['r']) {
+            [final num x, final num y, final num w, final num h] =>
+              Rect.fromLTWH(x + 0.0, y + 0.0, w + 0.0, h + 0.0),
+            _ => null,
+          },
         ),
         'fail' => Map3dEvent(Map3dEventType.fail, reason: '${m['why']}'),
         _ => const Map3dEvent(Map3dEventType.other),

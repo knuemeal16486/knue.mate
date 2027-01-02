@@ -10,6 +10,7 @@ class Map3dFrame {
 
   void send(String json) {}
   void setInteractive(bool on) {}
+  void touch(PointerEvent e) {}
   void dispose() {}
   Widget build() => const SizedBox.shrink();
 }

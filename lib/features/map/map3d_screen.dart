@@ -104,11 +104,29 @@ class Map3dScreen extends StatefulWidget {
     this.onOpen,
   });
 
+  static _Map3dScreenState? _live;
+
+  /// 지도가 화면에 올라와 있다 / 다 받아서 그리고 있다.
+  static bool get live => _live != null;
+  static bool get ready => _live?._drawing ?? false;
+
+  /// 톺아보기가 도는 동안. 브라우저에서는 iframe이 누름을 가로채서, 앱이 받아 옮겨 줘야 한다.
+  static final guided = ValueNotifier(false);
+
+  /// 톺아보기: 지도 안에서 [q]가 지금 있는 자리(앱 화면 기준). `#`·`.`·`[`로 시작하면
+  /// CSS 선택자, 아니면 그 글자가 든 단추. 지도가 안 보이거나 없으면 null.
+  static Future<Rect?> rectOf(String q) async => _live?._rectOf(q);
+
+  /// 톺아보기: 고르고 찾던 것을 비우고 처음 모습으로.
+  static void clear() => _live?._call({'t': 'home'});
+
   @override
   State<Map3dScreen> createState() => _Map3dScreenState();
 }
 
 class _Map3dScreenState extends State<Map3dScreen> with WidgetsBindingObserver {
+  final _view = GlobalKey();
+  Completer<Rect?>? _spot;
   WebViewController? _web;
   Map3dFrame? _frame; // 브라우저에서만
   bool _alive = false; // 지도가 hello를 보냈다
@@ -145,6 +163,8 @@ class _Map3dScreenState extends State<Map3dScreen> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     widget.revision.addListener(_sendData);
+    Map3dScreen._live = this;
+    Map3dScreen.guided.addListener(_syncTouch);
   }
 
   @override
@@ -154,6 +174,8 @@ class _Map3dScreenState extends State<Map3dScreen> with WidgetsBindingObserver {
         TickerMode.valuesOf(context).enabled && (ModalRoute.isCurrentOf(context) ?? true);
     if (_shown != shown) {
       _shown = shown;
+      // 홈의 자취방에서 지도를 하나 더 열었다 닫으면 이 자리가 비어 있다.
+      if (shown) Map3dScreen._live = this;
       _syncPause();
     }
     final dark = Theme.of(context).brightness == Brightness.dark;
@@ -175,6 +197,8 @@ class _Map3dScreenState extends State<Map3dScreen> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    if (identical(Map3dScreen._live, this)) Map3dScreen._live = null;
+    Map3dScreen.guided.removeListener(_syncTouch);
     _watchdog?.cancel();
     _locator.dispose();
     _frame?.dispose();
@@ -200,6 +224,7 @@ class _Map3dScreenState extends State<Map3dScreen> with WidgetsBindingObserver {
           onMessage: (m) => _on(Map3dEvent.parse(m)),
         ),
       );
+      _syncTouch();
       _watch(_helloWait);
       return;
     }
@@ -285,6 +310,8 @@ class _Map3dScreenState extends State<Map3dScreen> with WidgetsBindingObserver {
         e.on ? unawaited(_locator.start(ask: e.ask)) : _locator.stop();
       case Map3dEventType.way:
         _call(map3dWay(e.way, widget.route(e.from, e.to)));
+      case Map3dEventType.spot:
+        if (!(_spot?.isCompleted ?? true)) _spot!.complete(e.spot);
       case Map3dEventType.fail:
         // 인터넷이 없거나 꺼 둔 것은 폰 탓이 아니다. 그리기가 멈춘 것만 남긴다.
         _broken = e.reason == 'lost';
@@ -337,6 +364,20 @@ class _Map3dScreenState extends State<Map3dScreen> with WidgetsBindingObserver {
     unawaited(_web?.runJavaScript(map3dCall(m)));
   }
 
+  Future<Rect?> _rectOf(String q) async {
+    if (!_alive || !_shown || !_active) return null;
+    final answer = _spot = Completer<Rect?>();
+    _call({'t': 'spot', 'q': q});
+    final r = await answer.future.timeout(
+      const Duration(seconds: 1),
+      onTimeout: () => null,
+    );
+    final box = _view.currentContext?.findRenderObject();
+    return r == null || box is! RenderBox
+        ? null
+        : r.shift(box.localToGlobal(Offset.zero));
+  }
+
   void _sendData() {
     if (!_alive || !mounted) return;
     final data = widget.data();
@@ -356,11 +397,17 @@ class _Map3dScreenState extends State<Map3dScreen> with WidgetsBindingObserver {
     _syncPause(gps: on || state != AppLifecycleState.inactive);
   }
 
+  void _syncTouch() => _frame?.setInteractive(_shown && !Map3dScreen.guided.value);
+
+  void _touch(PointerEvent e) {
+    if (Map3dScreen.guided.value) _frame?.touch(e);
+  }
+
   /// 안 보이는 동안 지도 그리기와 GPS를 쉰다.
   void _syncPause({bool gps = true}) {
     final on = _active && _shown;
     _call({'t': 'pause', 'on': !on});
-    _frame?.setInteractive(_shown);
+    _syncTouch();
     if (gps) _locator.pause(!on);
     // 잠깐 나간 사이 받기가 느려진 것은 멈춘 게 아니다. 돌아온 때부터 다시 기다린다.
     if (_drawing || (_web == null && _frame == null)) return;
@@ -387,11 +434,20 @@ class _Map3dScreenState extends State<Map3dScreen> with WidgetsBindingObserver {
             : const Color(0xFFCFE3E8),
         body: SafeArea(
           bottom: false,
-          child: frame != null
-              ? frame.build()
-              : web == null
-              ? const Center(child: CircularProgressIndicator())
-              : WebViewWidget(controller: web),
+          child: KeyedSubtree(
+            key: _view,
+            child: frame != null
+                ? Listener(
+                    onPointerDown: _touch,
+                    onPointerMove: _touch,
+                    onPointerUp: _touch,
+                    onPointerCancel: _touch,
+                    child: frame.build(),
+                  )
+                : web == null
+                ? const Center(child: CircularProgressIndicator())
+                : WebViewWidget(controller: web),
+          ),
         ),
       ),
     );

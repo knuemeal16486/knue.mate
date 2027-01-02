@@ -25,6 +25,9 @@ class _MealFavoritesSheetState extends State<_MealFavoritesSheet> {
   List<String>? _menus;
   Set<String> _picked = {};
 
+  /// 톺아보기가 짚을 메뉴. 이미 고른 것을 짚으면 누를 때 풀린다.
+  String? _tourMenu;
+
   @override
   void initState() {
     super.initState();
@@ -38,6 +41,7 @@ class _MealFavoritesSheetState extends State<_MealFavoritesSheet> {
     setState(() {
       _menus = distinctMenus(days);
       _picked = picked;
+      _tourMenu = _menus!.where((m) => !picked.contains(m)).firstOrNull;
     });
   }
 
@@ -86,6 +90,9 @@ class _MealFavoritesSheetState extends State<_MealFavoritesSheet> {
                 children: [
                   for (final m in menus)
                     CheckboxListTile(
+                      key: m == _tourMenu
+                          ? const ValueKey('tour-fav-menu')
+                          : null,
                       dense: true,
                       contentPadding: EdgeInsets.zero,
                       title: Text(m),

@@ -514,6 +514,9 @@ class MealWeekGrid extends StatelessWidget {
         ),
       ),
       child: InkWell(
+        key: DateUtils.isSameDay(d, rows.first.date)
+            ? const ValueKey('tour-week-meal')
+            : null,
         borderRadius: BorderRadius.circular(14),
         onTap: () {
           if (onTapMeal != null) {

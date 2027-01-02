@@ -94,6 +94,15 @@ class HousingListView extends StatelessWidget {
       getBuilding: (b) => b,
       getName: _displayName,
     );
+    // 톺아보기가 짚을 집. 번호와 시세가 있어야 상세에서 해볼 것이 있다.
+    final full = sorted.indexWhere(
+      (b) =>
+          summaries[b.id]?.avgRent != null &&
+          (overrides[b.id]?.landlordPhone ?? '').isNotEmpty,
+    );
+    final tourAt = full < 0 ? 0 : full;
+    // 찜한 집의 하트를 짚으면 누를 때 찜이 풀린다.
+    final tourHeart = sorted.indexWhere((b) => !favoriteIds.contains(b.id));
 
     return Column(
       children: [
@@ -242,6 +251,7 @@ class HousingListView extends StatelessWidget {
                     final monthly = s.avgMonthlyTotal ?? s.avgRent;
 
                     return InkWell(
+                      key: index == tourAt ? const ValueKey('tour-house') : null,
                       onTap: () => onTapBuilding(b),
                       borderRadius: BorderRadius.circular(16),
                       child: Container(
@@ -328,6 +338,7 @@ class HousingListView extends StatelessWidget {
                                     onPressed: () => onShowOnMap!(b),
                                   ),
                                 GestureDetector(
+                                  key: index == tourHeart ? const ValueKey('tour-house-heart') : null,
                                   onTap: () => onToggleFavorite(b.id),
                                   child: Padding(
                                     padding: const EdgeInsets.only(left: 4),

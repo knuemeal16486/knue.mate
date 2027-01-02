@@ -249,6 +249,7 @@ class _HousingFilterSheetState extends State<HousingFilterSheet> {
                     ),
                     const Spacer(),
                     FilledButton(
+                      key: const ValueKey('tour-house-filter'),
                       onPressed: () => Navigator.pop(context, _f),
                       style: FilledButton.styleFrom(
                         padding: const EdgeInsets.symmetric(

@@ -190,7 +190,7 @@ void main() {
 
   testWidgets('작은 화면에서 글자를 크게 키워도 넘치지 않는다', (tester) async {
     tester.view
-      ..physicalSize = const Size(320, 60000)
+      ..physicalSize = const Size(320, 90000)
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(

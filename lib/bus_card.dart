@@ -164,6 +164,7 @@ class BusCard extends StatelessWidget {
     return Semantics(
       label: "버스 ${bus.number}, $directionSubText, $remainText, $etaText",
       child: AnimatedScaleButton(
+        key: const ValueKey('tour-bus-card'),
         onTap: () => _showRouteDetail(context),
         scaleFactor: 0.96,
         child: KnueCard(
@@ -1315,6 +1316,7 @@ class _RouteDetailSheetState extends State<_RouteDetailSheet> {
                               return Material(
                                 type: MaterialType.transparency,
                                 child: InkWell(
+                                key: const ValueKey('tour-route-stop'),
                                 onLongPress: () {
                                   _toggleFavStop(stopName);
                                 },

@@ -55,4 +55,36 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('2학기 중간고사'), findsWidgets);
   });
+
+  // 창을 닫으면 키보드도 내려가서, 사라지는 중인 입력칸이 한 번 더 그려진다.
+  for (final (name, field) in [
+    ('선택한 날짜에 개인 메모·일정 기록', '일정 제목 입력'),
+    ('시험·과제·종강까지 남은 날 카운트다운', '제목 입력'),
+  ]) {
+    testWidgets('$field 창이 닫히는 동안 다시 그려도 깨지지 않는다', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await initializeDateFormatting('ko_KR');
+      await CalendarCache.save(2026, const []);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pumpWidget(
+        MaterialApp(home: CalendarScreen(initialDate: DateTime(2026, 10, 1))),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.tap(find.byTooltip('일정·D-day 추가'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(name));
+      await tester.pumpAndSettle();
+      tester.view.viewInsets = const FakeViewPadding(bottom: 600);
+      await tester.pumpAndSettle();
+      expect(find.text(field), findsOneWidget);
+      await tester.tap(find.text('취소'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 30));
+      tester.view.viewInsets = FakeViewPadding.zero;
+      await tester.pump(const Duration(milliseconds: 30));
+      expect(tester.takeException(), isNull);
+      await tester.pumpAndSettle();
+      expect(find.text(field), findsNothing);
+    });
+  }
 }

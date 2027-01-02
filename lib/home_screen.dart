@@ -127,8 +127,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   bool _clubError = false;
   List<ClubEvent> _clubEvents = const [];
 
-  // 강내면 실시간 날씨
-  KnueWeatherInfo? _weather;
+  // 강내면 실시간 날씨. 받아 오는 것은 홈이지만 다른 탭과 같은 값을 본다.
+  KnueWeatherInfo? get _weather => currentWeatherNotifier.value;
   final ValueNotifier<WeatherBurst?> _weatherBurst = ValueNotifier(null);
   DateTime _lastBurstAt = DateTime.fromMillisecondsSinceEpoch(0);
   int _burstSeed = 0;
@@ -171,6 +171,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     MealCache.revision.addListener(_loadMeal);
     CalendarCache.revision.addListener(_loadUpcoming);
     FavoriteService.favoritesNotifier.addListener(_onBusFavoritesChanged);
+    currentWeatherNotifier.addListener(_onWeather);
   }
 
   @override
@@ -193,8 +194,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     MealCache.revision.removeListener(_loadMeal);
     CalendarCache.revision.removeListener(_loadUpcoming);
     FavoriteService.favoritesNotifier.removeListener(_onBusFavoritesChanged);
+    currentWeatherNotifier.removeListener(_onWeather);
     super.dispose();
   }
+
+  void _onWeather() => setState(() {});
 
   DateTime _loadedAt = DateTime.now();
 
@@ -641,7 +645,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       if (!mounted || info == null) return;
       currentWeatherNotifier.value = info;
       setState(() {
-        _weather = info;
         _greeting = pickGreeting(
           DateTime.now(),
           weather: info,
@@ -917,6 +920,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                   ),
                                 ),
                                 KnueFlipNumber(
+                                  key: const ValueKey('tour-temp'),
                                   value: _weather!.temp.round(),
                                   suffix: "°",
                                   textStyle: TextStyle(
@@ -954,6 +958,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ),
                 const SizedBox(height: 4),
                 GreetingText(
+                  key: const ValueKey('tour-greeting'),
                   _remoteGreeting ?? _greeting,
                   style: TextStyle(
                     fontSize: 24,
@@ -1435,6 +1440,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   Widget _buildUpcomingInsetGroup(Color themeClr, bool isDark) {
     return KnueCard(
+      key: const ValueKey('tour-upcoming'),
       isDark: isDark,
       child: _upcomingLoading
           ? const _AppleLoading()

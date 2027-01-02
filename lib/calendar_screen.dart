@@ -184,8 +184,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
         ],
       ),
     );
+    // 창이 사라지는 동안 입력칸이 아직 쓰고 있어 여기서 dispose하면 안 된다.
     final title = controller.text.trim();
-    controller.dispose();
     if (result == true && title.isNotEmpty) {
       final event = PersonalEvent(
         id: DateTime.now().millisecondsSinceEpoch.toString(),
@@ -259,8 +259,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
         );
       },
     );
+    // 창이 사라지는 동안 입력칸이 아직 쓰고 있어 여기서 dispose하면 안 된다.
     final title = controller.text.trim();
-    controller.dispose();
     if (result == true && title.isNotEmpty) {
       final item = DdayItem(
         id: DateTime.now().millisecondsSinceEpoch.toString(),
@@ -571,6 +571,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
   /// 시험인지 방학인지 알 길이 없다.
   Widget _buildLegend(bool isDark) {
     return Padding(
+      key: const ValueKey('tour-calendar-legend'),
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: Wrap(
         spacing: 12,

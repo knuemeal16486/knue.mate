@@ -191,6 +191,7 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen> {
                     children: [
                       Expanded(
                         child: Slider(
+                          key: const ValueKey('tour-widget-alpha'),
                           value: _localTransparency,
                           min: 0.0,
                           max: 0.8,

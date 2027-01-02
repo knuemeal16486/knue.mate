@@ -181,8 +181,8 @@ class _CampusMapScreenState extends State<CampusMapScreen>
         ],
       ),
     );
+    // 창이 사라지는 동안 입력칸이 아직 쓰고 있어 여기서 dispose하면 안 된다.
     final typed = controller.text;
-    controller.dispose();
     if (ok != true) return;
     // 맞는지는 서버가 판단한다 — 앱은 정답을 갖고 있지 않다.
     final result = await AdminAuthService.unlock(typed);

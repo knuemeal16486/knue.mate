@@ -473,7 +473,7 @@ $('qx').addEventListener('click',()=>{$('q').value='';if(A){sel=null;floor=null;
 $('all').addEventListener('click',()=>{hint();fly(...ALL())});$('north').addEventListener('click',()=>{hint();goal={x:tx,z:tz,y:ty,dist,yaw:0,pit};dirty=true});
 addEventListener('keydown',e=>{if(e.key==='Escape')way?wayEnd():sel&&close()});
 /* ───── 앱 연결 ───── 앱(knue.mate) 안에서 열리면 window.KnueMap 통로가 있다. 없으면 그냥 웹 화면이다.
-   앱 → 지도 : KNUE({t:'data'|'focus'|'theme'|'pause'|'back'|'me', ...})   지도 → 앱 : say('hello'|'ready'|'sel'|'open'|'close'|'me'|'fail', {...}) */
+   앱 → 지도 : KNUE({t:'data'|'focus'|'theme'|'pause'|'back'|'me'|'spot', ...})   지도 → 앱 : say('hello'|'ready'|'sel'|'open'|'close'|'me'|'spot'|'fail', {...}) */
 const APP=window.KnueMap||null,FMT=2;
 const say=(t,o)=>{try{APP&&APP.postMessage(JSON.stringify({t,...o}))}catch{}};
 let MF=null,store=null,gotB=0,SHAPE=null,fed=null,feedUp;const firstFeed=new Promise(f=>feedUp=f),T0=performance.now();
@@ -528,6 +528,14 @@ function focus(m){
   if(m.n){const n=m.n.replace(/\s/g,''),b=A.B.find(b=>b.n.replace(/\s/g,'')===n);if(b){const has=m.f!=null&&b.f&&b.f.find(f=>f[0]===m.f);let r=null;if(has&&m.r)for(const[,rs]of has[1])for(const x of rs)if(!r&&x[0].replace('호','')===String(m.r).replace('호',''))r=x[0]+'|'+x[1];return choose(b,has?m.f:null,r),true}}
   if(m.x!=null){const[x,z]=at(m.x,m.y);fly(x,z,240,yaw,40);return true}
   if(m.mode){mode=m.mode;fold(false);if(mode==='h')setZone('');else paint()}}
+/* 톺아보기의 물결이 일 자리. q : CSS 선택자(#·.·[) 또는 단추 글자. 목록 밖으로 밀려 있으면 데려온다 */
+const spotAt=q=>{if(!ready||!A)return null;
+  const name=e=>(e.getAttribute('aria-label')||e.textContent).replace(/\p{Co}/gu,'').replace(/\s+/g,' ').trim(),box=e=>{const r=e.getBoundingClientRect();return[r.x,r.y,r.width,r.height]},
+    hit=(e,[x,y,w,h])=>{const o=document.elementFromPoint(x+w/2,y+h/2);return!!w&&!!o&&e.contains(o)};
+  const all=/^[#.[]/.test(q)?[...document.querySelectorAll(q)]:[...document.querySelectorAll('button,a,summary,label')].filter(e=>name(e).startsWith(q)).sort((a,b)=>(name(a)!==q)-(name(b)!==q));
+  if(q==='#cv'){const s=$('sheet').getBoundingClientRect().top,t=$('seg').getBoundingClientRect().bottom+8;return innerWidth<860?[0,t,innerWidth,s-t]:[384,0,innerWidth-384,innerHeight]}   /* 지도에서 목록에 안 덮인 곳 */
+  for(const e of all){if(!hit(e,box(e))&&$('body').contains(e))e.scrollIntoView({block:'center',inline:'center'});const r=box(e);if(hit(e,r))return r}
+  return null};
 let wish=null,paused=false;
 window.KNUE=m=>{
   if(m.t==='data'){fed=m;feedUp();if(A&&SHAPE){const was=sel;A=join(m);wire();fac=fac&&A.F.find(f=>f.n===fac.n)||null;const re=w=>w&&[...A.B,...A.H,...A.F,...A.P].find(o=>key(o)===key(w)&&!o.p===!w.p)||null;sel=re(was);if(way&&way.back)way.back[0]=re(way.back[0]);if(sel&&floor!=null&&!(sel.f||[]).some(f=>f[0]===floor))floor=null;const y=$('body').scrollTop;paint();$('body').scrollTop=y}}
@@ -536,6 +544,8 @@ window.KNUE=m=>{
   else if(m.t==='theme')document.documentElement.dataset.theme=m.dark?'dark':'light';
   else if(m.t==='pause'){const w=paused;paused=!!m.on;if(w&&!paused){dirty=true;requestAnimationFrame(tick)}}
   else if(m.t==='way')wayOn(m);
+  else if(m.t==='spot')say('spot',{r:spotAt(m.q)});
+  else if(m.t==='home'){if(A){seMenu(false);way=sel=floor=hit=fac=null;zoneF='';mode='c';$('q').value='';$('q').blur();dirty=true;paint();fold(!wide())}}   /* 톺아보기를 시작할 때 : 고르고 찾던 것을 비운다 */
   else if(m.t==='back'){if(way)wayEnd();else if(sel)close();else if($('q').value){$('q').value='';$('q').blur();paint()}else say('close')}};
 if(APP){document.documentElement.classList.add('app');$('bk').hidden=false;$('bk').addEventListener('click',()=>say('close'))}
 /* 폰이 힘들어하면 한 단계씩 가볍게 : 해상도, 가까운 나무, 가까운 그림. 다음에 열 때도 이어 간다 */

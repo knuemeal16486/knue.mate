@@ -488,6 +488,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                 // 오밀조밀하고 콤팩트한 중앙 정렬 Wrap 레이아웃
                                 child: Center(
                                   child: Wrap(
+                                    key: const ValueKey('tour-colors'),
                                     alignment: WrapAlignment.center,
                                     spacing: 10,
                                     runSpacing: 10,
@@ -1180,6 +1181,7 @@ class _RainbowModeTile extends StatelessWidget {
           ),
         ),
         Switch.adaptive(
+          key: const ValueKey('tour-rainbow'),
           value: isOn,
           onChanged: (v) => _handleToggle(context, v),
         ),

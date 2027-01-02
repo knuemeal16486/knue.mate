@@ -1955,6 +1955,7 @@ class _BusAppScreenState extends State<BusAppScreen>
                       child: Row(
                         children: [
                           _AnimatedPersonIcon(
+                            key: isNext ? const ValueKey('tour-next-bus') : null,
                             icon: statusIcon,
                             color: isNext
                                 ? (isDark
@@ -2497,6 +2498,7 @@ class _AnimatedPersonIcon extends StatefulWidget {
   final bool isRunning;
 
   const _AnimatedPersonIcon({
+    super.key,
     required this.icon,
     required this.color,
     required this.size,
