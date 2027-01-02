@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:knue_mate/features/motion/knue_motion.dart';
 import 'package:knue_mate/features/splash/halloween_bats.dart';
 import 'package:knue_mate/features/splash/season_splash.dart';
 
@@ -250,6 +251,69 @@ void main() {
     await tester.tapAt(const Offset(20, 20));
     await tester.pumpAndSettle();
     expect(find.byType(HalloweenBats), findsNothing);
+  });
+
+  // 한 번만 도는 그림은 기억에 남아 있으면 다시 틀 때 다 쓴 마지막 장만 나온다.
+  testWidgets('걷히면 그림을 잊어 다음에 처음부터 다시 쓴다', (tester) async {
+    final cache = PaintingBinding.instance.imageCache
+      ..clear()
+      ..clearLiveImages();
+    await tester.pumpWidget(app());
+    // 첫 장은 화면을 그릴 때 나온다.
+    for (var i = 0; i < 50 && cache.currentSize == 0; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+    expect(cache.currentSize, 1);
+    await tester.tapAt(const Offset(20, 20));
+    await tester.pumpAndSettle();
+    expect(find.byType(Image), findsNothing);
+    expect(cache.currentSize, 0);
+    expect(cache.liveImageCount, 0);
+  });
+
+  // 아이폰의 '동작 줄이기'는 disableAnimations가 아니라 reduceMotion으로만 온다.
+  testWidgets("아이폰의 '동작 줄이기'에서도 나오지 않는다", (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(reduceMotion: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => ObeyReduceMotion(
+          child: SeasonSplash(now: DateTime(2027, 7), child: child!),
+        ),
+        home: const Text('홈'),
+      ),
+    );
+    expect(find.byType(Image), findsNothing);
+    expect(
+      MediaQuery.disableAnimationsOf(tester.element(find.text('홈'))),
+      isTrue,
+    );
+    expect(
+      File('lib/main.dart').readAsStringSync(),
+      contains('ObeyReduceMotion('),
+    );
+  });
+
+  // 글씨가 비치면 뒤로 나는 박쥐가 글자 안에 보인다.
+  testWidgets('밝은 할로윈 글씨는 비치지 않는다', (tester) async {
+    final alpha = (await tester.runAsync(() async {
+      final codec = await ui.instantiateImageCodec(
+        File('assets/splash/splash_halloween_light.webp').readAsBytesSync(),
+      );
+      late ui.Image last;
+      for (var i = 0; i < codec.frameCount; i++) {
+        last = (await codec.getNextFrame()).image;
+      }
+      final rgba = (await last.toByteData())!.buffer.asUint8List();
+      return [for (var i = 3; i < rgba.length; i += 4) rgba[i]];
+    }))!;
+    final ink = alpha.where((a) => a > 100).length;
+    final solid = alpha.where((a) => a > 235).length;
+    expect(solid / ink, greaterThan(0.8));
   });
 
   testWidgets('동작 줄이기가 켜져 있으면 나오지 않는다', (tester) async {

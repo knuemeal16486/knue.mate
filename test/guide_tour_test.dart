@@ -577,7 +577,28 @@ void main() {
     final splash = tester.widget<SeasonSplash>(find.byType(SeasonSplash));
     expect(splash.now!.month, 10);
     host().stop();
-    await wait(tester, 6000); // 틀던 시작 화면이 걷힌다
+    await wait(tester, 100);
+    expect(find.byType(SeasonSplash), findsNothing, reason: '그만두면 바로 걷힌다');
+  });
+
+  testWidgets('시작 화면 해보기에서 건너뛰면 다음 그림이 바로 나온다', (tester) async {
+    await open(tester, Center(child: press('가', () {})));
+    host().start(
+      item,
+      test: const GuideTour(TourFrom.splash, [
+        TourStep(Spot.key('splash'), '봄'),
+        TourStep(Spot.key('splash'), '여름'),
+      ]),
+    );
+    await wait(tester);
+    await tester.tap(find.text('건너뛰기'));
+    await wait(tester, 300);
+    expect(
+      tester.widget<SeasonSplash>(find.byType(SeasonSplash)).now!.month,
+      7,
+    );
+    host().stop();
+    await tester.pumpAndSettle();
   });
 
   testWidgets('3D 지도가 안 열리면 까닭을 말하고 처음부터 다시 열어 볼 수 있다', (tester) async {

@@ -62,10 +62,7 @@ const List<_Bat> _bats = [
       (1.35, 1.25, -1.30, 0.15),
       (1.80, 0.1, -1.65, 0.12),
       (2.25, -1.3, -1.20, 0.13),
-      (2.70, -1.45, 0.5, 0.15),
-      (3.15, -0.3, 1.4, 0.16),
-      (3.65, 1.3, 1.6, 0.15),
-      (4.15, 2.4, 0.8, 0.13),
+      (2.70, -2.4, -0.5, 0.13),
     ],
     beat: 5.2,
     front: false,
@@ -78,9 +75,7 @@ const List<_Bat> _bats = [
       (1.55, 1.45, -0.95, 0.14),
       (2.00, 0.6, -1.5, 0.12),
       (2.45, -0.7, -1.75, 0.11),
-      (2.90, -1.6, -0.9, 0.12),
-      (3.40, -1.5, 0.9, 0.14),
-      (3.90, -0.5, 2.3, 0.13),
+      (2.90, -2.3, -1.5, 0.11),
     ],
     beat: 5.6,
     front: false,
@@ -93,25 +88,9 @@ const List<_Bat> _bats = [
       (1.70, -1.35, 1.05, 0.16),
       (2.20, -0.1, 1.45, 0.14),
       (2.65, 1.2, 1.25, 0.14),
-      (3.10, 1.55, -0.2, 0.14),
-      (3.55, 0.9, -1.6, 0.13),
-      (4.05, 0.2, -2.3, 0.11),
+      (3.00, 2.4, 1.0, 0.13),
     ],
     beat: 5.0,
-    front: false,
-  ),
-  _Bat(
-    [
-      (0.48, 2.3, -1.15, 0.10),
-      (1.00, 0.9, -0.85, 0.13),
-      (1.48, -0.4, 0.1, 0.14),
-      (1.95, -1.3, 1.25, 0.15),
-      (2.45, -0.5, 1.7, 0.13),
-      (2.95, 0.7, 1.6, 0.13),
-      (3.45, 1.6, 0.7, 0.14),
-      (3.95, 2.4, -0.6, 0.13),
-    ],
-    beat: 5.4,
     front: false,
   ),
   // 코앞을 가로지르는 큰 것 둘
@@ -135,12 +114,12 @@ const List<_Bat> _bats = [
       (1.40, -1.5, -1.2, 0.23),
       (1.75, -1.5, 0.1, 0.22),
     ],
-    home: (2.20, -0.84, -0.86, 0.20),
+    home: (2.20, -0.95, -0.86, 0.17),
     beat: 4.6,
   ),
   _Bat(
     [
-      (0.90, 2.3, 0.6, 0.14),
+      (0.90, 2.3, 1.3, 0.14),
       (1.25, 0.8, 1.45, 0.20),
       (1.60, -0.7, 1.35, 0.21),
       (1.95, 1.6, 0.6, 0.18),
@@ -246,6 +225,11 @@ BatPose batPoseAt(int i, double t, Size screen, double logo) {
   );
 }
 
+/// 달 가운데에서 [distance]만큼 떨어진 박쥐가 얼마나 그림자인지(0 밝은 박쥐, 1 검은 그림자). 순수 함수.
+/// 한 마리를 늘 한 색으로 칠한다. 달 가장자리에서 잘라 칠하면 몸이 두 색으로 갈라진다.
+double moonShade(double distance, double radius, double span) =>
+    ((radius - distance) / (span * 0.25) + 0.5).clamp(0.0, 1.0);
+
 /// 할로윈(10월 31일) 시작 화면. 로고([child]) 앞뒤로 박쥐가 화면 전체를 퍼덕이며 날아다닌다.
 ///
 /// 그림 파일이 아니라 앱이 그린다 — 로고 상자 밖까지 날아야 하고, 화면이 바뀔 때마다 그려야 날갯짓이 매끄럽다.
@@ -333,15 +317,10 @@ class _BatsPainter extends CustomPainter {
       final bat = batPoseAt(i, t, size, logo);
       if (bat.front != front) continue;
       if (!(Offset.zero & size).inflate(bat.span).contains(bat.at)) continue;
-      _paintBat(canvas, bat, isDark ? _pale : _ink, far: !front);
-      if (isDark && moon.inflate(bat.span).contains(bat.at)) {
-        // 달 앞을 지나는 만큼은 검은 그림자가 된다.
-        canvas
-          ..save()
-          ..clipPath(Path()..addOval(moon));
-        _paintBat(canvas, bat, _ink, far: false);
-        canvas.restore();
-      }
+      final shade = isDark
+          ? moonShade((bat.at - moon.center).distance, moon.width / 2, bat.span)
+          : 0.0;
+      _paintBat(canvas, bat, shade);
     }
   }
 
@@ -391,16 +370,15 @@ class _BatsPainter extends CustomPainter {
     }
   }
 
-  /// [colors]는 (몸, 날개막, 눈). [far]면 멀리 있는 것처럼 바탕에 조금 묻힌다.
-  void _paintBat(
-    Canvas canvas,
-    BatPose bat,
-    (Color, Color, Color) colors, {
-    required bool far,
-  }) {
+  /// [shade]는 달 앞에서 검은 그림자가 된 만큼. 글씨 뒤로 나는 것은 멀리 있는 것처럼 바탕에 조금 묻힌다.
+  void _paintBat(Canvas canvas, BatPose bat, double shade) {
+    final far = !front;
+    final colors = isDark ? _pale : _ink;
     final back = isDark ? const Color(0xFF0D0D0F) : Colors.white;
-    Color fade(Color c) => far ? Color.lerp(c, back, 0.32)! : c;
-    final body = fade(colors.$1), skin = fade(colors.$2), eye = colors.$3;
+    Color tone(Color c, Color dark) =>
+        Color.lerp(far ? Color.lerp(c, back, 0.32)! : c, dark, shade)!;
+    final body = tone(colors.$1, _ink.$1), skin = tone(colors.$2, _ink.$2);
+    final eye = Color.lerp(colors.$3, _ink.$3, shade)!;
     canvas
       ..save()
       ..translate(bat.at.dx, bat.at.dy)

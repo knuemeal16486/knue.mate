@@ -23,6 +23,28 @@ class KnueMotion {
   static const Motion bouncy = CupertinoMotion.bouncy();
 }
 
+/// 아이폰의 '동작 줄이기'도 [MediaQuery.disableAnimationsOf]로 읽히게 한다.
+///
+/// iOS는 `reduceMotion`만 켜고 Flutter는 그것을 `disableAnimations`에 넣지 않는다.
+/// shortcut: 앱을 켠 뒤에 바꾼 설정은 다음에 켤 때 따른다. 바로 따라야 하면 WidgetsBindingObserver를 붙인다.
+class ObeyReduceMotion extends StatelessWidget {
+  final Widget child;
+
+  const ObeyReduceMotion({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final features = View.of(context).platformDispatcher.accessibilityFeatures;
+    final data = MediaQuery.of(context);
+    return MediaQuery(
+      data: data.copyWith(
+        disableAnimations: data.disableAnimations || features.reduceMotion,
+      ),
+      child: child,
+    );
+  }
+}
+
 /// `motor` 스프링 물리로 크기(scale)를 부드럽게 보간하는 위젯.
 ///
 /// 중간에 목표값이 바뀌어도 뚝 끊기지 않고 현재 속도를 유지하며 자연스럽게 이어진다.

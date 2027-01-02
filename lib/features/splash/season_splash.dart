@@ -82,6 +82,7 @@ class _SeasonSplashState extends State<SeasonSplash> {
   Timer? _holdTimer;
   bool _leaving = false;
   bool _done = false;
+  String? _asset;
 
   @override
   void initState() {
@@ -98,7 +99,14 @@ class _SeasonSplashState extends State<SeasonSplash> {
   void dispose() {
     _safety.cancel();
     _holdTimer?.cancel();
+    _forget();
     super.dispose();
+  }
+
+  /// 한 번만 도는 그림은 기억에 남아 있으면 다음에 다 쓴 마지막 장만 나온다(그날 톺아보기에서 다시 틀 때).
+  void _forget() {
+    if (_asset case final asset?) unawaited(AssetImage(asset).evict());
+    _asset = null;
   }
 
   void _leave() {
@@ -128,7 +136,7 @@ class _SeasonSplashState extends State<SeasonSplash> {
     final width = math.min(MediaQuery.sizeOf(context).width * 0.7, 300.0);
     final logo = Center(
       child: Image.asset(
-        splashAssetOf(_season, isDark: isDark, special: _special),
+        _asset = splashAssetOf(_season, isDark: isDark, special: _special),
         width: width,
         excludeFromSemantics: true,
         frameBuilder: (context, image, frame, _) {
@@ -156,6 +164,7 @@ class _SeasonSplashState extends State<SeasonSplash> {
           onEnd: () {
             if (!mounted || !_leaving) return;
             setState(() => _done = true);
+            _forget();
             widget.onDone?.call();
           },
           child: AnnotatedRegion<SystemUiOverlayStyle>(

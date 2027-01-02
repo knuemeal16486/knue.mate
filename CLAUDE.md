@@ -40,6 +40,9 @@ Android 리소스 축소: `android.r8.optimizedResourceShrinking=true`(gradle.pr
 **할로윈의 박쥐·달은 그림이 아니라 앱이 그린다**(`halloween_bats.dart`, 사용자 요청 "박쥐가 퍼덕퍼덕 날아다니게" — 로고 상자 밖까지 날아야 해서).
 자리는 순수 함수 `batPoseAt`이고 길목 표(`_bats`)로 정한다. 글씨가 다 써진 뒤엔 글자 앞을 막지 않는다(`halloween_bats_test`). 시작 화면은
 `SPLASH_DAY=2027-10-31 flutter test test/splash_preview.dart`로 에뮬레이터 없이 그려 볼 수 있다(→ build/splash_preview/).
+할로윈 글씨를 만든 코드는 `~/Work/40_KNUE_Mate/할로윈_시안/만드는_코드`(읽어보기.txt)에 있다. 밝은 그림은 뒤로 나는 박쥐가 비치지 않게 글씨를 불투명하게 구웠다.
+한 번만 도는 그림은 `ImageCache`에 남아 있으면 다시 틀 때 마지막 장만 나온다 — 그래서 걷힐 때 `evict`한다(`_forget`).
+아이폰의 '동작 줄이기'는 `reduceMotion`으로만 와서 `ObeyReduceMotion`(knue_motion.dart, `MaterialApp.builder`)이 `disableAnimations`로 옮긴다.
 1주년 그림만 투명이 아니라 시작 화면 바탕색이 칠해져 있다 — 바탕색을 바꾸면 그림도 다시 만든다(`season_splash_test`가 잡는다).
 네이티브 스플래시는 바탕색만 깐다(`splash_blank.png`). 로고를 넣으면 로고가 두 번 나온다.
 
@@ -1270,7 +1273,7 @@ google_fonts 예외("NotoSansKR-ExtraBold was not found")로 **실패가 찍히�
 - 체육관/제2체육관 경계는 두 이름표의 중간에 생겨 실제 칸막이 자리와 다르다
   (체육관 910㎡ / 제2체육관 2202㎡, 실제로는 본관이 더 크다).
 - 앱 용량 41MB(2026-12-15 이전 실측). 밀도별 스플래시 로고 약 10MB를 투명 그림으로 바꾸고
-  계절·특별한 날 애니메이션 2.8MB(그중 1주년 두 장이 0.9MB)를 넣었다 — 새 용량은 아직 안 쟀다.
+  계절·특별한 날 애니메이션 3.2MB(그중 1주년 두 장이 0.9MB, 할로윈 두 장이 0.4MB)를 넣었다 — 새 용량은 아직 안 쟀다.
 
 ## 사람 손질 데이터
 

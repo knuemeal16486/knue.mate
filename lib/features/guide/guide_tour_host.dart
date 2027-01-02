@@ -254,7 +254,17 @@ class GuideTourHostState extends State<GuideTourHost>
     setState(() {
       _item = _token = _rect = null;
     });
+    _closeSplash();
     return true;
+  }
+
+  /// 틀고 있던 시작 화면을 바로 걷는다. 그대로 두면 다 써질 때까지 앱을 덮고 있다.
+  void _closeSplash() {
+    final root = RootNavigationScreen.navKey.currentContext;
+    if (root == null) return;
+    if (_tour?.from case TourFrom.splash || TourFrom.specialSplash) {
+      Navigator.of(root).popUntil((r) => r.isFirst);
+    }
   }
 
   /// 홈이 그사이 받아 온 진짜 날씨는 챙겨만 두고 눈을 계속 내린다.
@@ -382,7 +392,10 @@ class GuideTourHostState extends State<GuideTourHost>
   /// 뒤도 대개 없으니 지금 보이는 걸음까지 가고 없으면 마친다.
   Future<void> _skip() async {
     if (_more) return startAll(_course!, _nth + 1);
-    if (_course != null) return _go(_steps.length);
+    if (_course != null) {
+      _go(_steps.length);
+      return _closeSplash();
+    }
     final run = _run;
     while (_busy) {
       await Future<void>.delayed(const Duration(milliseconds: 30));
@@ -394,7 +407,10 @@ class GuideTourHostState extends State<GuideTourHost>
       to++;
     }
     _busy = false;
-    if (mounted && run == _run) _go(to);
+    if (mounted && run == _run) {
+      _go(to);
+      _closeSplash();
+    }
   }
 
   /// [peek]이면 있는지만 본다(목록을 움직이지 않는다).

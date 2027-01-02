@@ -684,10 +684,12 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
               ),
               themeMode: mode,
               // 홈 화면은 밑에서 먼저 뜨고, 그 위에 계절 로고가 한 번 써진 뒤 걷힌다.
-              builder: (context, child) => SeasonSplash(
-                child: GuideTourHost(
-                  key: GuideTourHost.hostKey,
-                  child: child ?? const SizedBox.shrink(),
+              builder: (context, child) => ObeyReduceMotion(
+                child: SeasonSplash(
+                  child: GuideTourHost(
+                    key: GuideTourHost.hostKey,
+                    child: child ?? const SizedBox.shrink(),
+                  ),
                 ),
               ),
               home: RootNavigationScreen(key: RootNavigationScreen.navKey),

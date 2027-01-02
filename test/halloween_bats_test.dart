@@ -73,6 +73,33 @@ void main() {
     }
   });
 
+  test('글씨가 써진 뒤 박쥐끼리 겹치지 않는다', () {
+    for (final screen in screens.take(2)) {
+      final logo = logoOf(screen);
+      for (var t = 2.2; t < 6; t += frame) {
+        final poses = [
+          for (var i = 0; i < kBatCount; i++) batPoseAt(i, t, screen, logo),
+        ].where((b) => box(b).overlaps(Offset.zero & screen)).toList();
+        for (final (i, a) in poses.indexed) {
+          for (final b in poses.skip(i + 1)) {
+            expect(
+              (a.at - b.at).distance,
+              greaterThan((a.span + b.span) * 0.35),
+              reason: '$screen ${t.toStringAsFixed(2)}초 ${a.at} ${b.at}',
+            );
+          }
+        }
+      }
+    }
+  });
+
+  // 달 가장자리에 걸친 박쥐가 두 색으로 갈라지지 않게 한 마리는 늘 한 색이다.
+  test('달에 들어가면 검어지고 나오면 밝아진다', () {
+    expect(moonShade(0, 50, 30), 1);
+    expect(moonShade(50, 50, 30), 0.5);
+    expect(moonShade(70, 50, 30), 0);
+  });
+
   test('1초에 세 번 넘게 퍼덕인다', () {
     forAll((screen, i, reason) {
       double phase(double t) => batPoseAt(i, t, screen, logoOf(screen)).phase;
@@ -101,13 +128,15 @@ void main() {
         part(0.04, 0.34, 0.99, 0.77), // Mate
         part(0.09, 0.83, 0.94, 0.99), // Happy Halloween
       ];
+      // 눕힌 폰은 위아래가 좁아 닿지만 않으면 된다.
+      final gap = screen.width < screen.height ? width * 0.01 : 0.0;
       for (var t = 2.2; t < 6; t += frame) {
         final poses = [
           for (var i = 0; i < kBatCount; i++) batPoseAt(i, t, screen, width),
         ];
         for (final (i, bat) in poses.indexed.where((p) => p.$2.front)) {
           expect(
-            words.any(box(bat).overlaps),
+            words.any(box(bat).inflate(gap).overlaps),
             isFalse,
             reason: '$screen $i번째 $t초',
           );
