@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:knue_mate/calendar_screen.dart';
 import 'package:knue_mate/constants.dart';
@@ -277,14 +280,23 @@ void main() {
 
   group('상단 AppBar 타이틀 일관성 토큰', () {
     test('KnueTokens.appBarTitleStyle이 20px·w800·대비 전경색 규칙을 일관되게 적용한다', () {
-      final blueStyle = KnueTokens.appBarTitleStyle(const Color(0xFF2563EB));
+      // 앱 글꼴 파일이 없어 google_fonts가 뒤늦게 내는 오류는 여기서 삼킨다 — 안 그러면 가끔 실패로 찍힌다.
+      GoogleFonts.config.allowRuntimeFetching = false;
+      final (blueStyle, yellowStyle) = runZonedGuarded(
+        () => (
+          KnueTokens.appBarTitleStyle(const Color(0xFF2563EB)),
+          KnueTokens.appBarTitleStyle(const Color(0xFFFDD835)),
+        ),
+        (error, stack) {
+          if (!'$error'.contains('GoogleFonts')) Error.throwWithStackTrace(error, stack);
+        },
+      )!;
       expect(blueStyle.fontSize, 20);
       expect(blueStyle.fontWeight, FontWeight.w800);
       expect(blueStyle.letterSpacing, -0.4);
       expect(blueStyle.color, Colors.white);
       expect(blueStyle.shadows, isNotEmpty);
 
-      final yellowStyle = KnueTokens.appBarTitleStyle(const Color(0xFFFDD835));
       expect(yellowStyle.fontSize, 20);
       expect(yellowStyle.fontWeight, FontWeight.w800);
       expect(yellowStyle.color, const Color(0xFF1C1C1E));
