@@ -284,10 +284,10 @@ class _AcademicGuideScreenState extends State<AcademicGuideScreen> {
   }
 
   String _profileSummary(AcademicBundle b, AcademicProfile p) {
-    final year = b.requirements.years[p.admissionYear]!;
+    final year = b.requirements.years[p.curriculumYear]!;
     final dept = year.dept(p.deptId)!;
     final dbl = p.doubleDeptId == null ? null : year.dept(p.doubleDeptId!);
-    final track = b.courses.years[p.admissionYear]?.track(p.trackId);
+    final track = b.courses.years[p.curriculumYear]?.track(p.trackId);
     return [
       '${p.admissionYear % 100}학번 ${dept.name}',
       if (dbl != null) '복수전공 ${dbl.name}',
@@ -317,7 +317,7 @@ class _AcademicGuideScreenState extends State<AcademicGuideScreen> {
         ],
       );
     }
-    final year = b.requirements.years[profile.admissionYear]!;
+    final year = b.requirements.years[profile.curriculumYear]!;
     final dept = year.dept(profile.deptId)!;
     final doubleDept = profile.doubleDeptId == null
         ? null
@@ -333,7 +333,7 @@ class _AcademicGuideScreenState extends State<AcademicGuideScreen> {
       AcademicSection.explore => _regsBasis(b),
     };
     final topics = [if (profile.transfer) kTransferTopic, ...b.topics.topics];
-    final courseYear = b.courses.years[profile.admissionYear];
+    final courseYear = b.courses.years[profile.curriculumYear];
     final track = courseYear?.track(profile.trackId);
     final semester = estimateSemester(
       admissionYear: profile.admissionYear,
@@ -406,6 +406,7 @@ class _AcademicGuideScreenState extends State<AcademicGuideScreen> {
 
     final assistant = buildAssistantContext(
       year: year,
+      admissionYear: profile.admissionYear,
       dept: dept,
       doubleDept: doubleDept,
       topics: topics,
@@ -482,7 +483,7 @@ class _AcademicGuideScreenState extends State<AcademicGuideScreen> {
             AcademicSection.requirements => CalculatorView(
               // 프로필이 바뀌면 입력 칸을 새로 만든다.
               key: ValueKey(
-                'calc-${profile.admissionYear}-${dept.id}-${doubleDept?.id}',
+                'calc-${profile.curriculumYear}-${dept.id}-${doubleDept?.id}',
               ),
               year: year,
               dept: dept,
@@ -548,6 +549,13 @@ int? defaultAdmissionYear(List<int> years, DateTime now) =>
     ? null
     : years.last;
 
+/// 편입생이 고를 입학년도(오름차순). 따르는 교육과정([kTransferYears]년 전) 자료가 있는 해만.
+/// 순수 함수 — 테스트 대상.
+List<int> transferAdmissionYears(List<int> years, DateTime now) => [
+  for (final y in years)
+    if (y + kTransferYears <= _newestCohort(now)) y + kTransferYears,
+];
+
 /// 입학년도 칸의 "2021 이전".
 const int _beforeData = 0;
 
@@ -589,8 +597,16 @@ class _AcademicProfileFormState extends State<AcademicProfileForm> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final ink = KnueTokens.accentForeground(themeColor.value, isDark);
-    final y = _year == null ? null : widget.requirements.years[_year];
-    final pending = pendingAdmissionYears(_years, _now);
+    final transferYears = transferAdmissionYears(_years, _now);
+    final curriculum = _year == null
+        ? null
+        : _year! - (_transfer ? kTransferYears : 0);
+    final y = widget.requirements.years[curriculum];
+    final pending = _transfer
+        ? const <int>[]
+        : pendingAdmissionYears(_years, _now);
+    final known = _transfer ? transferYears : _years;
+    final before = '${_years.first + (_transfer ? kTransferYears : 0) - 1}';
     final mains =
         y?.departments.where((d) => d.selectable).toList() ?? const [];
     final doubles = y == null ? const <Dept>[] : doubleMajorOptions(y, _dept);
@@ -598,7 +614,7 @@ class _AcademicProfileFormState extends State<AcademicProfileForm> {
     final dbl = doubles.any((d) => d.id == _double) ? _double : null;
     // 초등 심화과정은 복수전공이 없을 때만 고른다(복수전공이면 심화과정이 0학점).
     final tracks = dept == 'elementary' && dbl == null
-        ? widget.courses.years[_year]?.tracks ?? const <CourseTrack>[]
+        ? widget.courses.years[curriculum]?.tracks ?? const <CourseTrack>[]
         : const <CourseTrack>[];
     final track = tracks.any((t) => t.id == _track) ? _track : null;
     Widget dropdownRow({
@@ -672,7 +688,7 @@ class _AcademicProfileFormState extends State<AcademicProfileForm> {
                 spacing: 6,
                 runSpacing: 6,
                 children: [
-                  for (final yr in [...pending.reversed, ..._years.reversed])
+                  for (final yr in [...pending.reversed, ...known.reversed])
                     ChoiceChip(
                       label: Text(pending.contains(yr) ? '$yr (자료 준비 중)' : '$yr'),
                       selected: _year == yr,
@@ -685,13 +701,46 @@ class _AcademicProfileFormState extends State<AcademicProfileForm> {
                       onSelected: (_) => setState(() => _year = yr),
                     ),
                   ChoiceChip(
-                    label: const Text('2021 이전'),
+                    label: Text('$before 이전'),
                     selected: _year == _beforeData,
                     showCheckmark: false,
                     backgroundColor: Colors.transparent,
                     side: BorderSide(color: KnueTokens.hairline(isDark)),
                     selectedColor: ink.withValues(alpha: isDark ? 0.28 : 0.16),
                     onSelected: (_) => setState(() => _year = _beforeData),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          AcademicCard(
+            padding: EdgeInsets.zero,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 4, 8, 4),
+              child: Row(
+                children: [
+                  AcademicIconBadge(
+                    icon: Icons.swap_horiz_rounded,
+                    color: KnueTokens.inkAt(2, isDark),
+                  ),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Text(
+                      '편입생이에요',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  Switch(
+                    value: _transfer,
+                    activeThumbColor: ink,
+                    onChanged: (v) => setState(() {
+                      _transfer = v;
+                      if (!(v ? transferYears : _years).contains(_year))
+                        _year = null;
+                    }),
                   ),
                 ],
               ),
@@ -752,7 +801,7 @@ class _AcademicProfileFormState extends State<AcademicProfileForm> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '2021학년도 이전 입학생의 교육과정 자료는 아직 넣지 못했어요. '
+                    '$before학년도 이전 ${_transfer ? '편입생이 따르는' : '입학생의'} 교육과정 자료는 아직 넣지 못했어요. '
                     '자료를 보내 주시면 추가할게요.',
                     style: TextStyle(
                       fontSize: 13,
@@ -763,7 +812,7 @@ class _AcademicProfileFormState extends State<AcademicProfileForm> {
                     onPressed: () async {
                       try {
                         await launchUrl(
-                          academicMailUri('자료 요청', dept: '2021 이전'),
+                          academicMailUri('자료 요청', dept: '$before 이전'),
                         );
                       } catch (_) {}
                     },
@@ -773,6 +822,16 @@ class _AcademicProfileFormState extends State<AcademicProfileForm> {
               ),
             )
           else ...[
+            if (_transfer)
+              AcademicCard(
+                child: Text(
+                  '편입한 해의 3학년과 같은 $curriculum학년도 교육과정으로 계산해요.',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: KnueTokens.caption(isDark),
+                  ),
+                ),
+              ),
             const SizedBox(height: 4),
             const KnueSectionHeader(title: '학과'),
             AcademicGroupCard(
@@ -839,32 +898,6 @@ class _AcademicProfileFormState extends State<AcademicProfileForm> {
                       onChanged: (v) => setState(() => _track = v),
                     ),
                   ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 4, 8, 4),
-                  child: Row(
-                    children: [
-                      AcademicIconBadge(
-                        icon: Icons.swap_horiz_rounded,
-                        color: KnueTokens.inkAt(2, isDark),
-                      ),
-                      const SizedBox(width: 12),
-                      const Expanded(
-                        child: Text(
-                          '편입생이에요',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      Switch(
-                        value: _transfer,
-                        activeThumbColor: ink,
-                        onChanged: (v) => setState(() => _transfer = v),
-                      ),
-                    ],
-                  ),
-                ),
               ],
             ),
             const SizedBox(height: 8),

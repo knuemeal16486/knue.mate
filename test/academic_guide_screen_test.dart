@@ -121,6 +121,28 @@ void main() {
     expect(defaultAdmissionYear(const [], DateTime(2027, 2, 1)), isNull);
   });
 
+  test('편입생은 2년 전 자료가 있는 해까지 고른다', () {
+    const years = [2022, 2023, 2024, 2025, 2026];
+    expect(transferAdmissionYears(years, DateTime(2027, 1, 31)), [
+      2024,
+      2025,
+      2026,
+    ]);
+    expect(transferAdmissionYears(years, DateTime(2027, 2, 1)).last, 2027);
+  });
+
+  testWidgets('편입생이라고 켜면 입학년도가 2년 전 교육과정으로 바뀐다', (tester) async {
+    await pumpScreen(tester, profile: false, now: DateTime(2027, 2, 1));
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    expect(find.text('2022'), findsNothing);
+    expect(find.text('2027 (자료 준비 중)'), findsNothing);
+    await tester.tap(find.text('2027'));
+    await tester.pumpAndSettle();
+    expect(find.text('학과를 골라 주세요'), findsOneWidget);
+    expect(find.textContaining('2025학년도 교육과정'), findsOneWidget);
+  });
+
   testWidgets('from 2027-02 the year after the data is offered, not guessed', (
     tester,
   ) async {
@@ -354,8 +376,8 @@ void main() {
     );
   });
 
-  testWidgets('편입생에게 어느 해 교육과정인지 학과 사무실에 확인하라고 알린다', (tester) async {
-    final note = find.textContaining('어느 해 교육과정을 따르는지 학과 사무실에 확인하세요');
+  testWidgets('편입생에게 2년 전 교육과정으로 계산했다고 알린다', (tester) async {
+    final note = find.textContaining('2년 먼저 입학한 학번의 교육과정');
     await pumpScreen(tester);
     await openSection(tester, '졸업요건');
     expect(note, findsNothing);

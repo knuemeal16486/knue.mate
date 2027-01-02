@@ -164,6 +164,22 @@ void main() {
     expect(validProfile(null, req), isNull);
   });
 
+  // 3학년으로 편입하므로 그해 3학년, 곧 2년 먼저 입학한 학번의 교육과정을 따른다.
+  test('편입생은 입학 2년 전 교육과정을 쓴다', () {
+    AcademicProfile p(
+      int year, {
+      bool transfer = true,
+      String dept = 'korean',
+    }) =>
+        AcademicProfile(admissionYear: year, deptId: dept, transfer: transfer);
+    expect(p(2026).curriculumYear, 2024);
+    expect(p(2026, transfer: false).curriculumYear, 2026);
+    final v = validProfile(p(2027), req)!; // 2027 자료는 없어도 2025 자료로 된다
+    expect(v.admissionYear, 2027);
+    expect(v.deptId, 'korean');
+    expect(validProfile(p(2023), req), isNull); // 2021 자료가 없다
+  });
+
   test('academicBaseFrom', () {
     expect(academicBaseFrom(_base), _academic);
     expect(academicBaseFrom('https://y/z/'), 'https://y/z/academic');

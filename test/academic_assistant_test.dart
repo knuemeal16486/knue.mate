@@ -19,6 +19,7 @@ void main() {
     final dept = year.dept('korean')!;
     return AssistantContext(
       year: year,
+      admissionYear: 2026,
       dept: dept,
       doubleDept: null,
       topics: bundle.topics.topics,

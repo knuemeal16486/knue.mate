@@ -23,6 +23,9 @@ const String kAcademicRemoteCheckedKey = 'academic_remote_checked';
 const String kAcademicRemoteHashesKey = 'academic_remote_hashes';
 const String kAcademicRemoteFilePrefix = 'academic_remote_';
 
+/// 3학년으로 편입하므로 2년 먼저 입학한 학번의 교육과정을 따른다(사용자 확인, 2027-01-02).
+const int kTransferYears = 2;
+
 class AcademicProfile {
   final int admissionYear;
 
@@ -40,6 +43,9 @@ class AcademicProfile {
     this.doubleDeptId,
     this.trackId,
   });
+
+  /// 졸업요건·과목표를 찾을 학년도. 편입생은 편입한 해의 3학년과 같은 교육과정을 따른다.
+  int get curriculumYear => admissionYear - (transfer ? kTransferYears : 0);
 
   Map<String, dynamic> toJson() => {
     'admissionYear': admissionYear,
@@ -61,7 +67,7 @@ class AcademicProfile {
 /// 자료가 바뀐 뒤에도 쓸 수 있는 프로필로 맞춘다. 그해 자료가 없으면 null.
 AcademicProfile? validProfile(AcademicProfile? p, Requirements r) {
   if (p == null) return null;
-  final year = r.years[p.admissionYear];
+  final year = r.years[p.curriculumYear];
   if (year == null) return null;
   final dept = year.dept(p.deptId);
   final double = p.doubleDeptId == null ? null : year.dept(p.doubleDeptId!);

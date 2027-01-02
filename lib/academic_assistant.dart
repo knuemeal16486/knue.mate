@@ -58,6 +58,9 @@ class AssistantContext {
   final Regulations regs;
   final ProgressInput input;
   final GraduationProgress progress;
+
+  /// 입학년도. 편입생은 [year](따르는 교육과정)와 다르다.
+  final int admissionYear;
   const AssistantContext({
     required this.year,
     required this.dept,
@@ -66,9 +69,10 @@ class AssistantContext {
     required this.regs,
     required this.input,
     required this.progress,
+    required this.admissionYear,
   });
 
-  String get who => '${year.year % 100}학번 ${dept.name}';
+  String get who => '${admissionYear % 100}학번 ${dept.name}';
 }
 
 /// 답 아래 "○○ 열기" 버튼이 데려갈 칸.

@@ -802,6 +802,7 @@ class _AcademicChatScreenState extends State<AcademicChatScreen> {
 /// 화면 상태에서 [AssistantContext]를 만든다.
 AssistantContext buildAssistantContext({
   required YearData year,
+  required int admissionYear,
   required Dept dept,
   required Dept? doubleDept,
   required List<Topic> topics,
@@ -814,6 +815,7 @@ AssistantContext buildAssistantContext({
       : pickDoubleColumn(year.templates[dd.template]!, dept.template);
   return AssistantContext(
     year: year,
+    admissionYear: admissionYear,
     dept: dept,
     doubleDept: doubleDept,
     topics: topics,
