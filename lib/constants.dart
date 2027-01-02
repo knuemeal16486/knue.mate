@@ -1677,11 +1677,7 @@ class PreferencesService {
     AppTab.settings,
   ]);
 
-  static final ValueNotifier<List<String>> noticeKeywords = ValueNotifier([
-    '장학',
-    '수강',
-    '졸업',
-  ]);
+  static final ValueNotifier<List<String>> noticeKeywords = ValueNotifier([]);
   static final ValueNotifier<List<String>> favoriteBoards = ValueNotifier([
     '대학소식',
     '학사공지',
@@ -1772,8 +1768,7 @@ class PreferencesService {
         tabOrder.value.map((t) => t.name).toList(),
       );
     }
-    noticeKeywords.value =
-        prefs.getStringList(keyNoticeKeywords) ?? ['장학', '수강', '졸업'];
+    noticeKeywords.value = prefs.getStringList(keyNoticeKeywords) ?? [];
     favoriteBoards.value =
         prefs.getStringList(keyFavBoards) ?? ['대학소식', '학사공지'];
     noticeAlarmOn.value = prefs.getBool(keyNoticeAlarm) ?? true;
@@ -2002,7 +1997,7 @@ class PreferencesService {
       AppTab.map,
       AppTab.settings,
     ];
-    noticeKeywords.value = ['장학', '수강', '졸업'];
+    noticeKeywords.value = [];
     favoriteBoards.value = ['대학소식', '학사공지'];
     noticeAlarmOn.value = true;
     noticeAlertMode.value = NoticeAlertMode.instant;

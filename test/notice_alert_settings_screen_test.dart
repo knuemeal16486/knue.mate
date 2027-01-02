@@ -13,6 +13,16 @@ void main() {
     PreferencesService.noticeAlertHours.value = [9, 18];
   });
 
+  // 정하지도 않은 '장학·수강·졸업'이 등록된 것처럼 보이던 것을 없앴다(사용자 결정, 2027-01-02).
+  test('키워드는 처음엔 하나도 없다', () async {
+    SharedPreferences.setMockInitialValues({});
+    await PreferencesService.loadSettings();
+    expect(PreferencesService.noticeKeywords.value, isEmpty);
+    PreferencesService.noticeKeywords.value = ['장학'];
+    await PreferencesService.resetSettings();
+    expect(PreferencesService.noticeKeywords.value, isEmpty);
+  });
+
   testWidgets('렌더링되고 알림 스위치가 켜진 상태로 시작한다', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(home: NoticeAlertSettingsScreen()),
